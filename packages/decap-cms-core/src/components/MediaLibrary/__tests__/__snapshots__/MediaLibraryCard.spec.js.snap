@@ -7,7 +7,7 @@ exports[`MediaLibraryCard should match snapshot for draft image 1`] = `
   height: 240px;
   margin: 10px;
   border: solid 2px #dfdfe3;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   overflow: hidden;
 }
@@ -44,11 +44,11 @@ exports[`MediaLibraryCard should match snapshot for draft image 1`] = `
 }
 
 .emotion-4 {
-  color: #70399f;
+  color: var(--decap-color-status-draft, #70399f);
   background-color: #f6d8ff;
   position: absolute;
   padding: 8px;
-  border-radius: 5px 0 5px 0;
+  border-radius: var(--decap-radius, 5px) 0 var(--decap-radius, 5px) 0;
 }
 
 .emotion-6 {
@@ -59,7 +59,7 @@ exports[`MediaLibraryCard should match snapshot for draft image 1`] = `
 }
 
 .emotion-8 {
-  color: #798291;
+  color: var(--decap-color-text, #798291);
   padding: 8px;
   margin-top: 20px;
   overflow-wrap: break-word;
@@ -103,7 +103,7 @@ exports[`MediaLibraryCard should match snapshot for non draft image 1`] = `
   height: 240px;
   margin: 10px;
   border: solid 2px #dfdfe3;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   overflow: hidden;
 }
@@ -147,7 +147,7 @@ exports[`MediaLibraryCard should match snapshot for non draft image 1`] = `
 }
 
 .emotion-6 {
-  color: #798291;
+  color: var(--decap-color-text, #798291);
   padding: 8px;
   margin-top: 20px;
   overflow-wrap: break-word;
@@ -185,7 +185,7 @@ exports[`MediaLibraryCard should match snapshot for non viewable image 1`] = `
   height: 240px;
   margin: 10px;
   border: solid 2px #dfdfe3;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   overflow: hidden;
 }
@@ -231,7 +231,7 @@ exports[`MediaLibraryCard should match snapshot for non viewable image 1`] = `
 }
 
 .emotion-6 {
-  color: #798291;
+  color: var(--decap-color-text, #798291);
   padding: 8px;
   margin-top: 20px;
   overflow-wrap: break-word;

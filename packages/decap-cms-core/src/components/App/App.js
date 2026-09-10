@@ -6,7 +6,7 @@ import styled from '@emotion/styled';
 import { connect } from 'react-redux';
 import { Route, Switch, Redirect } from 'react-router-dom';
 import TopBarProgress from 'react-topbar-progress-indicator';
-import { Loader, colors } from 'decap-cms-ui-default';
+import { Loader, colors, colorsRaw } from 'decap-cms-ui-default';
 
 import { loginUser, logoutUser, sessionInvalidated } from '../../actions/auth';
 import { currentBackend, subscribeToSessionInvalid } from '../../backend';
@@ -27,12 +27,25 @@ import Header from './Header';
 
 TopBarProgress.config({
   barColors: {
-    0: colors.active,
-    '1.0': colors.active,
+    0: colorsRaw.blue,
+    '1.0': colorsRaw.blue,
   },
   shadowBlur: 0,
   barThickness: 2,
 });
+
+/**
+ * The progress bar is drawn on a canvas, which throws on `var()`. Give it the
+ * color the browser computes for the active theme instead.
+ */
+function applyThemeToTopBar() {
+  const probe = document.createElement('span');
+  probe.style.color = colors.active;
+  document.body.appendChild(probe);
+  const { color } = window.getComputedStyle(probe);
+  probe.remove();
+  TopBarProgress.config({ barColors: { 0: color, '1.0': color } });
+}
 
 const AppMainContainer = styled.div`
   max-width: 1440px;
@@ -96,6 +109,10 @@ export class App extends Component {
     // Manually validate PropTypes - React 19 breaking change
     PropTypes.checkPropTypes(App.propTypes, this.props, 'prop', 'App');
 
+    if (this.props.config?.branding) {
+      applyThemeToTopBar();
+    }
+
     this.startDeployWatching();
 
     this.unsubscribeSessionInvalid = subscribeToSessionInvalid(message =>
@@ -108,6 +125,10 @@ export class App extends Component {
   }
 
   componentDidUpdate(prevProps) {
+    if (prevProps.config?.branding !== this.props.config?.branding) {
+      applyThemeToTopBar();
+    }
+
     // At mount the config is still loading and both deploy thunks do nothing;
     // retry when the user arrives (they are idempotent).
     if (!prevProps.user && this.props.user) {

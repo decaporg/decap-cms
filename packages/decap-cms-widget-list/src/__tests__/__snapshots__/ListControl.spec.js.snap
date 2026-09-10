@@ -39,7 +39,7 @@ exports[`ListControl should add to list when add button is clicked 1`] = `
 
 .emotion-5 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   padding: 4px;
   background-color: transparent;
@@ -79,7 +79,7 @@ exports[`ListControl should add to list when add button is clicked 1`] = `
 
 .emotion-10 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   display: -webkit-box;
   display: -webkit-flex;
@@ -148,7 +148,7 @@ exports[`ListControl should add to list when add button is clicked 1`] = `
   color: inherit;
   background-color: #dfdfe3;
   padding: 13px;
-  border-radius: 0 0 5px 5px;
+  border-radius: 0 0 var(--decap-radius, 5px) var(--decap-radius, 5px);
 }
 
 <div
@@ -292,7 +292,7 @@ exports[`ListControl should remove from list when remove button is clicked 1`] =
 
 .emotion-5 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   padding: 4px;
   background-color: transparent;
@@ -332,7 +332,7 @@ exports[`ListControl should remove from list when remove button is clicked 1`] =
 
 .emotion-10 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   display: -webkit-box;
   display: -webkit-flex;
@@ -401,7 +401,7 @@ exports[`ListControl should remove from list when remove button is clicked 1`] =
   color: inherit;
   background-color: #dfdfe3;
   padding: 13px;
-  border-radius: 0 0 5px 5px;
+  border-radius: 0 0 var(--decap-radius, 5px) var(--decap-radius, 5px);
 }
 
 <div
@@ -575,7 +575,7 @@ exports[`ListControl should remove from list when remove button is clicked 2`] =
 
 .emotion-5 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   padding: 4px;
   background-color: transparent;
@@ -615,7 +615,7 @@ exports[`ListControl should remove from list when remove button is clicked 2`] =
 
 .emotion-10 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   display: -webkit-box;
   display: -webkit-flex;
@@ -684,7 +684,7 @@ exports[`ListControl should remove from list when remove button is clicked 2`] =
   color: inherit;
   background-color: #dfdfe3;
   padding: 13px;
-  border-radius: 0 0 5px 5px;
+  border-radius: 0 0 var(--decap-radius, 5px) var(--decap-radius, 5px);
 }
 
 <div
@@ -841,7 +841,7 @@ exports[`ListControl should render list with fields with collapse = "false" and 
 
 .emotion-5 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   padding: 4px;
   background-color: transparent;
@@ -881,7 +881,7 @@ exports[`ListControl should render list with fields with collapse = "false" and 
 
 .emotion-10 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   display: -webkit-box;
   display: -webkit-flex;
@@ -950,7 +950,7 @@ exports[`ListControl should render list with fields with collapse = "false" and 
   color: inherit;
   background-color: #dfdfe3;
   padding: 13px;
-  border-radius: 0 0 5px 5px;
+  border-radius: 0 0 var(--decap-radius, 5px) var(--decap-radius, 5px);
 }
 
 <div
@@ -1124,7 +1124,7 @@ exports[`ListControl should render list with fields with collapse = "false" and 
 
 .emotion-5 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   padding: 4px;
   background-color: transparent;
@@ -1164,7 +1164,7 @@ exports[`ListControl should render list with fields with collapse = "false" and 
 
 .emotion-10 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   display: -webkit-box;
   display: -webkit-flex;
@@ -1233,7 +1233,7 @@ exports[`ListControl should render list with fields with collapse = "false" and 
   color: inherit;
   background-color: #dfdfe3;
   padding: 13px;
-  border-radius: 0 0 5px 5px;
+  border-radius: 0 0 var(--decap-radius, 5px) var(--decap-radius, 5px);
 }
 
 <div
@@ -1407,7 +1407,7 @@ exports[`ListControl should render list with fields with default collapse ("true
 
 .emotion-5 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   padding: 4px;
   background-color: transparent;
@@ -1447,7 +1447,7 @@ exports[`ListControl should render list with fields with default collapse ("true
 
 .emotion-10 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   display: -webkit-box;
   display: -webkit-flex;
@@ -1516,7 +1516,7 @@ exports[`ListControl should render list with fields with default collapse ("true
   color: inherit;
   background-color: #dfdfe3;
   padding: 13px;
-  border-radius: 0 0 5px 5px;
+  border-radius: 0 0 var(--decap-radius, 5px) var(--decap-radius, 5px);
 }
 
 <div
@@ -1694,7 +1694,7 @@ exports[`ListControl should render list with fields with default collapse ("true
 
 .emotion-5 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   padding: 4px;
   background-color: transparent;
@@ -1734,7 +1734,7 @@ exports[`ListControl should render list with fields with default collapse ("true
 
 .emotion-10 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   display: -webkit-box;
   display: -webkit-flex;
@@ -1877,7 +1877,7 @@ exports[`ListControl should render list with nested object 1`] = `
 
 .emotion-5 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   padding: 4px;
   background-color: transparent;
@@ -1917,7 +1917,7 @@ exports[`ListControl should render list with nested object 1`] = `
 
 .emotion-10 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   display: -webkit-box;
   display: -webkit-flex;
@@ -1986,7 +1986,7 @@ exports[`ListControl should render list with nested object 1`] = `
   color: inherit;
   background-color: #dfdfe3;
   padding: 13px;
-  border-radius: 0 0 5px 5px;
+  border-radius: 0 0 var(--decap-radius, 5px) var(--decap-radius, 5px);
 }
 
 <div
@@ -2164,7 +2164,7 @@ exports[`ListControl should render list with nested object with collapse = false
 
 .emotion-5 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   padding: 4px;
   background-color: transparent;
@@ -2204,7 +2204,7 @@ exports[`ListControl should render list with nested object with collapse = false
 
 .emotion-10 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   display: -webkit-box;
   display: -webkit-flex;
@@ -2273,7 +2273,7 @@ exports[`ListControl should render list with nested object with collapse = false
   color: inherit;
   background-color: #dfdfe3;
   padding: 13px;
-  border-radius: 0 0 5px 5px;
+  border-radius: 0 0 var(--decap-radius, 5px) var(--decap-radius, 5px);
 }
 
 <div

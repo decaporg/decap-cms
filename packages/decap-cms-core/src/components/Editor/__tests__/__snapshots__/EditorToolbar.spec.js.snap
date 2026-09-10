@@ -10,7 +10,7 @@ exports[`EditorToolbar should render normal save button 1`] = `
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -43,14 +43,14 @@ exports[`EditorToolbar should render normal save button 1`] = `
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -116,7 +116,7 @@ exports[`EditorToolbar should render normal save button 1`] = `
 
 .emotion-17 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -159,7 +159,7 @@ exports[`EditorToolbar should render normal save button 1`] = `
 
 .emotion-19 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -291,7 +291,7 @@ exports[`EditorToolbar should render normal save button 2`] = `
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -324,14 +324,14 @@ exports[`EditorToolbar should render normal save button 2`] = `
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -397,7 +397,7 @@ exports[`EditorToolbar should render normal save button 2`] = `
 
 .emotion-17 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -440,7 +440,7 @@ exports[`EditorToolbar should render normal save button 2`] = `
 
 .emotion-19 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -572,7 +572,7 @@ exports[`EditorToolbar should render with default props 1`] = `
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -605,14 +605,14 @@ exports[`EditorToolbar should render with default props 1`] = `
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -663,7 +663,7 @@ exports[`EditorToolbar should render with default props 1`] = `
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -688,7 +688,7 @@ exports[`EditorToolbar should render with default props 1`] = `
 
 .emotion-16 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -808,7 +808,7 @@ exports[`EditorToolbar should render with status=draft,useOpenAuthoring=false 1`
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -841,14 +841,14 @@ exports[`EditorToolbar should render with status=draft,useOpenAuthoring=false 1`
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -899,7 +899,7 @@ exports[`EditorToolbar should render with status=draft,useOpenAuthoring=false 1`
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -912,8 +912,8 @@ exports[`EditorToolbar should render with status=draft,useOpenAuthoring=false 1`
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-  background-color: #e8f5fe;
-  color: #3a69c7;
+  background-color: var(--decap-color-active-background, #e8f5fe);
+  color: var(--decap-color-primary, #3a69c7);
 }
 
 @media (max-width: 1200px) {
@@ -945,7 +945,7 @@ exports[`EditorToolbar should render with status=draft,useOpenAuthoring=false 1`
 
 .emotion-19 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -989,7 +989,7 @@ exports[`EditorToolbar should render with status=draft,useOpenAuthoring=false 1`
 
 .emotion-21 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -1123,7 +1123,7 @@ exports[`EditorToolbar should render with status=draft,useOpenAuthoring=true 1`]
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -1156,14 +1156,14 @@ exports[`EditorToolbar should render with status=draft,useOpenAuthoring=true 1`]
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -1214,7 +1214,7 @@ exports[`EditorToolbar should render with status=draft,useOpenAuthoring=true 1`]
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -1227,8 +1227,8 @@ exports[`EditorToolbar should render with status=draft,useOpenAuthoring=true 1`]
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-  background-color: #e8f5fe;
-  color: #3a69c7;
+  background-color: var(--decap-color-active-background, #e8f5fe);
+  color: var(--decap-color-primary, #3a69c7);
 }
 
 @media (max-width: 1200px) {
@@ -1260,7 +1260,7 @@ exports[`EditorToolbar should render with status=draft,useOpenAuthoring=true 1`]
 
 .emotion-19 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -1499,7 +1499,7 @@ exports[`EditorToolbar should render with status=pending_publish,useOpenAuthorin
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -1532,14 +1532,14 @@ exports[`EditorToolbar should render with status=pending_publish,useOpenAuthorin
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -1590,7 +1590,7 @@ exports[`EditorToolbar should render with status=pending_publish,useOpenAuthorin
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -1603,8 +1603,8 @@ exports[`EditorToolbar should render with status=pending_publish,useOpenAuthorin
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-  background-color: #e8f5fe;
-  color: #3a69c7;
+  background-color: var(--decap-color-active-background, #e8f5fe);
+  color: var(--decap-color-primary, #3a69c7);
 }
 
 @media (max-width: 1200px) {
@@ -1636,7 +1636,7 @@ exports[`EditorToolbar should render with status=pending_publish,useOpenAuthorin
 
 .emotion-19 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -1680,7 +1680,7 @@ exports[`EditorToolbar should render with status=pending_publish,useOpenAuthorin
 
 .emotion-21 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -1814,7 +1814,7 @@ exports[`EditorToolbar should render with status=pending_publish,useOpenAuthorin
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -1847,14 +1847,14 @@ exports[`EditorToolbar should render with status=pending_publish,useOpenAuthorin
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -1905,7 +1905,7 @@ exports[`EditorToolbar should render with status=pending_publish,useOpenAuthorin
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -1918,8 +1918,8 @@ exports[`EditorToolbar should render with status=pending_publish,useOpenAuthorin
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-  background-color: #e8f5fe;
-  color: #3a69c7;
+  background-color: var(--decap-color-active-background, #e8f5fe);
+  color: var(--decap-color-primary, #3a69c7);
 }
 
 @media (max-width: 1200px) {
@@ -1951,7 +1951,7 @@ exports[`EditorToolbar should render with status=pending_publish,useOpenAuthorin
 
 .emotion-19 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -2167,7 +2167,7 @@ exports[`EditorToolbar should render with status=pending_review,useOpenAuthoring
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -2200,14 +2200,14 @@ exports[`EditorToolbar should render with status=pending_review,useOpenAuthoring
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -2258,7 +2258,7 @@ exports[`EditorToolbar should render with status=pending_review,useOpenAuthoring
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -2271,8 +2271,8 @@ exports[`EditorToolbar should render with status=pending_review,useOpenAuthoring
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-  background-color: #e8f5fe;
-  color: #3a69c7;
+  background-color: var(--decap-color-active-background, #e8f5fe);
+  color: var(--decap-color-primary, #3a69c7);
 }
 
 @media (max-width: 1200px) {
@@ -2304,7 +2304,7 @@ exports[`EditorToolbar should render with status=pending_review,useOpenAuthoring
 
 .emotion-19 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -2348,7 +2348,7 @@ exports[`EditorToolbar should render with status=pending_review,useOpenAuthoring
 
 .emotion-21 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -2482,7 +2482,7 @@ exports[`EditorToolbar should render with status=pending_review,useOpenAuthoring
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -2515,14 +2515,14 @@ exports[`EditorToolbar should render with status=pending_review,useOpenAuthoring
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -2573,7 +2573,7 @@ exports[`EditorToolbar should render with status=pending_review,useOpenAuthoring
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -2586,8 +2586,8 @@ exports[`EditorToolbar should render with status=pending_review,useOpenAuthoring
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-  background-color: #e8f5fe;
-  color: #3a69c7;
+  background-color: var(--decap-color-active-background, #e8f5fe);
+  color: var(--decap-color-primary, #3a69c7);
 }
 
 @media (max-width: 1200px) {
@@ -2619,7 +2619,7 @@ exports[`EditorToolbar should render with status=pending_review,useOpenAuthoring
 
 .emotion-19 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -2858,7 +2858,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -2891,14 +2891,14 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -2949,7 +2949,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -2962,8 +2962,8 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-  background-color: #e8f5fe;
-  color: #3a69c7;
+  background-color: var(--decap-color-active-background, #e8f5fe);
+  color: var(--decap-color-primary, #3a69c7);
 }
 
 @media (max-width: 1200px) {
@@ -2980,7 +2980,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 
 .emotion-16 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -3099,7 +3099,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -3132,14 +3132,14 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -3190,7 +3190,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -3203,8 +3203,8 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-  background-color: #e8f5fe;
-  color: #3a69c7;
+  background-color: var(--decap-color-active-background, #e8f5fe);
+  color: var(--decap-color-primary, #3a69c7);
 }
 
 @media (max-width: 1200px) {
@@ -3310,7 +3310,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -3343,14 +3343,14 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -3401,7 +3401,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -3414,8 +3414,8 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-  background-color: #e8f5fe;
-  color: #3a69c7;
+  background-color: var(--decap-color-active-background, #e8f5fe);
+  color: var(--decap-color-primary, #3a69c7);
 }
 
 @media (max-width: 1200px) {
@@ -3432,7 +3432,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 
 .emotion-16 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -3551,7 +3551,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -3584,14 +3584,14 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -3642,7 +3642,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -3655,8 +3655,8 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-  background-color: #e8f5fe;
-  color: #3a69c7;
+  background-color: var(--decap-color-active-background, #e8f5fe);
+  color: var(--decap-color-primary, #3a69c7);
 }
 
 @media (max-width: 1200px) {
@@ -3673,7 +3673,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 
 .emotion-16 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -3792,7 +3792,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -3825,14 +3825,14 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -3883,7 +3883,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -3896,8 +3896,8 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-  background-color: #e8f5fe;
-  color: #3a69c7;
+  background-color: var(--decap-color-active-background, #e8f5fe);
+  color: var(--decap-color-primary, #3a69c7);
 }
 
 @media (max-width: 1200px) {
@@ -3914,7 +3914,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 
 .emotion-16 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -4033,7 +4033,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
   width: 100%;
   min-width: 800px;
   z-index: 300;
-  background-color: #fff;
+  background-color: var(--decap-color-foreground, #fff);
   height: 66px;
   display: -webkit-box;
   display: -webkit-flex;
@@ -4066,14 +4066,14 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 }
 
 .emotion-4 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 21px;
   font-weight: 600;
   margin-right: 16px;
 }
 
 .emotion-6 {
-  color: #313d3e;
+  color: var(--decap-color-text-lead, #313d3e);
   font-size: 14px;
 }
 
@@ -4124,7 +4124,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 
 .emotion-14 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
@@ -4137,8 +4137,8 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
   white-space: nowrap;
   text-overflow: ellipsis;
   display: block;
-  background-color: #e8f5fe;
-  color: #3a69c7;
+  background-color: var(--decap-color-active-background, #e8f5fe);
+  color: var(--decap-color-primary, #3a69c7);
 }
 
 @media (max-width: 1200px) {
@@ -4155,7 +4155,7 @@ exports[`EditorToolbar should render with workflow controls hasUnpublishedChange
 
 .emotion-16 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   height: 36px;
   line-height: 36px;
