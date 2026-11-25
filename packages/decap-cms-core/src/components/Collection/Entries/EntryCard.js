@@ -86,8 +86,16 @@ const CardBody = styled.div`
   }
 `;
 
+// The image comes from entry content, so it must only ever be the url()
+// argument. Quoting it as a CSS string, with the characters that could end the
+// string or the line escaped, keeps `)` and `;` inside it, and setting it as an
+// inline style lets the browser parse it as a background-image value and
+// nothing else. Interpolating it into the emotion template did neither.
+export function cssUrl(value) {
+  return `url("${value.replace(/["\\\n\r\f]/g, c => `\\${c.charCodeAt(0).toString(16)} `)}")`;
+}
+
 const StyledImage = styled.div`
-  background-image: url(${props => props.src});
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -138,7 +146,12 @@ function CardImage({ getAsset, value, field }) {
     setAsset(value ? getAsset(value, field) : null);
   }, [value, field, getAsset]);
 
-  return asset ? <StyledImage data-testid="entry-card-image" src={asset.toString()} /> : null;
+  return asset ? (
+    <StyledImage
+      data-testid="entry-card-image"
+      style={{ backgroundImage: cssUrl(asset.toString()) }}
+    />
+  ) : null;
 }
 
 function EntryCard({
@@ -214,17 +227,18 @@ function mapStateToProps(state, ownProps) {
   const entryData = entry.get('data');
   const summary = selectEntryCollectionTitle(collection, entry);
 
-  let image = entryData.get(inferredFields.imageField);
-  if (image) {
-    image = encodeURI(image);
-  }
+  // Passed to getAsset exactly as stored, like every other widget does. It used
+  // to be encodeURI'd here to keep spaces from breaking an unquoted url(), which
+  // cssUrl now handles; the encoding broke lookups of repository paths with
+  // spaces, and threw on a lone UTF-16 surrogate, taking the whole list down.
+  const image = entryData.get(inferredFields.imageField);
 
   const isLoadingAsset = selectIsLoadingAsset(state.medias);
 
   return {
     summary,
     path: `/collections/${collection.get('name')}/entries/${entry.get('slug')}`,
-    image,
+    image: typeof image === 'string' ? image : undefined,
     imageFolder: collection
       .get('fields')
       ?.find(f => f.get('name') === inferredFields.imageField && f.get('widget') === 'image'),
