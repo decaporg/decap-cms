@@ -3,6 +3,7 @@ import React from 'react';
 
 import { NetlifyAuthenticator, type NetlifyAuthResult } from '@/lib/auth/index';
 import { AuthenticationPage, Icon, PatLoginForm } from '@/ui/default/index';
+import { gatewayCredentials, gatewaySiteId } from './gatewaySession';
 
 import type { CmsUser, TranslateFunction } from '@/lib/util/index';
 import type GitHub from './implementation';
@@ -86,9 +87,16 @@ export default function GitHubAuthenticationPage({
 
   function handleLogin(e: React.MouseEvent<HTMLButtonElement>) {
     e.preventDefault();
+    // A sign-in gateway knows sites by the host the CMS runs on, localhost
+    // included; Netlify's provider only knows its own demo site for localhost.
+    const useGateway = backend.authType === 'gateway';
     const cfg = {
       base_url,
-      site_id: document.location.host.split(':')[0] === 'localhost' ? 'demo.decapcms.org' : siteId,
+      site_id: useGateway
+        ? gatewaySiteId(siteId)
+        : document.location.host.split(':')[0] === 'localhost'
+        ? 'demo.decapcms.org'
+        : siteId,
       auth_endpoint: authEndpoint,
     };
     const auth = new NetlifyAuthenticator(cfg);
@@ -97,11 +105,14 @@ export default function GitHubAuthenticationPage({
     const { open_authoring: openAuthoring = false, auth_scope: authScope = '' } = config.backend;
 
     const scope = authScope || (openAuthoring ? 'public_repo' : 'repo');
-    auth.authenticate({ provider: 'github', scope }, (err, data) => {
+    auth.authenticate({ provider: 'github', scope }, (err, result) => {
       if (err) {
         setLoginError(err.toString());
         return;
       }
+      // A gateway backed by a GitHub App adds a refresh token and the token's
+      // lifetime; the backend keeps the token fresh with them.
+      const data = useGateway && result ? gatewayCredentials(result) : result;
       // The OAuth result carries the token, so it must reach onLogin: the
       // backend authenticates with it.
       if (openAuthoring) {

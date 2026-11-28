@@ -124,6 +124,7 @@ export default class API {
   cmsLabelPrefix: string;
   baseUrl: string | undefined;
   getUser: ({ token }: { token: string }) => Promise<GitHubUser>;
+  tokenProvider: (() => Promise<string>) | undefined;
   _userPromise?: Promise<GitHubUser>;
   _metadataSemaphore?: Semaphore;
 
@@ -132,6 +133,7 @@ export default class API {
   constructor(config: Config) {
     this.apiRoot = config.apiRoot || 'https://api.github.com';
     this.token = config.token || '';
+    this.tokenProvider = config.tokenProvider;
     this.tokenKeyword = config.tokenKeyword || 'token';
     this.branch = config.branch || 'master';
     this.useOpenAuthoring = config.useOpenAuthoring;
@@ -186,12 +188,15 @@ export default class API {
     this.notesIssues.clear();
   }
 
-  requestHeaders(headers = {}) {
+  async requestHeaders(headers = {}) {
     const baseHeader: Record<string, string> = {
       'Content-Type': 'application/json; charset=utf-8',
       ...headers,
     };
 
+    if (this.tokenProvider) {
+      this.token = await this.tokenProvider();
+    }
     if (this.token) {
       baseHeader.Authorization = `${this.tokenKeyword} ${this.token}`;
       return Promise.resolve(baseHeader);
