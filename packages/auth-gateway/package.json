@@ -1,0 +1,66 @@
+{
+  "name": "@decap/auth-gateway",
+  "version": "0.1.0-beta.0",
+  "description": "Sign-in gateway for Decap CMS: the OAuth popup and token refresh endpoints the github backend's `auth_type: gateway` login talks to. A dependency-free fetch handler for Node, Workers, Deno and Bun.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/decaporg/decap-cms.git",
+    "directory": "packages/auth-gateway"
+  },
+  "keywords": [
+    "decap-cms",
+    "oauth",
+    "github",
+    "auth"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "decap-auth-gateway": "./dist/serve.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --color \"src/**/*.ts\" \"*.{ts,mjs}\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ci": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build",
+    "start": "node ./dist/serve.js",
+    "clean": "rimraf dist"
+  },
+  "devDependencies": {
+    "@eslint/js": "catalog:",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "eslint-config-prettier": "catalog:",
+    "eslint-import-resolver-typescript": "catalog:",
+    "eslint-plugin-import-x": "catalog:",
+    "eslint-plugin-unicorn": "catalog:",
+    "globals": "catalog:",
+    "rimraf": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
