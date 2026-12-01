@@ -340,6 +340,21 @@ function prepareMetaPath(path: string, collection: Collection) {
   return dir.slice(collection.get('folder')!.length + 1) || '/';
 }
 
+// Whether a moved entry takes the rest of its folder along: the backends then
+// move every file in the folder the entry leaves. That is the legacy nested
+// layout (`subfolders`, on by default), where an entry's folder holds the
+// entry and its media. An entry directly in the collection folder shares that
+// folder with every other entry, so moving it must not move the collection.
+function movesEntryFolder(collection: Collection, path: string) {
+  const nested = collection.get('nested');
+  if (!nested || nested.get('subfolders') === false) {
+    return false;
+  }
+  const folder = collection.get('folder') || '';
+  const dir = dirname(path);
+  return dir !== '.' && dir !== folder;
+}
+
 function collectionDepth(collection: Collection) {
   let depth;
   depth =
@@ -1504,7 +1519,7 @@ export class Backend {
     );
 
     const collectionName = collection.get('name');
-    const hasSubfolders = collection.get('nested')?.get('subfolders') !== false;
+    const hasSubfolders = movesEntryFolder(collection, path);
 
     const updatedOptions = { unpublished, status };
     const opts = {

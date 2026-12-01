@@ -1761,11 +1761,13 @@ describe('Backend', () => {
         nested: Map({ depth: 10, subfolders: true }),
         meta: Map({ path: Map({ label: 'Path', widget: 'string' }) }),
       });
+      // An existing entry with a folder of its own, so only the config decides
       const entryDraft = Map({
         entry: Map({
+          slug: 'blog/test',
+          path: '_pages/blog/test.md',
           data: Map({ title: 'Test' }),
           meta: Map({ path: 'blog' }),
-          newRecord: true,
         }),
       });
       const user = { login: 'user', name: 'User' };
@@ -1811,11 +1813,13 @@ describe('Backend', () => {
         nested: Map({ depth: 10, subfolders: false }),
         meta: Map({ path: Map({ label: 'Path', widget: 'string' }) }),
       });
+      // An existing entry with a folder of its own, so only the config decides
       const entryDraft = Map({
         entry: Map({
+          slug: 'blog/test',
+          path: '_pages/blog/test.md',
           data: Map({ title: 'Test' }),
           meta: Map({ path: 'blog' }),
-          newRecord: true,
         }),
       });
       const user = { login: 'user', name: 'User' };
@@ -1861,11 +1865,13 @@ describe('Backend', () => {
         nested: Map({ depth: 10 }),
         meta: Map({ path: Map({ label: 'Path', widget: 'string' }) }),
       });
+      // An existing entry with a folder of its own, so only the config decides
       const entryDraft = Map({
         entry: Map({
+          slug: 'blog/test',
+          path: '_pages/blog/test.md',
           data: Map({ title: 'Test' }),
           meta: Map({ path: 'blog' }),
-          newRecord: true,
         }),
       });
       const user = { login: 'user', name: 'User' };
@@ -2029,6 +2035,73 @@ describe('Backend', () => {
 
           await persist(backend, movedEntry, rejectCollection);
           expect(implementation.persistEntry).toHaveBeenCalled();
+        });
+      });
+
+      // hasSubfolders tells the backend to move every file in the folder the
+      // entry leaves. An entry directly in the collection folder shares that
+      // folder with all the other entries, so they must not move with it.
+      describe('moving an existing entry', () => {
+        const flatLayout = collection.deleteIn(['meta', 'path', 'index_file']);
+
+        function persistedOptions(implementation) {
+          return implementation.persistEntry.mock.calls[0][1];
+        }
+
+        it('should move the entry folder along when the entry has one', async () => {
+          const { backend, implementation } = setup();
+
+          await persist(backend, {
+            slug: 'about/index',
+            path: '_pages/about/index.md',
+            data: { title: 'About' },
+            meta: { path: 'team/about' },
+          });
+
+          expect(implementation.persistEntry.mock.calls[0][0].dataFiles[0].newPath).toBe(
+            '_pages/team/about/index.md',
+          );
+          expect(persistedOptions(implementation).hasSubfolders).toBe(true);
+        });
+
+        it('should move only the entry when it sits in the collection folder', async () => {
+          const { backend, implementation } = setup();
+
+          await persist(
+            backend,
+            {
+              slug: 'about',
+              path: '_pages/about.md',
+              data: { title: 'About' },
+              meta: { path: 'sub' },
+            },
+            flatLayout,
+          );
+
+          expect(implementation.persistEntry.mock.calls[0][0].dataFiles[0].newPath).toBe(
+            '_pages/sub/about.md',
+          );
+          expect(persistedOptions(implementation).hasSubfolders).toBe(false);
+        });
+
+        it('should move only the entry when the collection is not nested', async () => {
+          const { backend, implementation } = setup();
+
+          await persist(
+            backend,
+            {
+              slug: 'a/about',
+              path: '_pages/a/about.md',
+              data: { title: 'About' },
+              meta: { path: 'b' },
+            },
+            flatLayout.delete('nested'),
+          );
+
+          expect(implementation.persistEntry.mock.calls[0][0].dataFiles[0].newPath).toBe(
+            '_pages/b/about.md',
+          );
+          expect(persistedOptions(implementation).hasSubfolders).toBe(false);
         });
       });
     });
