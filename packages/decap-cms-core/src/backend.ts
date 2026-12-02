@@ -245,23 +245,16 @@ export function mergeExpandedEntries(entries: (EntryValue & { field: string })[]
   return Object.values(merged);
 }
 
-function collectSearchableValues(value: unknown): string[] {
+const MIN_FIELD_SEARCH_LENGTH = 2;
+
+function containsTerm(value: unknown, pattern: RegExp): boolean {
   if (typeof value === 'string' || typeof value === 'number') {
-    return [String(value)];
+    return pattern.test(String(value));
   }
   if (value && typeof value === 'object') {
-    return Object.values(value).flatMap(collectSearchableValues);
+    return Object.values(value).some(item => containsTerm(item, pattern));
   }
-  return [];
-}
-
-function entryContainsTerm(entry: EntryValue, term: string, ignoredFields: string[]) {
-  const data = entry.data || {};
-  return Object.keys(data)
-    .filter(key => !ignoredFields.includes(key))
-    .some(key =>
-      collectSearchableValues(data[key]).some(value => value.toLowerCase().includes(term)),
-    );
+  return false;
 }
 
 function sortByScore(a: fuzzy.FilterResult<EntryValue>, b: fuzzy.FilterResult<EntryValue>) {
@@ -963,15 +956,21 @@ export class Backend {
           .filter(({ score }) => score > 5);
 
         // The fields above drive the ranking, but a term can sit in any other
-        // field, including inside lists and objects. Those entries are found
-        // by a plain substring match and listed after the ranked ones.
+        // field, including the body and values inside lists and objects. Those
+        // entries are found by a plain substring match and listed after the
+        // ranked ones. Unlike fuzzy matching, a substring match doesn't hit a
+        // long body just because it contains the term's letters in order.
+        // A single character would match nearly every entry, so it skips this
+        // pass and is matched against the fields above only.
+        const term = searchTerm.trim();
         const matched = new WeakSet(matches.map(m => m.original));
-        const ignoredFields =
-          collection.get('type') !== FILES && !searchesEntryBody ? ['body'] : [];
-        const term = searchTerm.toLowerCase();
-        const fieldMatches = collectionEntries.filter(
-          entry => !matched.has(entry) && entryContainsTerm(entry, term, ignoredFields),
-        );
+        const pattern = new RegExp(escapeRegExp(term), 'i');
+        const fieldMatches =
+          [...term].length < MIN_FIELD_SEARCH_LENGTH
+            ? []
+            : collectionEntries.filter(
+                entry => !matched.has(entry) && containsTerm(entry.data, pattern),
+              );
         return { matches, fieldMatches };
       })
       .map(p =>
