@@ -63,6 +63,11 @@ export class PreviewPane extends Component {
     );
   };
 
+  getCustomPreviewTemplate() {
+    const { collection, entry } = this.props;
+    return getPreviewTemplate(selectTemplateName(collection, entry.get('slug')));
+  }
+
   inferredFields = {};
 
   inferFields() {
@@ -118,7 +123,13 @@ export class PreviewPane extends Component {
 
     if (inferredField) {
       value = inferredField.defaultPreview(value);
-    } else if (value && labelledWidgets.indexOf(field.get('widget')) !== -1) {
+    } else if (
+      value &&
+      labelledWidgets.indexOf(field.get('widget')) !== -1 &&
+      // Custom preview templates call widgetFor too; only the default preview
+      // gets labels, so they never show up inside a site's own layout.
+      !this.getCustomPreviewTemplate()
+    ) {
       value = (
         <div>
           <strong>{field.get('label', field.get('name'))}:</strong> {value}
@@ -241,8 +252,7 @@ export class PreviewPane extends Component {
       return null;
     }
 
-    const previewComponent =
-      getPreviewTemplate(selectTemplateName(collection, entry.get('slug'))) || EditorPreview;
+    const previewComponent = this.getCustomPreviewTemplate() || EditorPreview;
 
     this.inferFields();
 
