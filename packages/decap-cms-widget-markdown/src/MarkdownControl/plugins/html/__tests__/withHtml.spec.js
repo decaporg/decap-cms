@@ -122,6 +122,15 @@ describe('withHtml', () => {
       ]);
     });
 
+    it('should keep non-breaking spaces next to a line break', () => {
+      expect(paste('<p>first\n&nbsp;second</p>')).toEqual([
+        { type: 'paragraph', children: [{ text: 'first  second' }] },
+      ]);
+      expect(paste('<p>\n&nbsp;&nbsp;indented&nbsp;\n</p>')).toEqual([
+        { type: 'paragraph', children: [{ text: '  indented ' }] },
+      ]);
+    });
+
     it('should not add whitespace around blocks (#7364)', () => {
       const fragment = paste('<body>\r\n<p>one</p>\r\n<p>two\r\n</p>\r\n</body>');
       expect(slateToMarkdown(fragment)).toBe('one\n\ntwo');

@@ -139,9 +139,10 @@ function deserializeText(el) {
   const atBlockStart = previousSibling ? isLineBoundary(previousSibling) : isBlock(parentNode);
   const atBlockEnd = nextSibling ? isLineBoundary(nextSibling) : isBlock(parentNode);
 
-  let result = text.replace(/[ \t]*\r?\n\s*/g, ' ');
-  if (atBlockStart) result = result.replace(/^\s+/, '');
-  if (atBlockEnd) result = result.replace(/\s+$/, '');
+  // Only HTML whitespace collapses. `\s` would also match `&nbsp;`, which browsers keep.
+  let result = text.replace(/[ \t\f]*\r?\n[ \t\n\f\r]*/g, ' ');
+  if (atBlockStart) result = result.replace(/^[ \t\n\f\r]+/, '');
+  if (atBlockEnd) result = result.replace(/[ \t\n\f\r]+$/, '');
   return result;
 }
 
