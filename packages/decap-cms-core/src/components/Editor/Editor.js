@@ -192,6 +192,11 @@ export class Editor extends Component {
   }
 
   componentDidUpdate(prevProps) {
+    if (this.isOtherEntry(prevProps)) {
+      this.switchEntry(prevProps);
+      return;
+    }
+
     if (!prevProps.localBackup && this.props.localBackup) {
       const confirmLoadBackup = window.confirm(this.props.t('editor.editor.confirmLoadBackup'));
       if (confirmLoadBackup) {
@@ -222,6 +227,57 @@ export class Editor extends Component {
 
     if (newEntry) {
       prevProps.createEmptyDraft(collection, this.props.location.search);
+    }
+  }
+
+  /**
+   * The router keeps the editor mounted when the address moves from one entry to another, for
+   * example after editing the URL or going back in the browser. The draft then still holds the
+   * entry that was open before, and saving it would write that entry's data under this one.
+   * The editor's own redirects (after saving a new entry, or after a save or publish that
+   * changes the slug) load the entry they lead to, so the draft already holds it.
+   */
+  isOtherEntry(prevProps) {
+    const { newEntry, collection, slug, entryDraft } = this.props;
+    if (newEntry) {
+      return false;
+    }
+    const collectionName = collection.get('name');
+    if (prevProps.slug === slug && prevProps.collection.get('name') === collectionName) {
+      return false;
+    }
+    const draftEntry = entryDraft.get('entry');
+    return !(
+      draftEntry &&
+      draftEntry.get('collection') === collectionName &&
+      draftEntry.get('slug') === slug
+    );
+  }
+
+  /** Does for the entry now in the address what unmounting and mounting again would do. */
+  switchEntry(prevProps) {
+    const {
+      collection,
+      slug,
+      loadEntry,
+      loadEntries,
+      discardDraft,
+      retrieveLocalBackup,
+      collectionEntriesLoaded,
+    } = this.props;
+    if (
+      !prevProps.newEntry &&
+      prevProps.hasWorkflow &&
+      isNotesEnabled(prevProps.collection, prevProps.slug)
+    ) {
+      prevProps.stopNotesPolling(prevProps.collection, prevProps.slug);
+    }
+    this.createBackup.flush();
+    discardDraft();
+    retrieveLocalBackup(collection, slug);
+    loadEntry(collection, slug);
+    if (!collectionEntriesLoaded) {
+      loadEntries(collection);
     }
   }
 
