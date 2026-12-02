@@ -1,7 +1,7 @@
-import { isAbsolutePath } from 'decap-cms-lib-util';
+import { basename, isAbsolutePath } from 'decap-cms-lib-util';
 
 import { createAssetProxy } from '../valueObjects/AssetProxy';
-import { selectMediaFilePath } from '../reducers/entries';
+import { selectMediaFilePath, selectMediaFilePublicPath } from '../reducers/entries';
 import { selectMediaFileByPath } from '../reducers/mediaLibrary';
 import { getMediaFile, waitForMediaLibraryToLoad, getMediaDisplayURL } from './mediaLibrary';
 
@@ -155,7 +155,35 @@ export function getAsset({ collection, entry, path, field }: GetAssetArgs) {
     if (!path) return emptyAsset;
 
     const state = getState();
-    const resolvedPath = selectMediaFilePath(state.config, collection, entry, path, field);
+    let resolvedPath = selectMediaFilePath(state.config, collection, entry, path, field);
+
+    // Root-relative public paths may refer to assets already stored in memory
+    // under their repository paths. Prefer those assets without changing how
+    // published media is loaded from its public URL.
+    if (path.startsWith('/') && !path.startsWith('//')) {
+      const fileName = basename(path);
+      const publicPath = selectMediaFilePublicPath(
+        state.config,
+        collection,
+        fileName,
+        entry,
+        field,
+      );
+
+      if (publicPath === path) {
+        const repositoryPath = selectMediaFilePath(
+          state.config,
+          collection,
+          entry,
+          fileName,
+          field,
+        );
+
+        if (state.medias[repositoryPath]?.asset) {
+          resolvedPath = repositoryPath;
+        }
+      }
+    }
 
     let { asset, isLoading, error } = state.medias[resolvedPath] || {};
     if (isLoading) {
