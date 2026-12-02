@@ -245,6 +245,18 @@ export function mergeExpandedEntries(entries: (EntryValue & { field: string })[]
   return Object.values(merged);
 }
 
+const MIN_FIELD_SEARCH_LENGTH = 2;
+
+function containsTerm(value: unknown, pattern: RegExp): boolean {
+  if (typeof value === 'string' || typeof value === 'number') {
+    return pattern.test(String(value));
+  }
+  if (value && typeof value === 'object') {
+    return Object.values(value).some(item => containsTerm(item, pattern));
+  }
+  return false;
+}
+
 function sortByScore(a: fuzzy.FilterResult<EntryValue>, b: fuzzy.FilterResult<EntryValue>) {
   if (a.score > b.score) return -1;
   if (a.score < b.score) return 1;
@@ -952,18 +964,41 @@ export class Backend {
         }
         const filteredSearchFields = searchFields.filter(Boolean) as string[];
         const collectionEntries = await this.listAllEntries(collection, searchTerm);
-        return fuzzy.filter(searchTerm, collectionEntries, {
-          extract: extractSearchFields(uniq(filteredSearchFields)),
-        });
+        const matches = fuzzy
+          .filter(searchTerm, collectionEntries, {
+            extract: extractSearchFields(uniq(filteredSearchFields)),
+          })
+          .filter(({ score }) => score > 5);
+
+        // The fields above drive the ranking, but a term can sit in any other
+        // field, including the body and values inside lists and objects. Those
+        // entries are found by a plain substring match and listed after the
+        // ranked ones. Unlike fuzzy matching, a substring match doesn't hit a
+        // long body just because it contains the term's letters in order.
+        // A single character would match nearly every entry, so it skips this
+        // pass and is matched against the fields above only.
+        const term = searchTerm.trim();
+        const matched = new WeakSet(matches.map(m => m.original));
+        const pattern = new RegExp(escapeRegExp(term), 'i');
+        const fieldMatches =
+          [...term].length < MIN_FIELD_SEARCH_LENGTH
+            ? []
+            : collectionEntries.filter(
+                entry => !matched.has(entry) && containsTerm(entry.data, pattern),
+              );
+        return { matches, fieldMatches };
       })
       .map(p =>
         p.catch(err => {
           errors.push(err);
-          return [] as fuzzy.FilterResult<EntryValue>[];
+          return {
+            matches: [] as fuzzy.FilterResult<EntryValue>[],
+            fieldMatches: [] as EntryValue[],
+          };
         }),
       );
 
-    const entries = await Promise.all(collectionEntriesRequests).then(arrays => flatten(arrays));
+    const results = await Promise.all(collectionEntriesRequests);
 
     if (errors.length > 0) {
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -971,11 +1006,10 @@ export class Backend {
       throw new Error({ message: 'Errors occurred while searching entries locally!', errors });
     }
 
-    const hits = entries
-      .filter(({ score }: fuzzy.FilterResult<EntryValue>) => score > 5)
+    const hits = flatten(results.map(r => r.matches))
       .sort(sortByScore)
       .map((f: fuzzy.FilterResult<EntryValue>) => f.original);
-    return { entries: hits };
+    return { entries: [...hits, ...flatten(results.map(r => r.fieldMatches))] };
   }
 
   async query(

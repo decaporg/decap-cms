@@ -1488,6 +1488,27 @@ describe('Backend', () => {
       });
     });
 
+    it('should search other fields, including nested lists and objects', async () => {
+      const filesCollection = fromJS({
+        name: 'files',
+        files: [{ name: 'links', fields: [{ name: 'links', widget: 'list' }] }],
+        type: FILES,
+      });
+      const linkFile = {
+        path: 'files/links.md',
+        slug: 'links',
+        data: { links: [{ label: 'Wilson Profile', url: 'https://example.com' }] },
+      };
+      const orgPost = { path: 'posts/org.md', slug: 'org', data: { title: 'A', org: 'Wilson' } };
+      backend.listAllEntries = jest.fn(collection =>
+        Promise.resolve(collection.get('name') === 'files' ? [linkFile] : [orgPost]),
+      );
+
+      expect(await backend.search([collections[0], filesCollection], 'wilson')).toEqual({
+        entries: [orgPost, linkFile],
+      });
+    });
+
     describe('entry body', () => {
       const body =
         'The cat sat on the mat. Lorem ipsum dolor sit amet, consectetur adipiscing elit, ' +
@@ -1497,10 +1518,17 @@ describe('Backend', () => {
         { path: 'posts/hello.md', slug: 'hello', data: { title: 'Hello world', body } },
       ];
 
-      it('does not match the body on a backend that does not search it', async () => {
+      it('does not fuzzy-match the body on a backend that does not search it', async () => {
         backend.listAllEntries = jest.fn(() => Promise.resolve(bodyPosts));
 
-        expect(await backend.search([collections[0]], 'cat')).toEqual({ entries: [] });
+        // "cast" is a subsequence of "cat sat", but not a substring of the body.
+        expect(await backend.search([collections[0]], 'cast')).toEqual({ entries: [] });
+      });
+
+      it('finds a term that appears in the body', async () => {
+        backend.listAllEntries = jest.fn(() => Promise.resolve(bodyPosts));
+
+        expect(await backend.search([collections[0]], 'CAT SAT')).toEqual({ entries: bodyPosts });
       });
 
       it('matches the body on a backend that searches it server-side', async () => {
