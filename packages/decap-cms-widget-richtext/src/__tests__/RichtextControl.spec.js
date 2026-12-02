@@ -27,6 +27,18 @@ describe('RichtextControl change handling', () => {
     expect(onChange).toHaveBeenCalledWith('Body text\n');
   });
 
+  it('ignores a change that only drops the line break after the front matter', () => {
+    const { instance, onChange } = control('\nBody text\n');
+    instance.handleChange('Body text');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps the line break after the front matter when an edit is undone', () => {
+    const { instance, onChange } = control('\nBody text, edited\n');
+    instance.handleChange('Body text');
+    expect(onChange).toHaveBeenCalledWith('\nBody text\n');
+  });
+
   it('passes on clearing the field', () => {
     const { instance, onChange } = control('Body text\n');
     instance.handleChange('');
