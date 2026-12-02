@@ -218,4 +218,65 @@ describe('Editor', () => {
       props.collection,
     );
   });
+
+  describe('when the address moves to another entry', () => {
+    function entryProps(slug) {
+      return { ...props, newEntry: false, slug, entry: fromJS({ isFetching: false, data: {} }) };
+    }
+
+    function draftOf(collection, slug) {
+      return fromJS({ entry: { collection, slug, data: {} } });
+    }
+
+    it('loads the entry in the address when the draft holds the previous one', () => {
+      const { rerender } = render(
+        <Editor {...entryProps('first')} entryDraft={draftOf('posts', 'first')} />,
+      );
+      jest.clearAllMocks();
+
+      rerender(
+        <Editor
+          {...entryProps('second')}
+          entryDraft={draftOf('posts', 'first')}
+          hasChanged={true}
+        />,
+      );
+
+      expect(props.discardDraft).toHaveBeenCalledTimes(1);
+      expect(props.retrieveLocalBackup).toHaveBeenCalledWith(props.collection, 'second');
+      expect(props.loadEntry).toHaveBeenCalledWith(props.collection, 'second');
+      // The previous entry's draft must not be backed up under the new address.
+      expect(props.persistLocalBackup).not.toHaveBeenCalled();
+    });
+
+    it('loads the entry when the address moves to another collection', () => {
+      const pages = fromJS({ name: 'pages' });
+      const { rerender } = render(
+        <Editor {...entryProps('example')} entryDraft={draftOf('posts', 'example')} />,
+      );
+      jest.clearAllMocks();
+
+      rerender(
+        <Editor
+          {...entryProps('about')}
+          collection={pages}
+          entryDraft={draftOf('posts', 'example')}
+        />,
+      );
+
+      expect(props.loadEntry).toHaveBeenCalledWith(pages, 'about');
+    });
+
+    it('keeps the draft after a redirect that already loaded the entry', () => {
+      const { rerender } = render(
+        <Editor {...entryProps('old-slug')} entryDraft={draftOf('posts', 'old-slug')} />,
+      );
+      jest.clearAllMocks();
+
+      rerender(<Editor {...entryProps('new-slug')} entryDraft={draftOf('posts', 'new-slug')} />);
+
+      expect(props.discardDraft).not.toHaveBeenCalled();
+      expect(props.loadEntry).not.toHaveBeenCalled();
+    });
+  });
 });
