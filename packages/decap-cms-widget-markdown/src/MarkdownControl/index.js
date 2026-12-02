@@ -76,11 +76,12 @@ export default class MarkdownControl extends Component {
     localStorage.setItem(MODE_STORAGE_KEY, mode);
   };
 
-  // The serializer trims trailing whitespace, while a saved file ends with a newline
-  // (see `entryToRaw`), so the stored value can be "text\n" while the editor reports "text".
-  // Keep the stored value's trailing whitespace on output that has none of its own, so that
-  // loading an entry, or undoing an edit, gives back the saved value instead of marking the
-  // entry as having unsaved changes.
+  // Change handler for the visual editor only. Its serializer trims trailing whitespace, while
+  // a saved file ends with a newline (see `entryToRaw`), so the stored value can be "text\n"
+  // while the editor reports "text". Keep the stored value's trailing whitespace on output that
+  // has none of its own, so that loading an entry, or undoing an edit, gives back the saved
+  // value instead of marking the entry as having unsaved changes. The raw editor does not trim,
+  // and sends trailing whitespace mid-typing, so it keeps the plain `onChange`.
   handleChange = newValue => {
     const { onChange } = this.props;
     const value = this.props.value ?? '';
@@ -105,6 +106,7 @@ export default class MarkdownControl extends Component {
 
   render() {
     const {
+      onChange,
       onAddAsset,
       getAsset,
       value,
@@ -143,7 +145,7 @@ export default class MarkdownControl extends Component {
     const rawEditor = (
       <div className="cms-editor-raw" ref={this.processRef}>
         <RawEditor
-          onChange={this.handleChange}
+          onChange={onChange}
           onAddAsset={onAddAsset}
           isShowModeToggle={isShowModeToggle}
           onMode={this.handleMode}

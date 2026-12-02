@@ -67,12 +67,6 @@ describe('MarkdownControl change handling', () => {
     expect(onChange).toHaveBeenCalledWith('Body text\n');
   });
 
-  it('passes on trailing whitespace typed in the raw editor', () => {
-    const { instance, onChange } = control('Body text');
-    instance.handleChange('Body text\n\n');
-    expect(onChange).toHaveBeenCalledWith('Body text\n\n');
-  });
-
   it('passes on the first content typed into an empty field', () => {
     const { instance, onChange } = control(undefined);
     instance.handleChange('Hello');
