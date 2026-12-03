@@ -33,6 +33,7 @@ const DEFAULT_REGISTRY = 'https://registry.npmjs.org';
 const DEFAULT_TAG = 'latest';
 const PUBLISH_ATTEMPTS = 3;
 const PUBLISH_RETRY_DELAY_MS = 30000;
+const TAG_RETRY_DELAY_MS = 10000;
 const FETCH_ATTEMPTS = 3;
 const FETCH_RETRY_DELAY_MS = 2000;
 
@@ -276,11 +277,8 @@ async function moveDistTag(name, version, tag, options) {
       await setDistTag(name, version, tag, options);
       return true;
     } catch (e) {
-      if (attempt < PUBLISH_ATTEMPTS) {
-        await delay(PUBLISH_RETRY_DELAY_MS);
-      } else {
-        log(`  could not move ${name} ${tag} to ${version}: ${e.message}`);
-      }
+      log(`  ${name} ${tag} -> ${version}, attempt ${attempt} failed: ${e.message}`);
+      if (attempt < PUBLISH_ATTEMPTS) await delay(TAG_RETRY_DELAY_MS);
     }
   }
   return false;
