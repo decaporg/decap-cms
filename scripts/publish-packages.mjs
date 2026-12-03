@@ -50,6 +50,9 @@ const STAGED = /cannot publish over previously staged version/i;
 // pnpm logs this and carries on unauthenticated when npm has no trusted
 // publisher to exchange the OIDC token against.
 const OIDC_EXCHANGE_FAILED = /ERR_PNPM_AUTH_TOKEN_EXCHANGE|Skipped OIDC/i;
+// A trusted publisher may set dist-tags only when "Allow npm dist-tag" is
+// ticked for it on npmjs.com, per package.
+const DIST_TAG_NOT_ALLOWED = /OIDC_DIST_TAG_PERMISSION_REQUIRED/;
 
 function log(msg) {
   console.log(`[publish-packages] ${msg}`);
@@ -277,6 +280,12 @@ async function moveDistTag(name, version, tag, options) {
       await setDistTag(name, version, tag, options);
       return true;
     } catch (e) {
+      // Not lag: the package's trusted publisher on npmjs.com needs "Allow npm
+      // dist-tag" ticked. Retrying cannot help.
+      if (DIST_TAG_NOT_ALLOWED.test(e.message)) {
+        log(`  ${name}: enable "Allow npm dist-tag" on its trusted publisher on npmjs.com`);
+        return false;
+      }
       log(`  ${name} ${tag} -> ${version}, attempt ${attempt} failed: ${e.message}`);
       if (attempt < PUBLISH_ATTEMPTS) await delay(TAG_RETRY_DELAY_MS);
     }
