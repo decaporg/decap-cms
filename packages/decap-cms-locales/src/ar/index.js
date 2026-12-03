@@ -13,7 +13,7 @@ const ar = {
       email: 'يرجى إدخال البريد الإلكتروني.',
       password: 'يرجى إدخال كلمة المرور.',
       identitySettings:
-        'تعذّر الوصول إلى إعدادات الهوية. عند استخدام الخلفية git-gateway، تأكد من تفعيل خدمة Identity وخدمة Git Gateway.',
+        'تعذّر الوصول إلى إعدادات الهوية. عند استخدام خادم git-gateway، تأكد من تفعيل خدمة Identity وخدمة Git Gateway.',
     },
   },
   app: {
@@ -98,8 +98,8 @@ const ar = {
         rangeCount:
           'يجب أن يحتوي حقل %{fieldLabel} على عدد من العناصر بين %{minCount} و%{maxCount}.',
         rangeCountExact: 'يجب أن يحتوي حقل %{fieldLabel} على عدد دقيق من العناصر: %{count}.',
-        rangeMin: 'يجب أن يحتوي حقل %{fieldLabel} على %{minCount} عناصر على الأقل.',
-        rangeMax: 'يجب ألا يحتوي حقل %{fieldLabel} على أكثر من %{maxCount} عناصر.',
+        rangeMin: 'يجب ألا يقل عدد عناصر حقل %{fieldLabel} عن %{minCount}.',
+        rangeMax: 'يجب ألا يزيد عدد عناصر حقل %{fieldLabel} على %{maxCount}.',
         invalidPath: `المسار “%{path}” غير صالح`,
         pathExists: `المسار “%{path}” موجود بالفعل`,
       },
@@ -321,7 +321,7 @@ const ar = {
       liveOnBranchHint:
         'النسخة الحالية من هذا الفرع، متاحة على عنوان الفرع نفسه، وليست الموقع المنشور.',
       stalledHint:
-        'كان هذا البناء ما يزال يعمل عندما أبلغت المنصة عنه آخر مرة، ولم يُسجَّل أي تحديث بعد ذلك. معاينة النشر التي تُحذف فيها الفرع أثناء البناء تنتهي بهذه الحالة.',
+        'كان هذا البناء ما يزال يعمل عندما أبلغت المنصة عنه آخر مرة، ولم يُسجَّل أي تحديث بعد ذلك. معاينة النشر التي حُذف فرعها أثناء البناء تنتهي بهذه الحالة.',
       columnState: 'الحالة',
       columnEntry: 'المدخل المحفوظ',
       columnWhere: 'نُشر إلى',
@@ -349,7 +349,7 @@ const ar = {
       entrySaved: 'تم حفظ المدخل',
       entryPublishing: 'تم الحفظ · جارٍ النشر…',
       entryLive: 'تغييرك على “%{entry}” أصبح مباشراً',
-      entriesLive: 'تم نشر التغييرات: %{count}',
+      entriesLive: 'أصبحت التغييرات مباشرة على الموقع (%{count})',
       entryDeployFailed: 'فشل بناء موقعك',
       viewSite: 'عرض',
       viewEntry: 'عرض المدخل',
@@ -378,7 +378,7 @@ const ar = {
     workflow: {
       loading: 'جارٍ تحميل مدخلات سير العمل التحريري',
       workflowHeading: 'سير العمل التحريري',
-      newPost: 'منشور جديد',
+      newPost: 'مدخل جديد',
       description:
         'لا توجد مدخلات تنتظر المراجعة. الجاهز للنشر: %{readyCount}. |||| مدخل واحد ينتظر المراجعة. الجاهز للنشر: %{readyCount}. |||| مدخلان ينتظران المراجعة. الجاهز للنشر: %{readyCount}. |||| %{smart_count} مدخلات تنتظر المراجعة. الجاهز للنشر: %{readyCount}. |||| %{smart_count} مدخلاً ينتظر المراجعة. الجاهز للنشر: %{readyCount}. |||| %{smart_count} مدخل ينتظر المراجعة. الجاهز للنشر: %{readyCount}.',
       dateFormat: 'MMMM D',
