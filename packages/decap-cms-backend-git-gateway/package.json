@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-backend-git-gateway",
   "description": "Git Gateway backend for Decap CMS",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "homepage": "https://github.com/decaporg/decap-cms/tree/main/packages/decap-cms-backend-git-gateway#readme",
   "repository": {
     "type": "git",

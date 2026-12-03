@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.10.0](https://github.com/decaporg/decap-cms/compare/decap-cms-locales@3.9.0...decap-cms-locales@3.10.0) (2026-12-03)
+
+### Bug Fixes
+
+- **core:** upload the original image when media processing fails ([#8111](https://github.com/decaporg/decap-cms/issues/8111)) ([3005161](https://github.com/decaporg/decap-cms/commit/3005161fde381107a64b86741c38878a55e406dc))
+
 # [3.9.0](https://github.com/decaporg/decap-cms/compare/decap-cms-locales@3.9.0-beta.2...decap-cms-locales@3.9.0) (2026-10-14)
 
 **Note:** Version bump only for package decap-cms-locales

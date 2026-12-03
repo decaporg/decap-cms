@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-widget-string",
   "description": "Widget for editing plain string values in Decap CMS.",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "homepage": "https://www.decapcms.org/docs/widgets/#string",
   "repository": {
     "type": "git",

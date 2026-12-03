@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-widget-uuid",
   "description": "Widget for UUID values in Decap CMS.",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "homepage": "https://www.decapcms.org/docs/widgets/#uuid",
   "repository": {
     "type": "git",

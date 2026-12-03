@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-widget-image",
   "description": "Widget for uploading images in Decap CMS.",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "homepage": "https://www.decapcms.org/docs/widgets/#image",
   "repository": {
     "type": "git",

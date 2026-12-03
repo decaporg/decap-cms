@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-widget-markdown",
   "description": "Widget for editing markdown in Decap CMS.",
-  "version": "3.14.0",
+  "version": "3.15.0",
   "homepage": "https://www.decapcms.org/docs/widgets/#markdown",
   "repository": {
     "type": "git",

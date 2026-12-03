@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-backend-aws-cognito-github-proxy",
   "description": "GitHub backend for Decap CMS proxied through AWS Cognito",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "license": "MIT",
   "homepage": "https://github.com/decaporg/decap-cms/tree/main/packages/decap-cms-backend-aws-cognito-github-proxy#readme",
   "repository": {

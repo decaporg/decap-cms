@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.12.0](https://github.com/decaporg/decap-cms/compare/decap-server@3.11.6...decap-server@3.12.0) (2026-12-03)
+
+**Note:** Version bump only for package decap-server
+
 ## [3.11.6](https://github.com/decaporg/decap-cms/compare/decap-server@3.11.5...decap-server@3.11.6) (2026-10-26)
 
 ### Bug Fixes

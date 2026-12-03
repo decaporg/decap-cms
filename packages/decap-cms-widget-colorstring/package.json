@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-widget-colorstring",
   "description": "Widget for editing color strings in Decap CMS.",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "homepage": "https://www.decapcms.org/docs/widgets/#color",
   "repository": {
     "type": "git",

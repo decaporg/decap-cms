@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-widget-text",
   "description": "Widget for editing multiline plain string values in Decap CMS.",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "homepage": "https://www.decapcms.org/docs/widgets/#text",
   "repository": {
     "type": "git",

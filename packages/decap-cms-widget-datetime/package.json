@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-widget-datetime",
   "description": "Widget for editing dates and times in Decap CMS.",
-  "version": "3.7.0",
+  "version": "3.8.0",
   "homepage": "https://www.decapcms.org/docs/widgets/#datetime",
   "repository": {
     "type": "git",

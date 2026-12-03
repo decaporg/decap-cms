@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.5.0](https://github.com/decaporg/decap-cms/compare/decap-cms-lib-auth@3.4.0...decap-cms-lib-auth@3.5.0) (2026-12-03)
+
+### Bug Fixes
+
+- **lib-auth:** reject OAuth callbacks when no login was started ([c4269e2](https://github.com/decaporg/decap-cms/commit/c4269e23a5189d9bca7a5fba31815bc297acab16))
+
 # [3.4.0](https://github.com/decaporg/decap-cms/compare/decap-cms-lib-auth@3.3.4...decap-cms-lib-auth@3.4.0) (2026-11-18)
 
 **Note:** Version bump only for package decap-cms-lib-auth

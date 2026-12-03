@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-backend-turbo-github",
   "description": "GitHub backend for Decap CMS proxied through Supabase Auth",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "license": "MIT",
   "homepage": "https://github.com/decaporg/decap-cms/tree/main/packages/decap-cms-backend-turbo-github#readme",
   "repository": {

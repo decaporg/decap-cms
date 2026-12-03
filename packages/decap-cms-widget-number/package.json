@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-widget-number",
   "description": "Widget for editing numeric values in Decap CMS.",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "homepage": "https://www.decapcms.org/docs/widgets/#number",
   "repository": {
     "type": "git",

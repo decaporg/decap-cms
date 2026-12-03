@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-backend-azure",
   "description": "Azure DevOps backend for Decap CMS",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "license": "MIT",
   "homepage": "https://github.com/decaporg/decap-cms/tree/main/packages/decap-cms-backend-azure#readme",
   "repository": {

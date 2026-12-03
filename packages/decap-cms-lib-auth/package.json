@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-lib-auth",
   "description": "Shared authentication functionality for Decap CMS.",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "homepage": "https://github.com/decaporg/decap-cms/tree/main/packages/decap-cms-lib-auth#readme",
   "repository": {
     "type": "git",

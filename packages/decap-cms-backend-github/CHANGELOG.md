@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.11.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.10.0...decap-cms-backend-github@3.11.0) (2026-12-03)
+
+### Bug Fixes
+
+- **backend-github:** use the fork GitHub returns in open authoring ([#8103](https://github.com/decaporg/decap-cms/issues/8103)) ([ffc6c45](https://github.com/decaporg/decap-cms/commit/ffc6c4575e17a68aa8c27cd43c82bd72e6c3f4e7)), closes [#7344](https://github.com/decaporg/decap-cms/issues/7344)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
 # [3.10.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.9.2...decap-cms-backend-github@3.10.0) (2026-11-18)
 
 **Note:** Version bump only for package decap-cms-backend-github

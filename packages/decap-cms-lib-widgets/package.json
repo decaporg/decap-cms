@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-lib-widgets",
   "description": "Shared utilities for Decap CMS.",
-  "version": "3.4.3",
+  "version": "3.5.0",
   "homepage": "https://github.com/decaporg/decap-cms/tree/main/packages/decap-cms-lib-widgets#readme",
   "repository": {
     "type": "git",

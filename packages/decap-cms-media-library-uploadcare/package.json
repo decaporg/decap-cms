@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-media-library-uploadcare",
   "description": "Uploadcare integration for Decap CMS",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "homepage": "https://github.com/decaporg/decap-cms/tree/main/packages/decap-cms-media-library-uploadcare#readme",
   "repository": {
     "type": "git",

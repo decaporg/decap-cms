@@ -1,7 +1,7 @@
 {
   "name": "decap-cms-widget-file",
   "description": "Widget for uploading files in Decap CMS.",
-  "version": "3.6.0",
+  "version": "3.7.0",
   "homepage": "https://www.decapcms.org/docs/widgets/#file",
   "repository": {
     "type": "git",
