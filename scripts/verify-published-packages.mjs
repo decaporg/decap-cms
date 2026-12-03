@@ -49,8 +49,11 @@ const FETCH_RETRY_DELAY_MS = 2000;
 // a settle window this gate reports a green publish as a failed release, and a
 // gate that cries wolf gets ignored. Provenance lags the same way, after the
 // manifest: 3.17.0, 3.17.1 and 3.17.2 all went red on a package whose SLSA
-// attestation appeared minutes later.
-const PROPAGATION_SETTLE_MS = 10 * 60 * 1000;
+// attestation appeared minutes later. The dist-tag lags too: in 3.19.0
+// decap-cms-widget-markdown was readable with `latest` still on the previous
+// version. 3.18.0 had a package still settling after 10 minutes, so the window
+// is 20.
+const PROPAGATION_SETTLE_MS = 20 * 60 * 1000;
 const PROPAGATION_POLL_MS = 15000;
 
 function log(msg) {
@@ -242,13 +245,14 @@ async function checkPackage(registry, pkg, context) {
   }
 
   const issues = findPublishProtocolDependencies(manifest);
-  let pendingIssue;
+  // Lag the registry catches up on by itself: retried until the deadline.
+  const pendingIssues = [];
 
   try {
     if (pkg.releasedAtHead && !context.allowUnattested.has(name)) {
       const { commit, issue, pending } = await provenanceCommit(manifest, label);
       if (pending) {
-        pendingIssue = `provenance: ${issue}`;
+        pendingIssues.push(`provenance: ${issue}`);
       } else if (issue) {
         issues.push(`provenance: ${issue}`);
       } else if (commit !== context.head) {
@@ -263,7 +267,11 @@ async function checkPackage(registry, pkg, context) {
       );
       const tagged = tags && tags[context.expectTag];
       if (tagged !== version) {
-        issues.push(`dist-tags.${context.expectTag} is ${tagged || 'unset'}, expected ${version}`);
+        // npm moves the tag after the version is readable, so a mismatch can
+        // be lag. Still wrong at the deadline, it is broken.
+        pendingIssues.push(
+          `dist-tags.${context.expectTag} is ${tagged || 'unset'}, expected ${version}`,
+        );
       }
     }
   } catch (e) {
@@ -271,19 +279,20 @@ async function checkPackage(registry, pkg, context) {
   }
 
   if (issues.length > 0) {
-    return { status: 'broken', issues: pendingIssue ? [...issues, pendingIssue] : issues };
+    return { status: 'broken', issues: [...issues, ...pendingIssues] };
   }
-  if (pendingIssue) {
-    return { status: 'settling', issues: [pendingIssue] };
+  if (pendingIssues.length > 0) {
+    return { status: 'settling', issues: pendingIssues };
   }
   return { status: 'ok', issues: [] };
 }
 
 /**
  * Re-check packages the registry has not caught up on yet, until they settle or
- * the settle window expires. Only absent versions and lagging provenance are
- * retried: an unresolved specifier is a fact about the published manifest and
- * will never fix itself. Provenance still missing at the deadline is broken.
+ * the settle window expires. Only absent versions, lagging provenance and a
+ * lagging dist-tag are retried: an unresolved specifier is a fact about the
+ * published manifest and will never fix itself. Provenance or a dist-tag still
+ * wrong at the deadline is broken.
  */
 async function waitForPropagation(registry, pending, context) {
   const deadline = Date.now() + PROPAGATION_SETTLE_MS;
@@ -349,7 +358,7 @@ async function main() {
       log(`  ${name}@${version} is not on the registry yet`);
     } else if (status === 'settling') {
       settling.push({ ...pkg, status, issues });
-      log(`  ${name}@${version} is published, its provenance is not readable yet`);
+      log(`  ${name}@${version} is published, waiting for: ${issues.join('; ')}`);
     } else {
       log(`  ${name}@${version} OK`);
     }
