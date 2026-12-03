@@ -64,6 +64,7 @@ function parseArgs(argv) {
     tag: DEFAULT_TAG,
     provenance: false,
     dryRun: false,
+    tagsOnly: false,
   };
 
   for (const arg of argv) {
@@ -75,6 +76,10 @@ function parseArgs(argv) {
       options.provenance = true;
     } else if (arg === '--dry-run') {
       options.dryRun = true;
+    } else if (arg === '--tags-only') {
+      // Publish nothing; only bring the dist-tags in line with what is on the
+      // registry. Safe on any commit.
+      options.tagsOnly = true;
     } else {
       throw new Error(`Unknown argument: ${arg}`);
     }
@@ -184,6 +189,103 @@ function isPrerelease(version) {
   return version.includes('-');
 }
 
+function inGitHubActionsWithOidc() {
+  return Boolean(
+    process.env.ACTIONS_ID_TOKEN_REQUEST_URL && process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN,
+  );
+}
+
+/**
+ * A short-lived npm token for one package, from the trusted publisher
+ * configured for it on npmjs.com: the same exchange `npm publish` makes.
+ */
+async function exchangeOidcToken(name, registry) {
+  const idTokenUrl = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+  idTokenUrl.searchParams.append('audience', `npm:${new URL(registry).hostname}`);
+  const idResponse = await fetch(idTokenUrl, {
+    headers: {
+      accept: 'application/json',
+      authorization: `Bearer ${process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}`,
+    },
+  });
+  if (!idResponse.ok) {
+    throw new Error(`GitHub id_token request responded ${idResponse.status}`);
+  }
+  const { value: idToken } = await idResponse.json();
+
+  const response = await fetch(
+    `${registry}/-/npm/v1/oidc/token/exchange/package/${encodeName(name)}`,
+    { method: 'POST', headers: { accept: 'application/json', authorization: `Bearer ${idToken}` } },
+  );
+  if (!response.ok) {
+    throw new Error(
+      `token exchange responded ${response.status}: ${(await response.text()).slice(0, 200)}`,
+    );
+  }
+  const { token } = await response.json();
+  if (!token) {
+    throw new Error('token exchange returned no token');
+  }
+  return token;
+}
+
+/**
+ * Points dist-tag `tag` of a package at `version`.
+ *
+ * npm makes the trusted-publishing token exchange only inside `npm publish`,
+ * so in CI `npm dist-tag add` runs without credentials and gets E401 (npm
+ * 11.19, 2026-10-08). In GitHub Actions this makes the exchange itself and
+ * sets the tag through the registry API, as `npm dist-tag add` does. Anywhere
+ * else it runs the npm CLI with the maintainer's own login.
+ */
+async function setDistTag(name, version, tag, options) {
+  if (inGitHubActionsWithOidc()) {
+    const token = await exchangeOidcToken(name, options.registry);
+    const response = await fetch(
+      `${options.registry}/-/package/${encodeName(name)}/dist-tags/${encodeURIComponent(tag)}`,
+      {
+        method: 'PUT',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify(version),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(
+        `registry responded ${response.status}: ${(await response.text()).slice(0, 200)}`,
+      );
+    }
+    return;
+  }
+
+  const result = spawnSync(
+    `npm dist-tag add ${name}@${version} ${tag} --registry ${options.registry}`,
+    { encoding: 'utf8', stdio: 'pipe', shell: true },
+  );
+  if (result.status !== 0) {
+    throw new Error(`${result.stdout || ''}${result.stderr || ''}`.trim());
+  }
+}
+
+/**
+ * `setDistTag` with retries, because a version accepted moments ago is often
+ * not yet taggable. Returns whether the tag moved, and logs why not.
+ */
+async function moveDistTag(name, version, tag, options) {
+  for (let attempt = 1; attempt <= PUBLISH_ATTEMPTS; attempt += 1) {
+    try {
+      await setDistTag(name, version, tag, options);
+      return true;
+    } catch (e) {
+      if (attempt < PUBLISH_ATTEMPTS) {
+        await delay(PUBLISH_RETRY_DELAY_MS);
+      } else {
+        log(`  could not move ${name} ${tag} to ${version}: ${e.message}`);
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * Keeps `latest` on the newest version of packages that have never had a
  * stable release, after a publish under another tag.
@@ -217,23 +319,7 @@ async function promotePrereleaseOnlyLatest(packages, options) {
       continue;
     }
 
-    let moved = false;
-    for (let attempt = 1; attempt <= PUBLISH_ATTEMPTS && !moved; attempt += 1) {
-      const result = spawnSync(
-        `npm dist-tag add ${pkg.name}@${pkg.version} latest --registry ${options.registry}`,
-        { encoding: 'utf8', stdio: 'pipe', shell: true },
-      );
-      moved = result.status === 0;
-      if (!moved && attempt < PUBLISH_ATTEMPTS) {
-        // Usually registry lag: a version accepted moments ago is not yet
-        // taggable.
-        await delay(PUBLISH_RETRY_DELAY_MS);
-      } else if (!moved) {
-        process.stdout.write(`${result.stdout || ''}${result.stderr || ''}`);
-      }
-    }
-
-    if (moved) {
+    if (await moveDistTag(pkg.name, pkg.version, 'latest', options)) {
       log(`  moved ${pkg.name} latest: ${latest} -> ${pkg.version} (no stable release yet)`);
     } else {
       failed.push(pkg);
@@ -241,14 +327,61 @@ async function promotePrereleaseOnlyLatest(packages, options) {
   }
 
   // A warning, not a failed release: the versions are published, only the tag
-  // lags. In CI it always lands here: npm 11.19 answered `npm dist-tag add`
-  // with E401 under trusted publishing on 2026-10-08, though npm's docs list
-  // dist-tag as supported. A maintainer runs the commands with their own login.
+  // lags. A maintainer runs the commands with their own login.
   if (failed.length > 0) {
     log('\nWARNING: could not move `latest` for these packages, which have no stable release.');
     log('Run these with a maintainer login (each needs a one-time password):');
     for (const pkg of failed) {
       log(`  npm dist-tag add ${pkg.name}@${pkg.version} latest`);
+    }
+  }
+
+  return { failed };
+}
+
+/**
+ * Keeps `beta` on the newest stable release, after a `latest` publish.
+ *
+ * The Turbo beta channel ended at GA (3.17.1), but sites still load
+ * `decap-cms@beta` from unpkg or jsDelivr, and a dist-tag never moves on its
+ * own: `beta` stayed on 3.17.1 through four releases, two of them with
+ * security fixes. A `beta` on a newer prerelease than the release is left
+ * alone, so a future beta channel keeps working.
+ *
+ * Runs over every package, not just this run's uploads, so a re-run heals a
+ * move that failed. A version npm does not serve yet is skipped and reported.
+ */
+async function keepBetaOnLatest(packages, options) {
+  if (options.tag !== 'latest') return { failed: [] };
+
+  const failed = [];
+  for (const pkg of packages) {
+    const doc = await fetchJson(`${options.registry}/${encodeName(pkg.name)}`);
+    const beta = doc?.['dist-tags']?.beta;
+    if (!beta || isPrerelease(pkg.version) || compareVersions(pkg.version, beta) <= 0) continue;
+    if (!doc.versions?.[pkg.version]) {
+      log(`  ${pkg.name}@${pkg.version} is not on the registry yet; beta stays on ${beta}`);
+      failed.push(pkg);
+      continue;
+    }
+
+    if (options.dryRun) {
+      log(`  would move ${pkg.name} beta: ${beta} -> ${pkg.version}`);
+      continue;
+    }
+
+    if (await moveDistTag(pkg.name, pkg.version, 'beta', options)) {
+      log(`  moved ${pkg.name} beta: ${beta} -> ${pkg.version}`);
+    } else {
+      failed.push(pkg);
+    }
+  }
+
+  if (failed.length > 0) {
+    log('\nWARNING: `beta` is behind the release for these packages. Dispatch publish.yml');
+    log('with tags_only once npm serves every version, or run these with a maintainer login:');
+    for (const pkg of failed) {
+      log(`  npm dist-tag add ${pkg.name}@${pkg.version} beta`);
     }
   }
 
@@ -327,6 +460,16 @@ async function publishOne(pkg, options) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const packages = getPublishablePackages();
+
+  if (options.tagsOnly) {
+    log(`${packages.length} publishable packages, dist-tags only after a "${options.tag}" release`);
+    const results = [
+      await promotePrereleaseOnlyLatest(packages, options),
+      await keepBetaOnLatest(packages, options),
+    ];
+    if (results.some(({ failed }) => failed.length > 0)) process.exitCode = 1;
+    return;
+  }
 
   log(`${packages.length} publishable packages, dist-tag "${options.tag}"`);
 

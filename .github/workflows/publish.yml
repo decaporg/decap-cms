@@ -19,6 +19,11 @@ on:
           Comma-separated packages published by hand for their first release, which carry no provenance (for example decap-cms-lib-turbo).
         type: string
         default: ''
+      tags_only:
+        description: >
+          Publish nothing; only move the dist-tags (`beta` to the newest release, `latest` on packages with no stable release). Safe on any commit.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,6 +48,7 @@ jobs:
       # Only a lerna version commit may be published: anything else means the
       # dispatch ran on a branch head that moved past (or never had) a release.
       - name: Require a release commit
+        if: ${{ !inputs.tags_only }}
         run: |
           subject="$(git log -1 --format=%s)"
           if [ "$subject" != "chore(release): publish" ]; then
@@ -63,23 +69,29 @@ jobs:
           cache: 'pnpm'
 
       - name: Install dependencies
+        if: ${{ !inputs.tags_only }}
         run: pnpm install --frozen-lockfile
 
       - name: Build packages
+        if: ${{ !inputs.tags_only }}
         run: pnpm run build
 
       - name: Run tests
+        if: ${{ !inputs.tags_only }}
         run: pnpm run test:ci
 
       - name: Test package integrity
+        if: ${{ !inputs.tags_only }}
         run: pnpm run test:package-integrity
 
       # Installs the pnpm-packed tarballs with npm, yarn 4, yarn 1 and pnpm and
       # runs a default-config webpack build of decap-cms-app: what consumers do.
       - name: Smoke-install packed packages
+        if: ${{ !inputs.tags_only }}
         run: node scripts/smoke-install-packed.mjs
 
       - name: Debug
+        if: ${{ !inputs.tags_only }}
         run: |
           echo "::group::Node & npm versions"
           node -v
@@ -117,6 +129,7 @@ jobs:
       # Re-running against a partially published release is safe.
       # No NODE_AUTH_TOKEN needed - uses OIDC automatically via trusted publishers
       - name: Publish to npm
+        if: ${{ !inputs.tags_only }}
         run: node scripts/publish-packages.mjs --provenance --tag=${{ inputs.dist_tag || 'latest' }}
 
       # Must run after publishing: a pre-publish check only sees what the correct
@@ -130,5 +143,16 @@ jobs:
       # Also requires every package released by this commit to carry provenance
       # naming HEAD, and the dispatched dist-tag to point at the tree version.
       - name: Verify published manifests
-        if: always()
+        if: ${{ always() && !inputs.tags_only }}
         run: node scripts/verify-published-packages.mjs --expect-tag=${{ inputs.dist_tag || 'latest' }} ${{ inputs.allow_unattested && format('--allow-unattested={0}', inputs.allow_unattested) || '' }}
+
+      # After Verify, which waits for npm to serve every version: a version
+      # accepted moments ago cannot be tagged yet. Moves `beta` along with each
+      # stable release, so sites still on `decap-cms@beta` from the Turbo beta
+      # get it (it stayed on 3.17.1 through four releases), and `latest` on
+      # packages that have only prereleases. Makes the trusted-publishing token
+      # exchange itself, which `npm dist-tag` doesn't. A failure here leaves the
+      # release published; dispatch again with tags_only to retry.
+      - name: Move dist-tags
+        if: always()
+        run: node scripts/publish-packages.mjs --tags-only --tag=${{ inputs.dist_tag || 'latest' }}
