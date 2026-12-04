@@ -34,3 +34,4 @@ export { default as he } from './he';
 export { default as ua } from './ua';
 export { default as sr_Cyrl } from './sr_Cyrl';
 export { default as sk } from './sk';
+export { default as ar } from './ar';
