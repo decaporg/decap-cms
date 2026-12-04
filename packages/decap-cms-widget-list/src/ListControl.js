@@ -671,7 +671,6 @@ export default class ListControl extends Component {
       metadata,
       clearFieldErrors,
       fieldsErrors,
-      controlRef,
       resolveWidget,
       parentIds,
       forID,
@@ -752,7 +751,6 @@ export default class ListControl extends Component {
               clearFieldErrors={clearFieldErrors}
               fieldsErrors={fieldsErrors}
               ref={this.processControlRef}
-              controlRef={controlRef}
               validationKey={key}
               collapsed={collapsed}
               data-testid={`object-control-${key}`}
