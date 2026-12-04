@@ -29,7 +29,6 @@ export default class ObjectControl extends Component {
     if (!ref) return;
     const name = ref.props.field.get('name');
     this.childRefs[name] = ref;
-    this.props.controlRef?.(ref);
   };
 
   static propTypes = {
