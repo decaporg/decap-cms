@@ -16,6 +16,7 @@ import {
   emptyDraftCreated,
 } from '../entries';
 import AssetProxy from '../../valueObjects/AssetProxy';
+import { registerWidget } from '../../lib/registry';
 
 jest.mock('../../backend');
 jest.mock('decap-cms-lib-util');
@@ -350,6 +351,82 @@ describe('entries', () => {
       ]);
       expect(createEmptyDraftData(fields)).toEqual({
         names: [{ object: { first: 'first', second: 'second' } }],
+      });
+    });
+
+    describe('widget defaults', () => {
+      beforeAll(() => {
+        function controlComponent() {
+          return null;
+        }
+        registerWidget({ name: 'boolean', controlComponent, default: false });
+        registerWidget({ name: 'counter', controlComponent, default: field => field.get('min') });
+      });
+
+      it('should use the widget default when the field has no default', () => {
+        const fields = fromJS([
+          { name: 'published', widget: 'boolean' },
+          { name: 'title', widget: 'string' },
+        ]);
+        expect(createEmptyDraftData(fields)).toEqual({ published: false });
+      });
+
+      it('should call a widget default function with the field', () => {
+        const fields = fromJS([{ name: 'count', widget: 'counter', min: 5 }]);
+        expect(createEmptyDraftData(fields)).toEqual({ count: 5 });
+      });
+
+      it('should prefer the field default over the widget default', () => {
+        const fields = fromJS([{ name: 'published', widget: 'boolean', default: true }]);
+        expect(createEmptyDraftData(fields)).toEqual({ published: true });
+      });
+
+      it('should use widget defaults for object subfields', () => {
+        const fields = fromJS([
+          {
+            name: 'post',
+            widget: 'object',
+            fields: [
+              { name: 'title', widget: 'string' },
+              { name: 'published', widget: 'boolean' },
+            ],
+          },
+        ]);
+        expect(createEmptyDraftData(fields)).toEqual({ post: { published: false } });
+      });
+
+      it('should use widget defaults in a list item created from field defaults', () => {
+        const fields = fromJS([
+          {
+            name: 'links',
+            widget: 'list',
+            fields: [
+              { name: 'url', widget: 'string', default: 'https://example.com' },
+              { name: 'external', widget: 'boolean' },
+            ],
+          },
+        ]);
+        expect(createEmptyDraftData(fields)).toEqual({
+          links: [{ url: 'https://example.com', external: false }],
+        });
+      });
+
+      it('should not add a list item for widget defaults alone', () => {
+        const fields = fromJS([
+          {
+            name: 'links',
+            widget: 'list',
+            fields: [
+              { name: 'url', widget: 'string' },
+              {
+                name: 'options',
+                widget: 'object',
+                fields: [{ name: 'external', widget: 'boolean' }],
+              },
+            ],
+          },
+        ]);
+        expect(createEmptyDraftData(fields)).toEqual({});
       });
     });
   });
