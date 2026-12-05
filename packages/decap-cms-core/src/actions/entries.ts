@@ -15,6 +15,7 @@ import { selectIntegration, selectPublishedSlugs } from '../reducers';
 import { getIntegrationProvider } from '../integrations';
 import { currentBackend, safeEntryLabel } from '../backend';
 import { serializeValues } from '../lib/serializeEntryValues';
+import { resolveWidget } from '../lib/registry';
 import { createEntry } from '../valueObjects/Entry';
 import { createAssetProxy } from '../valueObjects/AssetProxy';
 import ValidationErrorTypes from '../constants/validationErrorTypes';
@@ -889,9 +890,20 @@ interface DraftEntryData {
     | (string | DraftEntryData | boolean | List<unknown>)[];
 }
 
+/**
+ * The value a widget gives a new field that has no `default` in its config, e.g.
+ * `false` for the boolean widget, which shows as off when it has no value.
+ */
+function getWidgetDefault(field: EntryField) {
+  const widgetDefault = resolveWidget(field.get('widget'))?.default;
+  const value = typeof widgetDefault === 'function' ? widgetDefault(field) : widgetDefault;
+  return value ?? null;
+}
+
 export function createEmptyDraftData(
   fields: EntryFields,
   skipField: (field: EntryField) => boolean = () => false,
+  useWidgetDefaults = true,
 ) {
   return fields.reduce(
     (
@@ -923,19 +935,24 @@ export function createEmptyDraftData(
             ? (subfields as EntryFields)
             : List([subfields as EntryField]);
 
-          const subDefaultValue = list
-            ? [createEmptyDraftData(asList, skipField)]
-            : createEmptyDraftData(asList, skipField);
+          const subDefaultValue = createEmptyDraftData(asList, skipField, useWidgetDefaults);
 
-          if (!isEmptyDefaultValue(subDefaultValue)) {
+          if (list) {
+            // Widget defaults fill in a list item created from field defaults,
+            // but must not add an item to the list on their own.
+            if (!isEmptyDefaultValue(createEmptyDraftData(asList, skipField, false))) {
+              acc[name] = [subDefaultValue];
+            }
+          } else if (!isEmptyDefaultValue(subDefaultValue)) {
             acc[name] = subDefaultValue;
           }
         }
         return acc;
       }
 
-      if (defaultValue !== null) {
-        acc[name] = defaultValue;
+      const fieldDefault = defaultValue ?? (useWidgetDefaults ? getWidgetDefault(item) : null);
+      if (fieldDefault !== null) {
+        acc[name] = fieldDefault;
       }
 
       return acc;
