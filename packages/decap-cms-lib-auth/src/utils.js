@@ -8,7 +8,9 @@ export function validateNonce(check) {
   const auth = window.sessionStorage.getItem('decap-cms-auth');
   const valid = auth && JSON.parse(auth).nonce;
   window.sessionStorage.removeItem('decap-cms-auth');
-  return check === valid;
+  // With no login in progress `valid` is null, so a callback carrying
+  // state={"nonce":null} would otherwise pass (login CSRF).
+  return typeof valid === 'string' && valid.length > 0 && check === valid;
 }
 
 export function isInsecureProtocol() {

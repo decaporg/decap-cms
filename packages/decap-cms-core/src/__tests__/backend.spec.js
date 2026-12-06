@@ -782,6 +782,55 @@ describe('Backend', () => {
     });
   });
 
+  describe('unpublishedEntries', () => {
+    function notUnderWorkflow() {
+      return Promise.reject(
+        Object.assign(new Error('content is not under editorial workflow'), {
+          name: 'EDITORIAL_WORKFLOW_ERROR',
+          notUnderEditorialWorkflow: true,
+        }),
+      );
+    }
+
+    function backendWith(unpublishedEntry) {
+      const implementation = {
+        init: jest.fn(() => implementation),
+        unpublishedEntries: jest.fn().mockResolvedValue(['posts/stray', 'posts/draft']),
+        unpublishedEntry,
+      };
+      const backend = new Backend(implementation, { config: {}, backendName: 'gitlab' });
+      backend.processUnpublishedEntry = jest.fn((collection, entryData) =>
+        Promise.resolve({ slug: entryData.slug }),
+      );
+      return backend;
+    }
+
+    const collections = fromJS([{ name: 'posts' }]);
+
+    it('skips an entry that is not under editorial workflow instead of failing the board', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const backend = backendWith(
+        jest.fn(({ id }) =>
+          id === 'posts/stray'
+            ? notUnderWorkflow()
+            : Promise.resolve({ collection: 'posts', slug: 'draft' }),
+        ),
+      );
+
+      await expect(backend.unpublishedEntries(collections)).resolves.toEqual({
+        pagination: 0,
+        entries: [{ slug: 'draft' }],
+      });
+    });
+
+    it('still fails on any other error', async () => {
+      const error = new Error('Network down');
+      const backend = backendWith(jest.fn().mockRejectedValue(error));
+
+      await expect(backend.unpublishedEntries(collections)).rejects.toBe(error);
+    });
+  });
+
   describe('generateUniqueSlug', () => {
     function postsCollection(overrides) {
       return fromJS({
@@ -1439,6 +1488,27 @@ describe('Backend', () => {
       });
     });
 
+    it('should search other fields, including nested lists and objects', async () => {
+      const filesCollection = fromJS({
+        name: 'files',
+        files: [{ name: 'links', fields: [{ name: 'links', widget: 'list' }] }],
+        type: FILES,
+      });
+      const linkFile = {
+        path: 'files/links.md',
+        slug: 'links',
+        data: { links: [{ label: 'Wilson Profile', url: 'https://example.com' }] },
+      };
+      const orgPost = { path: 'posts/org.md', slug: 'org', data: { title: 'A', org: 'Wilson' } };
+      backend.listAllEntries = jest.fn(collection =>
+        Promise.resolve(collection.get('name') === 'files' ? [linkFile] : [orgPost]),
+      );
+
+      expect(await backend.search([collections[0], filesCollection], 'wilson')).toEqual({
+        entries: [orgPost, linkFile],
+      });
+    });
+
     describe('entry body', () => {
       const body =
         'The cat sat on the mat. Lorem ipsum dolor sit amet, consectetur adipiscing elit, ' +
@@ -1448,10 +1518,17 @@ describe('Backend', () => {
         { path: 'posts/hello.md', slug: 'hello', data: { title: 'Hello world', body } },
       ];
 
-      it('does not match the body on a backend that does not search it', async () => {
+      it('does not fuzzy-match the body on a backend that does not search it', async () => {
         backend.listAllEntries = jest.fn(() => Promise.resolve(bodyPosts));
 
-        expect(await backend.search([collections[0]], 'cat')).toEqual({ entries: [] });
+        // "cast" is a subsequence of "cat sat", but not a substring of the body.
+        expect(await backend.search([collections[0]], 'cast')).toEqual({ entries: [] });
+      });
+
+      it('finds a term that appears in the body', async () => {
+        backend.listAllEntries = jest.fn(() => Promise.resolve(bodyPosts));
+
+        expect(await backend.search([collections[0]], 'CAT SAT')).toEqual({ entries: bodyPosts });
       });
 
       it('matches the body on a backend that searches it server-side', async () => {
@@ -1761,11 +1838,13 @@ describe('Backend', () => {
         nested: Map({ depth: 10, subfolders: true }),
         meta: Map({ path: Map({ label: 'Path', widget: 'string' }) }),
       });
+      // An existing entry with a folder of its own, so only the config decides
       const entryDraft = Map({
         entry: Map({
+          slug: 'blog/test',
+          path: '_pages/blog/test.md',
           data: Map({ title: 'Test' }),
           meta: Map({ path: 'blog' }),
-          newRecord: true,
         }),
       });
       const user = { login: 'user', name: 'User' };
@@ -1811,11 +1890,13 @@ describe('Backend', () => {
         nested: Map({ depth: 10, subfolders: false }),
         meta: Map({ path: Map({ label: 'Path', widget: 'string' }) }),
       });
+      // An existing entry with a folder of its own, so only the config decides
       const entryDraft = Map({
         entry: Map({
+          slug: 'blog/test',
+          path: '_pages/blog/test.md',
           data: Map({ title: 'Test' }),
           meta: Map({ path: 'blog' }),
-          newRecord: true,
         }),
       });
       const user = { login: 'user', name: 'User' };
@@ -1861,11 +1942,13 @@ describe('Backend', () => {
         nested: Map({ depth: 10 }),
         meta: Map({ path: Map({ label: 'Path', widget: 'string' }) }),
       });
+      // An existing entry with a folder of its own, so only the config decides
       const entryDraft = Map({
         entry: Map({
+          slug: 'blog/test',
+          path: '_pages/blog/test.md',
           data: Map({ title: 'Test' }),
           meta: Map({ path: 'blog' }),
-          newRecord: true,
         }),
       });
       const user = { login: 'user', name: 'User' };
@@ -2029,6 +2112,73 @@ describe('Backend', () => {
 
           await persist(backend, movedEntry, rejectCollection);
           expect(implementation.persistEntry).toHaveBeenCalled();
+        });
+      });
+
+      // hasSubfolders tells the backend to move every file in the folder the
+      // entry leaves. An entry directly in the collection folder shares that
+      // folder with all the other entries, so they must not move with it.
+      describe('moving an existing entry', () => {
+        const flatLayout = collection.deleteIn(['meta', 'path', 'index_file']);
+
+        function persistedOptions(implementation) {
+          return implementation.persistEntry.mock.calls[0][1];
+        }
+
+        it('should move the entry folder along when the entry has one', async () => {
+          const { backend, implementation } = setup();
+
+          await persist(backend, {
+            slug: 'about/index',
+            path: '_pages/about/index.md',
+            data: { title: 'About' },
+            meta: { path: 'team/about' },
+          });
+
+          expect(implementation.persistEntry.mock.calls[0][0].dataFiles[0].newPath).toBe(
+            '_pages/team/about/index.md',
+          );
+          expect(persistedOptions(implementation).hasSubfolders).toBe(true);
+        });
+
+        it('should move only the entry when it sits in the collection folder', async () => {
+          const { backend, implementation } = setup();
+
+          await persist(
+            backend,
+            {
+              slug: 'about',
+              path: '_pages/about.md',
+              data: { title: 'About' },
+              meta: { path: 'sub' },
+            },
+            flatLayout,
+          );
+
+          expect(implementation.persistEntry.mock.calls[0][0].dataFiles[0].newPath).toBe(
+            '_pages/sub/about.md',
+          );
+          expect(persistedOptions(implementation).hasSubfolders).toBe(false);
+        });
+
+        it('should move only the entry when the collection is not nested', async () => {
+          const { backend, implementation } = setup();
+
+          await persist(
+            backend,
+            {
+              slug: 'a/about',
+              path: '_pages/a/about.md',
+              data: { title: 'About' },
+              meta: { path: 'b' },
+            },
+            flatLayout.delete('nested'),
+          );
+
+          expect(implementation.persistEntry.mock.calls[0][0].dataFiles[0].newPath).toBe(
+            '_pages/b/about.md',
+          );
+          expect(persistedOptions(implementation).hasSubfolders).toBe(false);
         });
       });
     });

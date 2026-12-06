@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.2.0](https://github.com/decaporg/decap-cms/compare/@decap/cli@0.1.3...@decap/cli@0.2.0) (2026-12-03)
+
+### Bug Fixes
+
+- never move other entries along with a moved entry ([#8101](https://github.com/decaporg/decap-cms/issues/8101)) ([966373c](https://github.com/decaporg/decap-cms/commit/966373ce25771033bbb35c3aaaf95f09eab1be7d)), closes [#8107](https://github.com/decaporg/decap-cms/issues/8107)
+
 ## [0.1.3](https://github.com/decaporg/decap-cms/compare/@decap/cli@0.1.2...@decap/cli@0.1.3) (2026-10-26)
 
 ### Bug Fixes

@@ -2,6 +2,7 @@ import { Component } from 'react';
 import PropTypes from 'prop-types';
 import ImmutablePropTypes from 'react-immutable-proptypes';
 import { List, Map } from 'immutable';
+import trimEnd from 'lodash/trimEnd';
 
 import RawEditor from './RawEditor';
 import VisualEditor from './VisualEditor';
@@ -75,6 +76,30 @@ export default class MarkdownControl extends Component {
     localStorage.setItem(MODE_STORAGE_KEY, mode);
   };
 
+  // Change handler for the visual editor only. Its serializer trims trailing whitespace, while
+  // a saved file ends with a newline (see `entryToRaw`), so the stored value can be "text\n"
+  // while the editor reports "text". Keep the stored value's trailing whitespace on output that
+  // has none of its own, so that loading an entry, or undoing an edit, gives back the saved
+  // value instead of marking the entry as having unsaved changes. The same goes for the line
+  // breaks a hand-written file often has between its front matter and its body ("\ntext\n").
+  // Only line breaks are kept at the start, since leading spaces have a meaning in markdown.
+  // The raw editor does not trim, and sends trailing whitespace mid-typing, so it keeps the
+  // plain `onChange`.
+  handleChange = newValue => {
+    const { onChange } = this.props;
+    const value = this.props.value ?? '';
+    const leading = value.match(/^[\r\n]*/)[0];
+    const trailing = value.slice(trimEnd(value).length);
+    let nextValue = newValue;
+    if (newValue) {
+      if (!/^[\r\n]/.test(newValue)) nextValue = leading + nextValue;
+      if (trimEnd(newValue) === newValue) nextValue += trailing;
+    }
+    if (nextValue !== value) {
+      onChange(nextValue);
+    }
+  };
+
   processRef = ref => (this.ref = ref);
 
   setFocusReceived = () => {
@@ -108,7 +133,7 @@ export default class MarkdownControl extends Component {
     const visualEditor = (
       <div className="cms-editor-visual" ref={this.processRef}>
         <VisualEditor
-          onChange={onChange}
+          onChange={this.handleChange}
           onAddAsset={onAddAsset}
           isShowModeToggle={isShowModeToggle}
           onMode={this.handleMode}

@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.5.0](https://github.com/decaporg/decap-cms/compare/decap-cms-lib-widgets@3.4.3...decap-cms-lib-widgets@3.5.0) (2026-12-03)
+
+**Note:** Version bump only for package decap-cms-lib-widgets
+
 ## [3.4.3](https://github.com/decaporg/decap-cms/compare/decap-cms-lib-widgets@3.4.3-beta.0...decap-cms-lib-widgets@3.4.3) (2026-10-14)
 
 **Note:** Version bump only for package decap-cms-lib-widgets

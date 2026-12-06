@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.10.0](https://github.com/decaporg/decap-cms/compare/decap-cms-lib-util@3.9.2...decap-cms-lib-util@3.10.0) (2026-12-03)
+
+**Note:** Version bump only for package decap-cms-lib-util
+
 ## [3.9.2](https://github.com/decaporg/decap-cms/compare/decap-cms-lib-util@3.9.1...decap-cms-lib-util@3.9.2) (2026-10-26)
 
 ### Bug Fixes

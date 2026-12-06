@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.19.0](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.18.0...decap-cms-app@3.19.0) (2026-12-03)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
 # [3.18.0](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.17.3...decap-cms-app@3.18.0) (2026-11-18)
 
 **Note:** Version bump only for package decap-cms-app

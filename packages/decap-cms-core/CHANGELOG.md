@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.22.0](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.21.0...decap-cms-core@3.22.0) (2026-12-03)
+
+### Bug Fixes
+
+- **backend-gitlab:** only list editorial merge requests from cms/ branches ([#8100](https://github.com/decaporg/decap-cms/issues/8100)) ([74e016a](https://github.com/decaporg/decap-cms/commit/74e016af4a189b3b41eb13c54f07707fa363d739))
+- **core:** keep entry card image values out of the generated CSS ([51d3ab5](https://github.com/decaporg/decap-cms/commit/51d3ab59e8ce324e1f744f40bc992762a18bd459))
+- **core:** keep preview scrollable after resizing the editor panes ([#8090](https://github.com/decaporg/decap-cms/issues/8090)) ([209180e](https://github.com/decaporg/decap-cms/commit/209180e2817a328861706881a007bc49cf155c93)), closes [#7800](https://github.com/decaporg/decap-cms/issues/7800)
+- **core:** load the entry in the address when the editor moves to another one ([#8110](https://github.com/decaporg/decap-cms/issues/8110)) ([470e51c](https://github.com/decaporg/decap-cms/commit/470e51cd1e59d9260f65ddd9e3e6b009e6852796))
+- **core:** open the first collection when its name has special characters ([#8102](https://github.com/decaporg/decap-cms/issues/8102)) ([85b028e](https://github.com/decaporg/decap-cms/commit/85b028e204b80b939343fd61043fe49b2367113c)), closes [#7337](https://github.com/decaporg/decap-cms/issues/7337)
+- **core:** resolve cached media assets from public folder paths ([#8112](https://github.com/decaporg/decap-cms/issues/8112)) ([1a1d148](https://github.com/decaporg/decap-cms/commit/1a1d14819883174549ddb20c36dde4f1ce34f5f5)), closes [#7639](https://github.com/decaporg/decap-cms/issues/7639)
+- **core:** search all text fields in search all ([#8089](https://github.com/decaporg/decap-cms/issues/8089)) ([4fafeb1](https://github.com/decaporg/decap-cms/commit/4fafeb18540badc137bc12751c4067d9ada2a9b7)), closes [#8088](https://github.com/decaporg/decap-cms/issues/8088)
+- **core:** show field label in default preview for long values ([#8091](https://github.com/decaporg/decap-cms/issues/8091)) ([19dbd62](https://github.com/decaporg/decap-cms/commit/19dbd625e7d342b6deed517a5879deb4754bef88)), closes [#7532](https://github.com/decaporg/decap-cms/issues/7532)
+- **core:** upload the original image when media processing fails ([#8111](https://github.com/decaporg/decap-cms/issues/8111)) ([3005161](https://github.com/decaporg/decap-cms/commit/3005161fde381107a64b86741c38878a55e406dc))
+- never move other entries along with a moved entry ([#8101](https://github.com/decaporg/decap-cms/issues/8101)) ([966373c](https://github.com/decaporg/decap-cms/commit/966373ce25771033bbb35c3aaaf95f09eab1be7d)), closes [#8107](https://github.com/decaporg/decap-cms/issues/8107)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
 # [3.21.0](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.20.2...decap-cms-core@3.21.0) (2026-11-18)
 
 ### Bug Fixes

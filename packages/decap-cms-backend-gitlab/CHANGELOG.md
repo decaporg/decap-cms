@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.9.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.8.0...decap-cms-backend-gitlab@3.9.0) (2026-12-03)
+
+### Bug Fixes
+
+- **backend-gitlab:** only list editorial merge requests from cms/ branches ([#8100](https://github.com/decaporg/decap-cms/issues/8100)) ([74e016a](https://github.com/decaporg/decap-cms/commit/74e016af4a189b3b41eb13c54f07707fa363d739))
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
 # [3.8.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.7.2...decap-cms-backend-gitlab@3.8.0) (2026-11-18)
 
 ### Bug Fixes

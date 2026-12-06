@@ -1,9 +1,13 @@
 {
   "name": "decap-cms-widget-image",
   "description": "Widget for uploading images in Decap CMS.",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "homepage": "https://www.decapcms.org/docs/widgets/#image",
-  "repository": "https://github.com/decaporg/decap-cms/tree/main/packages/decap-cms-widget-image",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/decaporg/decap-cms.git",
+    "directory": "packages/decap-cms-widget-image"
+  },
   "bugs": "https://github.com/decaporg/decap-cms/issues",
   "module": "dist/esm/index.js",
   "main": "dist/decap-cms-widget-image.js",
@@ -28,6 +32,6 @@
     "decap-cms-widget-file": "workspace:*",
     "immutable": "catalog:",
     "prop-types": "catalog:",
-    "react": "catalog:"
+    "react": "catalog:peer"
   }
 }

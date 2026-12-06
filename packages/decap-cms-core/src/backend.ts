@@ -245,6 +245,18 @@ export function mergeExpandedEntries(entries: (EntryValue & { field: string })[]
   return Object.values(merged);
 }
 
+const MIN_FIELD_SEARCH_LENGTH = 2;
+
+function containsTerm(value: unknown, pattern: RegExp): boolean {
+  if (typeof value === 'string' || typeof value === 'number') {
+    return pattern.test(String(value));
+  }
+  if (value && typeof value === 'object') {
+    return Object.values(value).some(item => containsTerm(item, pattern));
+  }
+  return false;
+}
+
 function sortByScore(a: fuzzy.FilterResult<EntryValue>, b: fuzzy.FilterResult<EntryValue>) {
   if (a.score > b.score) return -1;
   if (a.score < b.score) return 1;
@@ -338,6 +350,21 @@ function prepareMetaPath(path: string, collection: Collection) {
   }
   const dir = dirname(path);
   return dir.slice(collection.get('folder')!.length + 1) || '/';
+}
+
+// Whether a moved entry takes the rest of its folder along: the backends then
+// move every file in the folder the entry leaves. That is the legacy nested
+// layout (`subfolders`, on by default), where an entry's folder holds the
+// entry and its media. An entry directly in the collection folder shares that
+// folder with every other entry, so moving it must not move the collection.
+function movesEntryFolder(collection: Collection, path: string) {
+  const nested = collection.get('nested');
+  if (!nested || nested.get('subfolders') === false) {
+    return false;
+  }
+  const folder = collection.get('folder') || '';
+  const dir = dirname(path);
+  return dir !== '.' && dir !== folder;
 }
 
 function collectionDepth(collection: Collection) {
@@ -937,18 +964,41 @@ export class Backend {
         }
         const filteredSearchFields = searchFields.filter(Boolean) as string[];
         const collectionEntries = await this.listAllEntries(collection, searchTerm);
-        return fuzzy.filter(searchTerm, collectionEntries, {
-          extract: extractSearchFields(uniq(filteredSearchFields)),
-        });
+        const matches = fuzzy
+          .filter(searchTerm, collectionEntries, {
+            extract: extractSearchFields(uniq(filteredSearchFields)),
+          })
+          .filter(({ score }) => score > 5);
+
+        // The fields above drive the ranking, but a term can sit in any other
+        // field, including the body and values inside lists and objects. Those
+        // entries are found by a plain substring match and listed after the
+        // ranked ones. Unlike fuzzy matching, a substring match doesn't hit a
+        // long body just because it contains the term's letters in order.
+        // A single character would match nearly every entry, so it skips this
+        // pass and is matched against the fields above only.
+        const term = searchTerm.trim();
+        const matched = new WeakSet(matches.map(m => m.original));
+        const pattern = new RegExp(escapeRegExp(term), 'i');
+        const fieldMatches =
+          [...term].length < MIN_FIELD_SEARCH_LENGTH
+            ? []
+            : collectionEntries.filter(
+                entry => !matched.has(entry) && containsTerm(entry.data, pattern),
+              );
+        return { matches, fieldMatches };
       })
       .map(p =>
         p.catch(err => {
           errors.push(err);
-          return [] as fuzzy.FilterResult<EntryValue>[];
+          return {
+            matches: [] as fuzzy.FilterResult<EntryValue>[],
+            fieldMatches: [] as EntryValue[],
+          };
         }),
       );
 
-    const entries = await Promise.all(collectionEntriesRequests).then(arrays => flatten(arrays));
+    const results = await Promise.all(collectionEntriesRequests);
 
     if (errors.length > 0) {
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -956,11 +1006,10 @@ export class Backend {
       throw new Error({ message: 'Errors occurred while searching entries locally!', errors });
     }
 
-    const hits = entries
-      .filter(({ score }: fuzzy.FilterResult<EntryValue>) => score > 5)
+    const hits = flatten(results.map(r => r.matches))
       .sort(sortByScore)
       .map((f: fuzzy.FilterResult<EntryValue>) => f.original);
-    return { entries: hits };
+    return { entries: [...hits, ...flatten(results.map(r => r.fieldMatches))] };
   }
 
   async query(
@@ -1268,7 +1317,19 @@ export class Backend {
     const entries = (
       await Promise.all(
         ids.map(async id => {
-          const entryData = await this.implementation.unpublishedEntry({ id });
+          let entryData;
+          try {
+            entryData = await this.implementation.unpublishedEntry({ id });
+          } catch (error) {
+            // A branch that matched the backend's listing but has no editorial
+            // entry behind it (e.g. a hand-made branch or a closed MR) must not
+            // take the whole board down with it.
+            if (error.name === EDITORIAL_WORKFLOW_ERROR && error.notUnderEditorialWorkflow) {
+              console.warn(`Skipping unpublished entry '${id}': ${error.message}`);
+              return null;
+            }
+            throw error;
+          }
           const collectionName = entryData.collection;
           const collection = collections.find(c => c.get('name') === collectionName);
           if (!collection) {
@@ -1504,7 +1565,7 @@ export class Backend {
     );
 
     const collectionName = collection.get('name');
-    const hasSubfolders = collection.get('nested')?.get('subfolders') !== false;
+    const hasSubfolders = movesEntryFolder(collection, path);
 
     const updatedOptions = { unpublished, status };
     const opts = {
