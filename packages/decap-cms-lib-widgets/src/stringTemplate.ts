@@ -1,4 +1,5 @@
 import { Map } from 'immutable';
+import escapeRegExp from 'lodash/escapeRegExp';
 import get from 'lodash/get';
 import trimEnd from 'lodash/trimEnd';
 import truncate from 'lodash/truncate';
@@ -250,7 +251,10 @@ export function addFileTemplateFields(entryPath: string, fields: Map<string, str
 
   const extension = extname(entryPath);
   const filename = basename(entryPath, extension);
-  const dirnameExcludingFolder = dirname(entryPath).replace(new RegExp(`^(/?)${folder}/?`), '$1');
+  const dirnameExcludingFolder = dirname(entryPath).replace(
+    new RegExp(`^(/?)${escapeRegExp(folder)}/?`),
+    '$1',
+  );
   fields = fields.withMutations(map => {
     map.set('dirname', dirnameExcludingFolder);
     map.set('filename', filename);
