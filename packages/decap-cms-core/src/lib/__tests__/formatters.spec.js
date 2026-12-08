@@ -973,6 +973,27 @@ describe('formatters', () => {
         'drawing/title-2020',
       );
     });
+
+    it('should handle the dirname variable when the folder has regex characters', () => {
+      const { selectInferredField } = require('../../reducers/collections');
+      selectInferredField.mockReturnValue('date');
+
+      const date = new Date('2020-01-02T13:28:27.679Z');
+      const collection = fromJS({
+        folder: 'docs/c++',
+        nested: { depth: 100 },
+        meta: { path: { widget: 'string', label: 'Path', index_file: 'index' } },
+        fields: [{ name: 'date', widget: 'date' }],
+      });
+      const entry = fromJS({
+        path: 'docs/c++/drawing/index.md',
+        data: { date, title: 'title' },
+      });
+
+      expect(summaryFormatter('{{dirname}}/{{title}}-{{year}}', entry, collection)).toBe(
+        'drawing/title-2020',
+      );
+    });
   });
 
   describe('folderFormatter', () => {

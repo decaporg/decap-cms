@@ -1,6 +1,7 @@
 import { fromJS } from 'immutable';
 
 import {
+  addFileTemplateFields,
   compileStringTemplate,
   expandPath,
   extractTemplateVars,
@@ -236,6 +237,30 @@ describe('stringTemplate', () => {
       const path = 'categories.0.name';
 
       expect(expandPath({ data, path })).toEqual(['categories.0.name']);
+    });
+  });
+
+  describe('addFileTemplateFields', () => {
+    it('should add dirname relative to the folder, filename and extension', () => {
+      expect(
+        addFileTemplateFields('content/posts/sub/post.md', fromJS({}), 'content/posts').toJS(),
+      ).toEqual({ dirname: 'sub', filename: 'post', extension: 'md' });
+    });
+
+    it('should treat regex characters in the folder literally', () => {
+      expect(
+        addFileTemplateFields('app/(blog)/posts/sub/post.md', fromJS({}), 'app/(blog)/posts').get(
+          'dirname',
+        ),
+      ).toBe('sub');
+      expect(
+        addFileTemplateFields('src/[lang]/posts/sub/post.md', fromJS({}), 'src/[lang]/posts').get(
+          'dirname',
+        ),
+      ).toBe('sub');
+      expect(
+        addFileTemplateFields('docs/c++/sub/post.md', fromJS({}), 'docs/c++').get('dirname'),
+      ).toBe('sub');
     });
   });
 });
