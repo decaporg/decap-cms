@@ -1,6 +1,6 @@
 # GitLab backend
 
-An abstraction layer between the CMS and [GitLab](https://docs.gitlab.com/ee/api/README.html)
+An abstraction layer between the CMS and [GitLab](https://docs.gitlab.com/api/rest/)
 
 ## Code structure
 
