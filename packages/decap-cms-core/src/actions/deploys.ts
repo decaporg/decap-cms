@@ -79,11 +79,19 @@ export function loadDeployPreview(
       const deploy = published
         ? backend.getDeploy(collection, slug, entry)
         : await backend.getDeployPreview(collection, slug, entry, opts);
+      // Cancelled while waiting: a newer lookup owns this entry's state now, and this
+      // answer may describe an older revision.
+      if (opts?.signal?.aborted) {
+        return;
+      }
       if (deploy) {
         return dispatch(deployPreviewLoaded(collectionName, slug, deploy));
       }
       return dispatch(deployPreviewError(collectionName, slug));
     } catch (error) {
+      if (opts?.signal?.aborted) {
+        return;
+      }
       console.error(error);
       dispatch(
         addNotification({

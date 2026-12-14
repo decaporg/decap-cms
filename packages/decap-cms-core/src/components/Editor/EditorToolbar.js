@@ -304,28 +304,33 @@ export class EditorToolbar extends Component {
     // Manually validate PropTypes - React 19 breaking change
     PropTypes.checkPropTypes(EditorToolbar.propTypes, this.props, 'prop', 'EditorToolbar');
 
-    const { isNewEntry, loadDeployPreview } = this.props;
-    if (!isNewEntry) {
-      // 24 attempts × 5s interval = ~2 min polling window.
-      // With editorial workflow, saving remounts the component (navigates to
-      // the unpublished entry view), so componentDidMount is the primary
-      // polling trigger — not componentDidUpdate.
-      this._pollController = new AbortController();
-      loadDeployPreview({ maxAttempts: 24, signal: this._pollController.signal });
+    if (!this.props.isNewEntry) {
+      this.pollDeployPreview();
     }
   }
 
   componentDidUpdate(prevProps) {
-    const { isNewEntry, isPersisting, loadDeployPreview } = this.props;
-    if (!isNewEntry && prevProps.isPersisting && !isPersisting) {
-      // Abort any in-flight poll before starting a new one.
-      this._pollController?.abort();
-      this._pollController = new AbortController();
-      // Fires on subsequent saves when the component survives (no remount).
-      // In editorial workflow the first save remounts, so this mainly
-      // covers the second-save-and-beyond case.
-      loadDeployPreview({ maxAttempts: 3, signal: this._pollController.signal });
+    const { isNewEntry, isPersisting } = this.props;
+    if (isNewEntry) {
+      return;
     }
+    // Saving a new entry moves the address from `/new` to the entry's own, but the
+    // router keeps this toolbar mounted. The save finishes while the address is still
+    // `/new`, so that first save is seen here as the entry ceasing to be new.
+    const saved = prevProps.isPersisting && !isPersisting;
+    if (saved || prevProps.isNewEntry) {
+      this.pollDeployPreview();
+    }
+  }
+
+  /**
+   * Polls for the current revision's deploy, cancelling any earlier poll. 24 attempts
+   * × 5s is a ~2 min window, which a site build needs after a save as much as on open.
+   */
+  pollDeployPreview() {
+    this._pollController?.abort();
+    this._pollController = new AbortController();
+    this.props.loadDeployPreview({ maxAttempts: 24, signal: this._pollController.signal });
   }
 
   componentWillUnmount() {

@@ -347,8 +347,7 @@ export default class GraphQLAPI extends API {
   async getStatuses(collectionName: string, slug: string) {
     const contentKey = this.generateContentKey(collectionName, slug);
     const branch = branchFromContentKey(contentKey);
-    const pullRequest = await this.getBranchPullRequest(branch);
-    const sha = pullRequest.head.sha;
+    const sha = await this.getBranchHeadSha(branch);
     const { originRepoOwner: owner, originRepoName: name } = this;
     const { data } = await this.query({ query: queries.statues, variables: { owner, name, sha } });
     if (data.repository.object) {

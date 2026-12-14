@@ -941,11 +941,22 @@ export default class API {
    * Retrieve statuses for a given SHA. Unrelated to the editorial workflow
    * concept of entry "status". Useful for things like deploy preview links.
    */
+  /**
+   * The commit a branch points at, read from the branch. A pull request's `head.sha`
+   * is updated by GitHub in the background after a push, so read right after a save
+   * it can still name the previous commit, and with it that commit's deploy.
+   * Always over REST: GraphQLAPI's `getBranch` reads from the Apollo cache.
+   */
+  async getBranchHeadSha(branch: string) {
+    const result: Endpoints['GET /repos/{owner}/{repo}/branches/{branch}']['response']['data'] =
+      await this.request(`${this.repoURL}/branches/${encodeURIComponent(branch)}`);
+    return result.commit.sha;
+  }
+
   async getStatuses(collectionName: string, slug: string) {
     const contentKey = this.generateContentKey(collectionName, slug);
     const branch = branchFromContentKey(contentKey);
-    const pullRequest = await this.getBranchPullRequest(branch);
-    const sha = pullRequest.head.sha;
+    const sha = await this.getBranchHeadSha(branch);
     const resp: { statuses: GitHubCommitStatus[] } = await this.request(
       `${this.originRepoURL}/commits/${sha}/status`,
     );
