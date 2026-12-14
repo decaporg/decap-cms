@@ -425,6 +425,79 @@ describe('Backend', () => {
     });
   });
 
+  describe('getDeployPreview', () => {
+    const collection = fromJS({ name: 'posts' });
+    const entry = fromJS({ slug: 'my-post', data: {} });
+
+    function backendWith(...answers) {
+      const getDeployPreview = jest.fn();
+      answers.forEach(answer => getDeployPreview.mockResolvedValueOnce(answer));
+      getDeployPreview.mockResolvedValue(answers[answers.length - 1]);
+      const implementation = { getDeployPreview };
+      implementation.init = jest.fn(() => implementation);
+      const backend = new Backend(implementation, { config: { slug: {} }, backendName: 'github' });
+      return { backend, getDeployPreview };
+    }
+
+    const pending = { url: 'https://abc.example.pages.dev', status: 'other' };
+    const ready = { url: 'https://abc.example.pages.dev', status: 'success' };
+
+    it('keeps polling while the deploy is still pending', async () => {
+      // A host can report a deploy as soon as its build starts.
+      const { backend, getDeployPreview } = backendWith(null, pending, pending, ready);
+
+      await expect(
+        backend.getDeployPreview(collection, 'my-post', entry, { maxAttempts: 10, interval: 0 }),
+      ).resolves.toEqual({ url: ready.url, status: 'SUCCESS' });
+      expect(getDeployPreview).toHaveBeenCalledTimes(4);
+    });
+
+    it('returns the last pending deploy when attempts run out', async () => {
+      const { backend, getDeployPreview } = backendWith(pending, null);
+
+      await expect(
+        backend.getDeployPreview(collection, 'my-post', entry, { maxAttempts: 3, interval: 0 }),
+      ).resolves.toEqual({ url: pending.url, status: 'OTHER' });
+      expect(getDeployPreview).toHaveBeenCalledTimes(3);
+    });
+
+    it('returns nothing when no deploy was found', async () => {
+      const { backend } = backendWith(null);
+
+      await expect(
+        backend.getDeployPreview(collection, 'my-post', entry, { maxAttempts: 2, interval: 0 }),
+      ).resolves.toBeUndefined();
+    });
+
+    it('asks once by default', async () => {
+      const { backend, getDeployPreview } = backendWith(pending);
+
+      await expect(backend.getDeployPreview(collection, 'my-post', entry)).resolves.toEqual({
+        url: pending.url,
+        status: 'OTHER',
+      });
+      expect(getDeployPreview).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops when cancelled between attempts', async () => {
+      const controller = new AbortController();
+      const { backend, getDeployPreview } = backendWith();
+      getDeployPreview.mockReset().mockImplementation(async () => {
+        controller.abort();
+        return pending;
+      });
+
+      await expect(
+        backend.getDeployPreview(collection, 'my-post', entry, {
+          maxAttempts: 10,
+          interval: 0,
+          signal: controller.signal,
+        }),
+      ).resolves.toBeUndefined();
+      expect(getDeployPreview).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('persistEntry', () => {
     it('should update the draft with the new entry returned by preSave event', async () => {
       const implementation = {
