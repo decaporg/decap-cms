@@ -1,6 +1,6 @@
 # Upstream sync ledger
 
-Porting decaporg/decap-cms `main` into this branch. Fork point `6ef2f9bdf` (2026-04-22). First sync up to `1d5868347` (2026-09-22), second sync up to `61ceb6e06` (2026-10-28). One row per upstream commit, oldest first within each sync. Each port is its own commit with a `Ported-from: decaporg/decap-cms@<sha> (#PR)` trailer.
+Porting decaporg/decap-cms `main` into this branch. Fork point `6ef2f9bdf` (2026-04-22). First sync up to `1d5868347` (2026-09-22), second sync up to `61ceb6e06` (2026-10-28), third sync up to `a5a7624e1` (2026-12-03). One row per upstream commit, oldest first within each sync. Each port is its own commit with a `Ported-from: decaporg/decap-cms@<sha> (#PR)` trailer.
 
 Statuses: `todo` · `done` · `ported-by-laika` (already on v4-beta before this sync) · `verify` (probably nothing to port; confirm) · `dep-check` (confirm v4's version is at least this new) · `n/a` (doesn't apply to v4) · `skip` (decided against) · `ask` (needs a decision).
 
@@ -27,6 +27,9 @@ Statuses: `todo` · `done` · `ported-by-laika` (already on v4-beta before this 
 - Fixed: a note just added on GitLab showed a placeholder instead of the editor's avatar (`d281a807a`).
 - Fixed: the editor's floating view controls covered the notes pane's timestamps (`34efd1df9`); upstream has the same overlap.
 - Fixed: every GitHub OAuth login failed with "Cannot read properties of undefined (reading 'token')": the auth page called `onLogin()` without the Netlify result (`33f23d719`). Regression from the v4 rewrite; PAT login was unaffected.
+- Fixed: text typed while any image in the entry was loading was lost (`0e7e3c589`). Upstream main has the same bug.
+- Fixed: titles and text under 50 characters were blank in the default preview (`6ae7e2cf6`).
+- Fixed: with an entry-relative media folder, every card in the grid showed the first card's image (`fa84bdd7e`).
 - Open (needs a decision): unpublish deletes the published files before it creates the draft, as upstream does. When creating the draft fails (on GitLab: a leftover `cms/<collection>/<slug>` branch with no open MR), the published entry is gone and no draft exists. Proposed: create the draft first, delete second.
 - Open: while an existing entry loads, the editor briefly shows "Untitled", "Delete unpublished entry" and an empty notes pane before the entry arrives (GitLab tester).
 - Open: opening an existing entry can show "UNSAVED CHANGES" straight away. The richtext widget re-serializes its markdown on mount, and a list nested in an object writes an empty richtext value to the wrong path before correcting it (Kitchen Sink entry). Same on untouched v4-beta.
@@ -52,6 +55,19 @@ Deviations from upstream:
 - `f8e58aeea` (skip): the "is this entry in the workflow" shortcut, which needed three follow-up fixes upstream (`591c14591`, `ccdd71d30`, `efbd05279`); v4 keeps asking the backend per slug.
 
 Not yet checked against a real backend: `b759e3b85` (GitLab MR sha on publish), `457398989`/`c779d90b1` (GitHub notes lookup by label), `e92641821` (Bitbucket paging), `7fbecd60b` (Azure user).
+
+## Third sync (2026-12-15): `61ceb6e06..a5a7624e1`
+
+43 commits, almost all bug fixes. 30 are ported. Each code port comes with tests.
+
+Needs a decision:
+
+- Dependencies and React 18: Plate 53 (#8047), minimatch 11 (#8083), the refreshed ranges in #8086, and React 18 next to 19 (#8093). All of them change `package.json` files.
+- `context7.json` (#8092): needs rules for the v4 install.
+
+Open, found on the way: publishing from the Workflow board loads the published entry into the editor's draft. If another entry was opened in the meantime, that one's editor can end up showing the published entry. Upstream has the same.
+
+Not checked against a real backend: the GitLab and Bitbucket token and default branch fixes (#8076, #8077), the GitLab board (#8100) and forks on GitHub (#8103).
 
 ## Ledger
 
@@ -347,3 +363,46 @@ Not yet checked against a real backend: `b759e3b85` (GitLab MR sha on publish), 
 | `2c7ba9628` | 2026-10-26 |  | chore(release): publish | n/a |  | release commit |
 | `987e8faec` | 2026-10-28 |  | fix(turbo): say why the Turbo config request failed instead of "Failed to fetch" | done | 69d4d1e46 | Turbo, at its final upstream state |
 | `61ceb6e06` | 2026-10-28 |  | ci(release): wait for lagging provenance before failing the publish | n/a |  | release tooling |
+| `930dc6641` | 2026-11-17 | [#8071](https://github.com/decaporg/decap-cms/pull/8071) | fix(core): keep the case of nested entry paths in their slug (#8071) | done | c48c4e8fc |  |
+| `0f02721f0` | 2026-11-17 | [#7999](https://github.com/decaporg/decap-cms/pull/7999) | feat(core): add configurable slug collision policy (#7999) | done | aeae89125 | v4 keeps treating any read error as a missing file (see d3d40d1b3) |
+| `00d12c4b1` | 2026-11-17 | [#8061](https://github.com/decaporg/decap-cms/pull/8061) | fix(core): reset regex state when validating field pattern (#8061) | done | f9160fd2a |  |
+| `0d561b5b7` | 2026-11-17 | [#8082](https://github.com/decaporg/decap-cms/pull/8082) | fix(core): never overwrite an entry when a nested path is taken (#8082) | done | d3b5c09f3 |  |
+| `dd5e6703c` | 2026-11-17 | [#8058](https://github.com/decaporg/decap-cms/pull/8058) | fix(core): allow a blank meta path when it is not required (#8058) | done | 329febec3 |  |
+| `9834a239a` | 2026-11-17 | [#8066](https://github.com/decaporg/decap-cms/pull/8066) | fix(widget-list): pass map values to a single field widget (#8066) | done | 7a58a0ac7 |  |
+| `1246e44ff` | 2026-11-17 | [#8057](https://github.com/decaporg/decap-cms/pull/8057) | fix: file control listens to getAsset changes and only rerenders when… (#8057) | done | fa84bdd7e | v4 had its own fix (useGetAsset); it now follows the asset cache as upstream does |
+| `c1e3e0d36` | 2026-11-17 | [#8063](https://github.com/decaporg/decap-cms/pull/8063) | fix(widget-relation): support wildcards inside string template fields (#8063) | done | ed2401ec8 |  |
+| `f9833373c` | 2026-11-17 | [#8062](https://github.com/decaporg/decap-cms/pull/8062) | fix(widget-list): allow typing spaces in comma separated list input (#8062) | done | ad2fb8536 |  |
+| `95c793a46` | 2026-11-17 | [#8059](https://github.com/decaporg/decap-cms/pull/8059) | fix(ui-default): keep the toggle in sync with its active prop (#8059) | ported-by-laika | c35655cbf | DCMS-543: the toggle is controlled |
+| `77d5aff07` | 2026-11-17 | [#8076](https://github.com/decaporg/decap-cms/pull/8076) | fix(gitlab,bitbucket): recover after a failed token refresh (#8076) | done | 3b339781a |  |
+| `000deb8c4` | 2026-11-17 | [#8077](https://github.com/decaporg/decap-cms/pull/8077) | fix(gitlab,bitbucket): make default branch detection work (#8077) | done | 68ac3a990 |  |
+| `0ec07a016` | 2026-11-17 | [#8081](https://github.com/decaporg/decap-cms/pull/8081) | fix(widget-list): remove items from single field lists that have metadata (#8081) | done | 08c27aa39 | on v4 the crash was with number, object and null items; strings were fine |
+| `b65c1d2ca` | 2026-11-17 | [#8049](https://github.com/decaporg/decap-cms/pull/8049) | chore(deps): bump zod from 3.25.76 to 4.6.6 (#8049) | n/a |  | v4 is on zod 4 already (^4.4.3) |
+| `5afea43e7` | 2026-11-18 | [#8072](https://github.com/decaporg/decap-cms/pull/8072) | fix(core): resolve i18n locale paths relative to the collection folder (#8072) | done | c7342610d | collections at the repository root keep working, which upstream's version breaks |
+| `ae9b74e97` | 2026-11-18 | [#8060](https://github.com/decaporg/decap-cms/pull/8060) | fix(core): keep config field order when writing JSON files (#8060) | done | feddbafd5 |  |
+| `bf6fca1cf` | 2026-11-18 | [#8084](https://github.com/decaporg/decap-cms/pull/8084) | fix(core): skip config schema validation when eval is forbidden (#8084) | n/a |  | v4 validates with its own interpreter (jsonSchemaValidator), no eval |
+| `58f8239ec` | 2026-11-18 | [#8047](https://github.com/decaporg/decap-cms/pull/8047) | fix(widget-richtext): upgrade Plate to 53 (#8047) | ask |  | Plate 49 to 53 and slate 0.118 to 0.146: package.json change, needs a decision |
+| `203958fdd` | 2026-11-18 | [#8083](https://github.com/decaporg/decap-cms/pull/8083) | chore(deps): bump minimatch from 7.4.9 to 11.0.1 (#8083) | ask |  | minimatch 10 to 11: package.json change, needs a decision |
+| `c18246ab0` | 2026-11-18 | [#8079](https://github.com/decaporg/decap-cms/pull/8079) | fix(core): ignore entry loads the user has already left (#8079) | done | cae52f716 | also keeps the entryDraftOpen extension event quiet for a dropped load |
+| `a80a56c4a` | 2026-11-18 | [#8064](https://github.com/decaporg/decap-cms/pull/8064) | fix(core): update editor controls after filling in from another locale (#8064) | done | c92c8b354 | also for registered locale actions |
+| `1284fd001` | 2026-11-18 | [#8085](https://github.com/decaporg/decap-cms/pull/8085) | docs: fix dead expert services link in README (#8085) | done | 9fe0109cc |  |
+| `66ec27779` | 2026-11-18 | [#8086](https://github.com/decaporg/decap-cms/pull/8086) | refactor: clean up changes merged since 3.17.3 (#8086) | done | aeae89125, fa84bdd7e | the shared getAsset cache and selectRejectsSlugCollisions are folded into those ports; dependency bumps not taken |
+| `458996256` | 2026-11-18 |  | chore(release): publish | n/a |  | release commit |
+| `74e016af4` | 2026-12-02 | [#8100](https://github.com/decaporg/decap-cms/pull/8100) | fix(backend-gitlab): only list editorial merge requests from cms/ branches (#8100) | done | 3e3c7d599 |  |
+| `966373ce2` | 2026-12-02 | [#8101](https://github.com/decaporg/decap-cms/pull/8101) | fix: never move other entries along with a moved entry (#8101) | done | 0cfa256fb | core and src/dev-server |
+| `85b028e20` | 2026-12-02 | [#8102](https://github.com/decaporg/decap-cms/pull/8102) | fix(core): open the first collection when its name has special characters (#8102) | n/a |  | v4's router encodes names and does not compile paths as patterns |
+| `ffc6c4575` | 2026-12-02 | [#8103](https://github.com/decaporg/decap-cms/pull/8103) | fix(backend-github): use the fork GitHub returns in open authoring (#8103) | done | 609686d51 |  |
+| `e5feaa752` | 2026-12-02 | [#8092](https://github.com/decaporg/decap-cms/pull/8092) | docs: fix React 19 script-tag install, normalize package metadata, add AGENTS.md and context7.json (#8092) | ask |  | v4 has its own AGENTS.md and install docs; context7.json describes the v3 install and needs a v4 version |
+| `7437a6332` | 2026-12-02 | [#8093](https://github.com/decaporg/decap-cms/pull/8093) | feat: support React 18 and 19 (#8093) | ask |  | v4 requires React 19; supporting 18 too changes the peer range and CI |
+| `4fafeb185` | 2026-12-02 | [#8089](https://github.com/decaporg/decap-cms/pull/8089) | fix(core): search all text fields in search all (#8089) | done | 9a203d7c6 | also in the collection search box and for quoted phrases; search_fields still limits it |
+| `209180e28` | 2026-12-02 | [#8090](https://github.com/decaporg/decap-cms/pull/8090) | fix(core): keep preview scrollable after resizing the editor panes (#8090) | done | 7476404c1 |  |
+| `19c9d4d5b` | 2026-12-02 | [#8095](https://github.com/decaporg/decap-cms/pull/8095) | fix(markdown): keep spaces for line breaks in pasted html (#8095) | n/a |  | v4 pastes through rehype, which already collapses line breaks (upstream's cases checked) |
+| `60dc6abf6` | 2026-12-02 | [#8099](https://github.com/decaporg/decap-cms/pull/8099) | fix(widget-markdown): keep the stored trailing newline so undone edits are not unsaved (#8099) | done | c388af560 |  |
+| `19dbd625e` | 2026-12-02 | [#8091](https://github.com/decaporg/decap-cms/pull/8091) | fix(core): show field label in default preview for long values (#8091) | done | ad8fee12f | needed fix(editor): titles and short text were blank in the default preview |
+| `e5e776111` | 2026-12-02 |  | fix(widget-markdown): keep the line break after the front matter so undone edits are not unsaved | done | c388af560 | same commit as #8099 |
+| `470e51cd1` | 2026-12-02 | [#8110](https://github.com/decaporg/decap-cms/pull/8110) | fix(core): load the entry in the address when the editor moves to another one (#8110) | n/a |  | v4's editor sets itself up again per entry (checked in the browser) |
+| `3005161fd` | 2026-12-02 | [#8111](https://github.com/decaporg/decap-cms/pull/8111) | fix(core): upload the original image when media processing fails (#8111) | done | 3db0ab4db | on v4 the upload stopped without any message |
+| `1a1d14819` | 2026-12-03 | [#8112](https://github.com/decaporg/decap-cms/pull/8112) | fix(core): resolve cached media assets from public folder paths (#8112) | done | 686322a6b |  |
+| `c4269e23a` | 2026-11-09 |  | fix(lib-auth): reject OAuth callbacks when no login was started | done | cfccd6062 | GHSA-h6vp-4qr8-gvh5 |
+| `51d3ab59e` | 2026-11-25 |  | fix(core): keep entry card image values out of the generated CSS | done | 1cd8490a4 | GHSA-x5xc-5mj7-9vvw, GHSA-9fg8-wxhv-7v3f |
+| `f35a51cff` | 2026-12-03 |  | chore(release): publish | n/a |  | release commit |
+| `a5a7624e1` | 2026-12-03 | [#8114](https://github.com/decaporg/decap-cms/pull/8114) | ci(release): wait for a lagging dist-tag before failing verification (#8114) | n/a |  | release tooling |
