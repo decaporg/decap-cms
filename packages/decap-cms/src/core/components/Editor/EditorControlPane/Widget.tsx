@@ -145,7 +145,7 @@ export default class Widget extends Component<WidgetProps> {
       // shouldComponentUpdate; the function component here has none, so the
       // chosen file never reached the field.
       || this.props.mediaPaths !== nextProps.mediaPaths
-      // `useGetAsset` hands out a new `getAsset` once asset loads settle. The
+      // `useGetAsset` hands out a new `getAsset` when an asset has loaded. The
       // image control resolves its thumbnail in an effect keyed on it, so a
       // blocked update here leaves the thumbnail on the empty placeholder.
       || this.props.getAsset !== nextProps.getAsset

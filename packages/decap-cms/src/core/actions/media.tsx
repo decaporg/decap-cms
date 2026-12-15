@@ -1,5 +1,3 @@
-import { memoize } from 'lodash-es';
-
 import { selectMediaFilePath } from '@/core/reducers/entries';
 import { selectMediaFileByPath } from '@/core/reducers/mediaLibrary';
 import { createAssetProxy } from '@/core/valueObjects/AssetProxy';
@@ -85,7 +83,7 @@ interface GetAssetArgs {
   collection: Collection;
   entry: EntryMap;
   path: string;
-  field?: EntryField;
+  field?: EntryField | undefined;
 }
 
 const emptyAsset = createAssetProxy({
@@ -95,33 +93,14 @@ const emptyAsset = createAssetProxy({
   }),
 });
 
-function getAssetFactory(
+/** `getAsset` bound to one entry, for custom previews. Components use `useGetAsset`. */
+export function boundGetAsset(
   dispatch: ThunkDispatch<State, {}, AnyAction>,
   collection: Collection,
   entry: EntryMap,
 ) {
-  function bound(path: string, field: EntryField) {
-    const asset = dispatch(getAsset({ collection, entry, path, field }));
-    return asset;
-  }
-
-  return bound;
+  return (path: string, field?: EntryField) => dispatch(getAsset({ collection, entry, path, field }));
 }
-
-// Annotated explicitly: the inferred `memoize` type references MemoizedFunction,
-// which @types/lodash-es does not re-export, making the type non-portable.
-export const boundGetAsset = memoize(
-  getAssetFactory,
-  // NOTE: despite the parameter name, this resolver keys on the 2nd positional
-  // argument passed to the memoized function above, i.e. `collection`, not `entry`.
-  (_, collection) => collection,
-) as typeof getAssetFactory & { cache: Map<unknown, unknown> };
-
-// A `WeakMap` requires object keys and throws on nullish/primitive keys. The
-// resolver above can key on `collection`, which is nullish on new-entry mount
-// (the entry's collection hasn't resolved yet) - use a `Map` instead so a
-// transient nullish key doesn't crash the whole editor (DCMS-313).
-boundGetAsset.cache = new Map();
 
 export function getAsset({ collection, entry, path, field }: GetAssetArgs) {
   return (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {

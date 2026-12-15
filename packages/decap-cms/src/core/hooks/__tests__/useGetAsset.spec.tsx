@@ -1,9 +1,9 @@
 /**
- * `getAsset` must hand out a new function once asset loads settle.
+ * `useGetAsset` must hand out a new function when an asset has loaded.
  *
  * DCMS-1036 moved `getAsset()` out of render into effects keyed on
  * `[value, field, getAsset]` (image control, image preview, entry card), while
- * `boundGetAsset` stays memoized per collection. Together that froze every image
+ * `getAsset` was memoized per collection. Together that froze every image
  * that was not cached at mount on the empty placeholder SVG: the load finished,
  * the asset landed in `state.medias`, and nothing re-ran the effect. Seen live as
  * every thumbnail in the editor being the same empty `blob:` image.
@@ -16,9 +16,9 @@ import React from 'react';
 import { Provider } from 'react-redux';
 import { applyMiddleware, combineReducers, legacy_createStore as createStore } from 'redux';
 import { thunk } from 'redux-thunk';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { addAsset, boundGetAsset, loadAssetFailure, loadAssetRequest, loadAssetSuccess } from '@/core/actions/media';
+import { addAsset, loadAssetFailure, loadAssetRequest, loadAssetSuccess } from '@/core/actions/media';
 import Widget from '@/core/components/Editor/EditorControlPane/Widget';
 import { useGetAsset } from '@/core/hooks/useGetAsset';
 import { useAppSelector } from '@/core/hooks/useRedux';
@@ -56,23 +56,14 @@ function buildStore(medias: Medias) {
   );
 }
 
-// A fresh collection per test: `boundGetAsset` memoizes on the collection and
-// would otherwise keep dispatching into the previous test's store.
-function newCollection() {
-  return { name: 'pages', folder: 'content/pages' } as unknown as CmsCollectionState;
-}
+const collection = { name: 'pages', folder: 'content/pages' } as unknown as CmsCollectionState;
 
 describe('useGetAsset', () => {
-  beforeEach(() => {
-    boundGetAsset.cache.clear();
-  });
-
   it('swaps the empty placeholder for the real image once the load settles', () => {
     const store = buildStore({ [PATH]: { asset: undefined, isLoading: true, error: null } });
-    const collection = newCollection();
 
     function Thumbnail() {
-      const getAsset = useGetAsset(collection, entry);
+      const getAsset = useGetAsset(collection, () => entry);
       return <ImagePreview value="photo.jpg" field={field} getAsset={getAsset} />;
     }
 
@@ -95,10 +86,9 @@ describe('useGetAsset', () => {
   // `shouldComponentUpdate` has to let the new `getAsset` pass.
   it('swaps the placeholder in the image control, through the Widget wrapper', () => {
     const store = buildStore({ [PATH]: { asset: undefined, isLoading: true, error: null } });
-    const collection = newCollection();
 
     function Control() {
-      const getAsset = useGetAsset(collection, entry);
+      const getAsset = useGetAsset(collection, () => entry);
       const isLoadingAsset = useAppSelector((state: any) => selectIsLoadingAsset(state.medias));
       const props = {
         controlComponent: DecapCmsWidgetImage.controlComponent,
@@ -130,11 +120,88 @@ describe('useGetAsset', () => {
     expect(container.querySelector('img')?.getAttribute('src')).toBe(PUBLIC_URL);
   });
 
+  it('shows an image as soon as it has loaded, while another one is still loading', () => {
+    const store = buildStore({
+      [PATH]: { asset: undefined, isLoading: true, error: null },
+      'assets/uploads/slow.jpg': { asset: undefined, isLoading: true, error: null },
+    });
+
+    function Thumbnail() {
+      const getAsset = useGetAsset(collection, () => entry);
+      return <ImagePreview value="photo.jpg" field={field} getAsset={getAsset} />;
+    }
+
+    const { container } = render(
+      <Provider store={store}>
+        <Thumbnail />
+      </Provider>,
+    );
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('blob:empty.svg');
+
+    act(() => {
+      store.dispatch(addAsset(createAssetProxy({ path: PATH, url: PUBLIC_URL })));
+      store.dispatch(loadAssetSuccess(PATH));
+    });
+
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(PUBLIC_URL);
+  });
+
+  // decaporg #8057: the flag this used to follow can go up and down in between.
+  it('hands out a new function when a load starts and settles between two renders', () => {
+    const store = buildStore({});
+    const wrapper = ({ children }: { children: React.ReactNode }) => <Provider store={store}>{children}</Provider>;
+    const { result } = renderHook(() => useGetAsset(collection, () => entry), { wrapper });
+
+    const before = result.current;
+    act(() => {
+      store.dispatch(loadAssetRequest(PATH));
+      store.dispatch(addAsset(createAssetProxy({ path: PATH, url: PUBLIC_URL })));
+      store.dispatch(loadAssetSuccess(PATH));
+    });
+
+    expect(result.current).not.toBe(before);
+  });
+
+  // With an entry-relative `media_folder` each card's image sits next to its own
+  // entry. Binding per collection resolved them all against the first one.
+  it("resolves an entry-relative path against the caller's own entry", () => {
+    const relative = { ...collection, media_folder: '' } as unknown as CmsCollectionState;
+    const store = buildStore({
+      'content/pages/a/photo.jpg': {
+        asset: createAssetProxy({ path: 'content/pages/a/photo.jpg', url: 'a.jpg' }),
+        isLoading: false,
+        error: null,
+      },
+      'content/pages/b/photo.jpg': {
+        asset: createAssetProxy({ path: 'content/pages/b/photo.jpg', url: 'b.jpg' }),
+        isLoading: false,
+        error: null,
+      },
+    });
+    const wrapper = ({ children }: { children: React.ReactNode }) => <Provider store={store}>{children}</Provider>;
+
+    const urls = ['a', 'b'].map(slug => {
+      const card = { slug, path: `content/pages/${slug}/index.md`, data: {} } as unknown as CmsEntry;
+      const { result } = renderHook(() => useGetAsset(relative, () => card), { wrapper });
+      return result.current('photo.jpg', field).toString();
+    });
+
+    expect(urls).toEqual(['a.jpg', 'b.jpg']);
+  });
+
+  // DCMS-313: a new entry mounts before its collection has resolved.
+  it('does not throw without a collection', () => {
+    const store = buildStore({});
+    const wrapper = ({ children }: { children: React.ReactNode }) => <Provider store={store}>{children}</Provider>;
+
+    expect(() => renderHook(() => useGetAsset(undefined as never, () => undefined as never), { wrapper })).not
+      .toThrow();
+  });
+
   it('hands out a new function when loads settle, also on failure', () => {
     const store = buildStore({});
-    const collection = newCollection();
     const wrapper = ({ children }: { children: React.ReactNode }) => <Provider store={store}>{children}</Provider>;
-    const { result } = renderHook(() => useGetAsset(collection, entry), { wrapper });
+    const { result } = renderHook(() => useGetAsset(collection, () => entry), { wrapper });
 
     const beforeLoad = result.current;
     act(() => {
@@ -151,11 +218,10 @@ describe('useGetAsset', () => {
 
   it('keeps the same function across re-renders while nothing settles', () => {
     const store = buildStore({});
-    const collection = newCollection();
     const wrapper = ({ children }: { children: React.ReactNode }) => <Provider store={store}>{children}</Provider>;
     // A new entry object per render mimics typing in the editor.
     const { result, rerender } = renderHook(
-      ({ current }: { current: CmsEntry }) => useGetAsset(collection, current),
+      ({ current }: { current: CmsEntry }) => useGetAsset(collection, () => current),
       { wrapper, initialProps: { current: entry } },
     );
 

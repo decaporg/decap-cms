@@ -422,7 +422,7 @@ export default function ConnectedPreviewPane(props: ConnectedPreviewPaneProps) {
     () => ({ config, collections, integrations, entries, mediaLibrary }),
     [config, collections, integrations, entries, mediaLibrary],
   );
-  const getAsset = useGetAsset(props.collection, props.entry);
+  const getAsset = useGetAsset(props.collection, () => props.entry);
 
   return (
     <PreviewPane

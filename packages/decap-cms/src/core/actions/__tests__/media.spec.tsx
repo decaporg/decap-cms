@@ -2,7 +2,7 @@ import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ADD_ASSET, boundGetAsset, getAsset, loadAsset, LOAD_ASSET_REQUEST } from '@/core/actions/media';
+import { ADD_ASSET, getAsset, LOAD_ASSET_REQUEST, loadAsset } from '@/core/actions/media';
 import { getMediaDisplayURL, getMediaFile, waitForMediaLibraryToLoad } from '@/core/actions/mediaLibrary';
 import { selectMediaFilePath } from '@/core/reducers/entries';
 import AssetProxy from '@/core/valueObjects/AssetProxy';
@@ -172,19 +172,6 @@ describe('media', () => {
         payload: asset,
       });
       expect(result).toEqual(asset);
-    });
-  });
-
-  describe('boundGetAsset', () => {
-    it('does not throw when called with a nullish collection (DCMS-313 new-entry mount)', () => {
-      const store = mockStore({});
-      const dispatch = store.dispatch as unknown as ThunkDispatch<State, {}, AnyAction>;
-
-      expect(() => boundGetAsset(dispatch, undefined as unknown as never, undefined as unknown as never)).not.toThrow();
-      expect(() => boundGetAsset(dispatch, null as unknown as never, null as unknown as never)).not.toThrow();
-
-      const bound = boundGetAsset(dispatch, undefined as unknown as never, undefined as unknown as never);
-      expect(typeof bound).toBe('function');
     });
   });
 
