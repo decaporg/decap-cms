@@ -14,11 +14,11 @@ import {
   validateMetaField,
   withDefaultsBackfilled,
 } from '@/core/actions/entries';
-import { FOLDER } from '@/core/constants/collectionTypes';
+import * as mediaLibraryActions from '@/core/actions/mediaLibrary';
 import * as backendModule from '@/core/backend';
+import { FOLDER } from '@/core/constants/collectionTypes';
 import * as entriesReducer from '@/core/reducers/entries';
 import * as entryDraftReducer from '@/core/reducers/entryDraft';
-import * as mediaLibraryActions from '@/core/actions/mediaLibrary';
 import AssetProxy from '@/core/valueObjects/AssetProxy';
 import * as assetProxyModule from '@/core/valueObjects/AssetProxy';
 
@@ -853,6 +853,12 @@ describe('entries', () => {
           type: 'CUSTOM',
         },
       });
+    });
+
+    // decaporg #8058
+    it.each([null, undefined, ''])('should not return error on %j path when the path is optional', value => {
+      const field = { meta: true, name: 'path', required: false };
+      expect(validateMetaField(null, null, field, value, t)).toEqual({ error: false });
     });
 
     it('should return error on invalid path', () => {

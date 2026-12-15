@@ -1125,5 +1125,17 @@ describe('config', () => {
         validateConfig(merge({}, validConfig, { collections: [{ slug_collision: 'overwrite' }] }));
       }).toThrow("'collections[0].slug_collision' must be equal to one of the allowed values");
     });
+
+    it('accepts an optional meta path, but only as a boolean', () => {
+      function withRequired(required: unknown) {
+        return merge({}, validConfig, {
+          collections: [{ meta: { path: { label: 'Path', widget: 'string', required } } }],
+        });
+      }
+      expect(() => validateConfig(withRequired(false))).not.toThrow();
+      expect(() => validateConfig(withRequired('false'))).toThrow(
+        "'collections[0].meta.path.required' must be boolean",
+      );
+    });
   });
 });

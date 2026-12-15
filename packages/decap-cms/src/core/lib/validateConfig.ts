@@ -399,6 +399,7 @@ export function getConfigSchema(): JSONSchema {
                     label: { type: 'string' },
                     widget: { type: 'string' },
                     index_file: { type: 'string' },
+                    required: { type: 'boolean' },
                   },
                   required: ['label', 'widget'],
                 },

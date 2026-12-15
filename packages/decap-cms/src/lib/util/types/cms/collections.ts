@@ -87,7 +87,7 @@ export interface CmsCollection {
       subfolders?: boolean | undefined,
     }
     | undefined;
-  meta?: { path?: { label: string, widget: string, index_file?: string } } | undefined;
+  meta?: { path?: CmsPathObject } | undefined;
   extension?: string | undefined;
   format?: CmsCollectionFormatType | undefined;
   frontmatter_delimiter?: string[] | string | undefined;
@@ -124,7 +124,13 @@ export type CmsCollectionFileState = {
   preview_path_preserve_slashes?: boolean,
 };
 
-export type CmsPathObject = { label: string, widget: string, index_file?: string };
+export type CmsPathObject = {
+  label: string,
+  widget: string,
+  index_file?: string,
+  /** `false` lets the path be left blank; the entry is then placed by its slug. */
+  required?: boolean,
+};
 
 export type CmsMetaObject = { path?: CmsPathObject };
 

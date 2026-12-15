@@ -37,9 +37,9 @@ import { loadMedia, waitForMediaLibraryToLoad } from './mediaLibrary';
 import { addNotification } from './notifications';
 import { waitUntil } from './waitUntil';
 
-import type { EntryDraft as EntryDraftState } from '@/core/reducers/entryDraft';
 import type { Backend } from '@/core/backend';
 import type Algolia from '@/core/integrations/providers/algolia/implementation';
+import type { EntryDraft as EntryDraftState } from '@/core/reducers/entryDraft';
 import type AssetProxy from '@/core/valueObjects/AssetProxy';
 import type { CompleteEntryValue, EntryValue } from '@/core/valueObjects/Entry';
 import type {
@@ -979,7 +979,9 @@ export function persistEntry(collection: Collection) {
 
     if (Object.keys(fieldsErrors ?? {}).length > 0) {
       const presenceErrorFieldsCount = Object.values(fieldsErrors!).filter((errors: any) =>
-        errors.some((error: any) => error.type && error.type === ValidationErrorTypes.PRESENCE)
+        errors.some((error: any) =>
+          error.type && error.type === ValidationErrorTypes.PRESENCE
+        )
       ).length;
       const hasPresenceErrors = presenceErrorFieldsCount > 0;
 
@@ -1226,7 +1228,11 @@ export function validateMetaField(
   t: (key: string, args: Record<string, unknown>) => string,
 ) {
   if (field.meta && field.name === 'path') {
-    if (!value) return getPathError(value, 'invalidPath', t);
+    if (!value) {
+      // An optional path can be left blank: the entry then gets the path of any
+      // other entry in the collection, from its slug.
+      return field.required === false ? { error: false } : getPathError(value, 'invalidPath', t);
+    }
 
     const processSegment = getProcessSegment(state.config.slug);
     const sanitizedPath = (value as string)

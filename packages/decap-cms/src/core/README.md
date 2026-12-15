@@ -1067,9 +1067,10 @@ collections:
 
 Only valid on folder collections (`collection.folder`, not `collection.files`) — it's stripped by
 `applyDefaults` for file collections. Lets editors rename or move an entry's on-disk location from
-within the entry form, instead of only through the auto-generated `slug`. All three sub-keys
-(`label`, `widget`, `index_file`) are required once `meta.path` is set at all
-(`src/core/lib/validateConfig.ts`).
+within the entry form, instead of only through the auto-generated `slug`. `label` and `widget` are
+required once `meta.path` is set at all (`src/core/lib/validateConfig.ts`). Without `index_file`,
+the file name comes from the entry's title. Set `required: false` to let editors leave the path
+blank; the entry is then placed by its slug, like any other entry in the collection.
 
 `applyDefaults` (`src/core/actions/config.tsx`) synthesizes `meta.path` into a real virtual field
 prepended to `collection.fields`:

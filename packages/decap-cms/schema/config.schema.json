@@ -294,7 +294,11 @@
               "properties": {
                 "label": { "type": "string" },
                 "widget": { "type": "string" },
-                "index_file": { "type": "string" }
+                "index_file": { "type": "string" },
+                "required": {
+                  "type": "boolean",
+                  "description": "Whether the path must be filled in. Defaults to true; with false, an entry with a blank path is placed by its slug."
+                }
               },
               "required": ["label", "widget"]
             }
