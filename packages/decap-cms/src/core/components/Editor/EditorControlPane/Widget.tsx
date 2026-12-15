@@ -122,10 +122,6 @@ export default class Widget extends Component<WidgetProps> {
 
   shouldComponentUpdate(nextProps: WidgetProps) {
     /**
-     * Avoid unnecessary rerenders while loading assets.
-     */
-    if (this.props.isLoadingAsset && nextProps.isLoadingAsset) return false;
-    /**
      * Allow widgets to provide their own `shouldComponentUpdate` method.
      */
     if (this.wrappedControlShouldComponentUpdate) {
