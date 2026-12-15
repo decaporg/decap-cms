@@ -541,14 +541,15 @@ function collectionDepth(collection: CmsCollectionState) {
 }
 
 function i18nRulestring(
-  ruleString: string,
+  collection: CmsCollectionState,
   { defaultLocale, structure }: I18nInfo,
   localePattern = defaultLocale,
 ): string {
   if (structure === I18N_STRUCTURE.MULTIPLE_FOLDERS) {
-    return `${localePattern}\\/${ruleString}`;
+    return collectionRuleString(collection, `${localePattern}/`);
   }
 
+  const ruleString = collectionRuleString(collection);
   if (structure === I18N_STRUCTURE.MULTIPLE_FILES) {
     return `${ruleString}\\.${localePattern}\\..*`;
   }
@@ -556,16 +557,18 @@ function i18nRulestring(
   return ruleString;
 }
 
-function collectionRuleString(collection: CmsCollectionState): string {
-  return collection.path ? `${collection.folder}/${collection.path}`.replace(/{{.*}}/gm, '(.*)') : '';
+function collectionRuleString(collection: CmsCollectionState, localeFolder = ''): string {
+  const { folder = '', path = '' } = collection;
+  if (!path && !localeFolder) {
+    return '';
+  }
+  return `${escapeRegExp(folder)}/${localeFolder}${path}`.replace(/{{.*}}/gm, '(.*)');
 }
 
 function collectionRegex(collection: CmsCollectionState): RegExp | undefined {
-  let ruleString = collectionRuleString(collection);
-
-  if (hasI18n(collection)) {
-    ruleString = i18nRulestring(ruleString, getI18nInfo(collection) as I18nInfo);
-  }
+  const ruleString = hasI18n(collection)
+    ? i18nRulestring(collection, getI18nInfo(collection) as I18nInfo)
+    : collectionRuleString(collection);
 
   return ruleString ? new RegExp(ruleString) : undefined;
 }
@@ -593,7 +596,7 @@ export function localeSiblingRegex(collection: CmsCollectionState): RegExp | und
   }
 
   const ruleString = i18nRulestring(
-    collectionRuleString(collection),
+    collection,
     i18n,
     `(?:${siblings.map(escapeRegExp).join('|')})`,
   );

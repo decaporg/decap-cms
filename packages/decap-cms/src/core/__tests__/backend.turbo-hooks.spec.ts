@@ -62,9 +62,24 @@ describe('Backend hooks for caching backends', () => {
       await backend.listAllEntries(collectionWithI18n('multiple_folders'));
 
       const [, , , pathRegex, , siblingRegex] = implementation.allEntriesByFolder.mock.calls[0];
-      expect(pathRegex.test('en/slug.md')).toBe(true);
-      expect(siblingRegex.test('de/slug.md')).toBe(true);
-      expect(siblingRegex.test('en/slug.md')).toBe(false);
+      expect(pathRegex.test('content/posts/en/slug.md')).toBe(true);
+      expect(pathRegex.test('content/posts/de/slug.md')).toBe(false);
+      expect(siblingRegex.test('content/posts/de/slug.md')).toBe(true);
+      expect(siblingRegex.test('content/posts/en/slug.md')).toBe(false);
+    });
+
+    // decaporg #8072: the locale sits between the folder and the `path`.
+    it('finds the files of a multiple_folders collection that has a path', async () => {
+      const implementation = implementationFor();
+      const backend = backendWith(implementation);
+      const collection = collectionWithI18n('multiple_folders') as Record<string, unknown>;
+
+      await backend.listAllEntries({ ...collection, path: '{{slug}}/index' } as never);
+
+      const [, , , pathRegex, , siblingRegex] = implementation.allEntriesByFolder.mock.calls[0];
+      expect(pathRegex.test('content/posts/en/hello/index.md')).toBe(true);
+      expect(pathRegex.test('content/posts/de/hello/index.md')).toBe(false);
+      expect(siblingRegex.test('content/posts/de/hello/index.md')).toBe(true);
     });
 
     it('passes no sibling selector when every locale lives in one file', async () => {

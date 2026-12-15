@@ -169,6 +169,17 @@ describe('i18n', () => {
     });
   });
 
+  // decaporg #8072
+  it('should add the locale folder before the slug when a folder name starts with the slug', () => {
+    function getPath(path, slug) {
+      return i18n.getFilePath(i18n.I18N_STRUCTURE.MULTIPLE_FOLDERS, 'md', path, slug, 'de');
+    }
+
+    expect(getPath('content/posts/post.md', 'post')).toEqual('content/posts/de/post.md');
+    expect(getPath('content/posts/posts.md', 'posts')).toEqual('content/posts/de/posts.md');
+    expect(getPath('content/posts/content/index.md', 'content/index')).toEqual('content/posts/de/content/index.md');
+  });
+
   describe('getFilePaths', () => {
     const args = ['md', 'src/content/index.md', 'index'];
 
@@ -246,8 +257,33 @@ describe('i18n', () => {
           i18n.I18N_STRUCTURE.MULTIPLE_FOLDERS,
           'src/content/en/index.md',
           'en',
+          'src/content',
         ),
       ).toEqual('src/content/index.md');
+    });
+
+    it('should only remove the locale folder below the collection folder', () => {
+      function normalize(path, folder) {
+        return i18n.normalizeFilePath(i18n.I18N_STRUCTURE.MULTIPLE_FOLDERS, path, 'en', folder);
+      }
+
+      expect(normalize('content/garden/posts/en/hello.md', 'content/garden/posts')).toEqual(
+        'content/garden/posts/hello.md',
+      );
+      expect(normalize('content/en/en/hello.md', 'content/en')).toEqual('content/en/hello.md');
+      expect(normalize('content/en/hello/en/index.md', 'content')).toEqual('content/hello/en/index.md');
+      expect(normalize('content/en/hello.md', 'content/')).toEqual('content/hello.md');
+      expect(normalize('en/hello.md', '')).toEqual('hello.md');
+    });
+
+    it('should only remove the locale extension from the end of the file name', () => {
+      function normalize(path) {
+        return i18n.normalizeFilePath(i18n.I18N_STRUCTURE.MULTIPLE_FILES, path, 'en', 'content');
+      }
+
+      expect(normalize('content.en/index.en.md')).toEqual('content.en/index.md');
+      expect(normalize('content/my.english.post.en.md')).toEqual('content/my.english.post.md');
+      expect(normalize('content/index.en.en.md')).toEqual('content/index.en.md');
     });
 
     it('should remove locale extension from path when structure is I18N_STRUCTURE.MULTIPLE_FILES', () => {
@@ -270,6 +306,7 @@ describe('i18n', () => {
           i18n.I18N_STRUCTURE.MULTIPLE_FOLDERS,
           'md',
           'src/content/en/index.md',
+          'src/content',
         ),
       ).toEqual('en');
     });
@@ -408,6 +445,7 @@ describe('i18n', () => {
       await expect(
         i18n.getI18nEntry(
           {
+            folder: 'src/content',
             i18n: { structure: i18n.I18N_STRUCTURE.MULTIPLE_FOLDERS, locales, default_locale },
           },
           ...args,
@@ -556,6 +594,7 @@ describe('i18n', () => {
       expect(
         i18n.groupEntries(
           {
+            folder: 'src/content',
             i18n: { structure: i18n.I18N_STRUCTURE.MULTIPLE_FOLDERS, locales, default_locale },
           },
           extension,
@@ -568,6 +607,37 @@ describe('i18n', () => {
           data: { title: 'en_title' },
           i18n: { de: { data: { title: 'de_title' } }, fr: { data: { title: 'fr_title' } } },
           raw: '',
+        },
+      ]);
+    });
+
+    it('should keep entries apart when their slugs have folders', () => {
+      const entries = ['en', 'de']
+        .flatMap(locale => ['first', 'second'].map(slug => ({ locale, slug })))
+        .map(({ locale, slug }) => ({
+          path: `src/content/${locale}/${slug}/index.md`,
+          data: { title: `${locale}_${slug}` },
+        }));
+
+      const grouped = i18n.groupEntries(
+        {
+          folder: 'src/content',
+          i18n: { structure: i18n.I18N_STRUCTURE.MULTIPLE_FOLDERS, locales, default_locale },
+        },
+        extension,
+        entries,
+      );
+
+      expect(grouped.map(({ path, data, i18n }) => ({ path, data, i18n }))).toEqual([
+        {
+          path: 'src/content/first/index.md',
+          data: { title: 'en_first' },
+          i18n: { de: { data: { title: 'de_first' } } },
+        },
+        {
+          path: 'src/content/second/index.md',
+          data: { title: 'en_second' },
+          i18n: { de: { data: { title: 'de_second' } } },
         },
       ]);
     });
