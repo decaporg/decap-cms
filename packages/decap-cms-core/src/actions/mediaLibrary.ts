@@ -216,38 +216,41 @@ function createMediaFileFromAsset({
   return mediaFile;
 }
 
+type MediaUploadOptions = {
+  file: File;
+  path: string;
+  config: State['config'];
+  field?: EntryField;
+  onProcessingFailed: () => void;
+};
+
 async function getMediaFilesForUpload({
   file,
   path,
   config,
   field,
-}: {
-  file: File;
-  path: string;
-  config: State['config'];
-  field?: EntryField;
-}) {
+  onProcessingFailed,
+}: MediaUploadOptions) {
   const mediaProcessing = getMediaProcessingConfig(config, field);
 
   if (!shouldTransformImage(file, mediaProcessing)) {
     return [{ file, path }];
   }
 
-  return transformImage(file, path, mediaProcessing!);
+  try {
+    return await transformImage(file, path, mediaProcessing!);
+  } catch (error) {
+    // The browser could not process the image, for example because a Content Security Policy
+    // or a missing CORS header blocked the WebP encoder's WebAssembly. Upload the original
+    // rather than nothing, and tell the user, since processing may be there to keep files small.
+    console.error('Failed to process the image, uploading the original instead', error);
+    onProcessingFailed();
+    return [{ file, path }];
+  }
 }
 
-async function getMediaFileForUpload({
-  file,
-  path,
-  config,
-  field,
-}: {
-  file: File;
-  path: string;
-  config: State['config'];
-  field?: EntryField;
-}) {
-  const [mediaFile] = await getMediaFilesForUpload({ file, path, config, field });
+async function getMediaFileForUpload(options: MediaUploadOptions) {
+  const [mediaFile] = await getMediaFilesForUpload(options);
   return mediaFile;
 }
 
@@ -296,6 +299,16 @@ export function persistMedia(file: File, opts: MediaOptions = {}) {
       dispatch(mediaPersisting());
     }
 
+    function onProcessingFailed() {
+      dispatch(
+        addNotification({
+          message: { key: 'ui.toast.onFailToProcessMedia', name: file.name },
+          type: 'warning',
+          dismissAfter: 8000,
+        }),
+      );
+    }
+
     try {
       let assetProxies: { file: File; assetProxy: AssetProxy }[];
       if (integration) {
@@ -304,6 +317,7 @@ export function persistMedia(file: File, opts: MediaOptions = {}) {
           path: fileName,
           config: state.config,
           field,
+          onProcessingFailed,
         });
         try {
           const provider = getIntegrationProvider(
@@ -343,6 +357,7 @@ export function persistMedia(file: File, opts: MediaOptions = {}) {
           path,
           config: state.config,
           field,
+          onProcessingFailed,
         });
         assetProxies = mediaFiles.map(mediaFile => ({
           file: mediaFile.file,

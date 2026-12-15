@@ -154,6 +154,20 @@ const nestedFilterFieldConfig = {
   ],
 };
 
+const filterListFieldConfig = {
+  name: 'owner',
+  collection: 'owners_collection',
+  display_fields: ['name'],
+  search_fields: ['name'],
+  value_field: 'name',
+  filters: [
+    {
+      field: 'pets',
+      values: ['cats', 'dogs'],
+    },
+  ],
+};
+
 function generateHits(length) {
   const hits = Array.from({ length }, (val, idx) => {
     const title = `Post # ${idx + 1}`;
@@ -241,6 +255,36 @@ const numberFieldsHits = [
     },
   },
 ];
+const listFieldHits = [
+  {
+    collection: 'owners_collection',
+    data: {
+      name: 'Owner A',
+      pets: ['cats', 'birds'],
+      years: [2023],
+      household: { pets: ['cats'] },
+      vets: [{ name: 'Dr Smith' }, { name: 'Dr Jones' }],
+    },
+    i18n: { fr: { data: { name: 'Owner A', pets: ['chats', 'oiseaux'] } } },
+  },
+  {
+    collection: 'owners_collection',
+    data: {
+      name: 'Owner B',
+      pets: ['birds'],
+      years: [2024],
+      household: null,
+      vets: [{ name: 'Dr Jones' }],
+    },
+    i18n: { fr: { data: { name: 'Owner B', pets: ['chats'] } } },
+  },
+  {
+    collection: 'owners_collection',
+    data: { name: 'Owner C', pets: ['dogs'], years: [], household: { pets: ['dogs'] }, vets: [] },
+  },
+  { collection: 'owners_collection', data: { name: 'Owner D', pets: [], household: { pets: [] } } },
+];
+
 class RelationController extends Component {
   state = {
     value: this.props.value,
@@ -278,6 +322,8 @@ class RelationController extends Component {
     let hits = queryHits;
     if (collection === 'numbers_collection') {
       hits = numberFieldsHits;
+    } else if (collection === 'owners_collection') {
+      hits = listFieldHits;
     } else if (file === 'nested_file') {
       hits = nestedFileCollectionHits;
     } else if (file === 'simple_file') {
@@ -310,7 +356,7 @@ class RelationController extends Component {
   }
 }
 
-function setup({ field, value }) {
+function setup({ field, value, locale }) {
   let renderArgs;
   const setActiveSpy = jest.fn();
   const setInactiveSpy = jest.fn();
@@ -323,6 +369,7 @@ function setup({ field, value }) {
           <RelationControl
             field={field}
             value={value}
+            locale={locale}
             query={query}
             queryHits={queryHits}
             onChange={handleOnChange}
@@ -375,6 +422,28 @@ describe('Relation widget', () => {
 
     await waitFor(() => {
       expect(getAllByText('YAML post post-yaml')).toHaveLength(1);
+    });
+  });
+
+  it('should surface a search match even when the unfiltered initial load already fills options_length', async () => {
+    // Loading an initial value (e.g. a previously-saved entry) triggers an
+    // empty-term "load everything" query that populates initialOptions with
+    // every hit, unfiltered — on a collection larger than options_length,
+    // that alone can already exceed the cap. 'YAML post' sits past position
+    // 10 in file order, so it only surfaces if a real search match is put
+    // ahead of the stale initialOptions before truncating to options_length.
+    const field = fromJS(customizedOptionsLengthConfig);
+    const value = 'Post # 1';
+    const { getByText, input } = setup({ field, value });
+
+    await waitFor(() => {
+      expect(input).toBeInTheDocument();
+    });
+
+    fireEvent.change(input, { target: { value: 'YAML' } });
+
+    await waitFor(() => {
+      expect(getByText('YAML post post-yaml')).toBeInTheDocument();
     });
   });
 
@@ -622,6 +691,30 @@ describe('Relation widget', () => {
         expect(getByText('category 2')).toBeInTheDocument();
       });
     });
+
+    it('should handle string templates with wildcards', async () => {
+      const field = fromJS({
+        ...fileFieldConfig,
+        file: 'nested_file',
+        value_field: '{{nested.categories.*.id}}-{{nested.categories.*.name}}',
+        display_fields: ['{{ nested.categories.*.name }} ({{nested.categories.*.id}})'],
+      });
+      const { getAllByText, input, getByText, onChangeSpy } = setup({ field });
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+
+      await waitFor(() => {
+        expect(getAllByText(/category/)).toHaveLength(2);
+        expect(getByText('category 1 (cat1)')).toBeInTheDocument();
+        expect(getByText('category 2 (cat2)')).toBeInTheDocument();
+      });
+
+      fireEvent.click(getByText('category 2 (cat2)'));
+
+      await waitFor(() => {
+        expect(onChangeSpy).toHaveBeenCalledTimes(1);
+        expect(onChangeSpy.mock.calls[0][0]).toBe('cat2-category 2');
+      });
+    });
   });
 
   describe('with filter', () => {
@@ -738,6 +831,70 @@ describe('Relation widget', () => {
         expect(() => getAllByText(/^Post # (\d{1,2}) post-number-\1$/)).toThrow(Error);
         expect(getAllByText('Deeply nested post post-deeply-nested')).toHaveLength(1);
       });
+    });
+
+    it('should list option hits whose list field contains any of the filter values', async () => {
+      const field = fromJS(filterListFieldConfig);
+      const { getAllByText, queryByText, input } = setup({ field });
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+
+      await waitFor(() => {
+        expect(getAllByText(/^Owner [A-D]$/)).toHaveLength(2);
+        expect(getAllByText('Owner A')).toHaveLength(1);
+        expect(getAllByText('Owner C')).toHaveLength(1);
+        expect(queryByText('Owner B')).toBeNull();
+        expect(queryByText('Owner D')).toBeNull();
+      });
+    });
+
+    function setupOwners({ filters, locale }) {
+      const field = fromJS({ ...filterListFieldConfig, filters });
+      const helpers = setup({ field, locale });
+      fireEvent.keyDown(helpers.input, { key: 'ArrowDown' });
+      return helpers;
+    }
+
+    async function expectOwners(getAllByText, expected) {
+      await waitFor(() => {
+        expect(getAllByText(/^Owner [A-D]$/).map(el => el.textContent)).toEqual(expected);
+      });
+    }
+
+    it('should match list fields at a nested path and skip hits with a null parent', async () => {
+      const { getAllByText } = setupOwners({
+        filters: [{ field: 'household.pets', values: ['cats', 'dogs'] }],
+      });
+      await expectOwners(getAllByText, ['Owner A', 'Owner C']);
+    });
+
+    it('should match lists of objects using a wildcard path', async () => {
+      const { getAllByText } = setupOwners({
+        filters: [{ field: 'vets.*.name', values: ['Dr Jones'] }],
+      });
+      await expectOwners(getAllByText, ['Owner A', 'Owner B']);
+    });
+
+    it('should match list items regardless of string or number type', async () => {
+      const { getAllByText } = setupOwners({
+        filters: [{ field: 'years', values: ['2024'] }],
+      });
+      await expectOwners(getAllByText, ['Owner B']);
+    });
+
+    it('should apply filters to the locale specific data', async () => {
+      const { getAllByText } = setupOwners({
+        filters: [{ field: 'pets', values: ['chats'] }],
+        locale: 'fr',
+      });
+      await expectOwners(getAllByText, ['Owner A', 'Owner B']);
+    });
+
+    it('should apply filters on untranslated fields to the default locale data', async () => {
+      const { getAllByText } = setupOwners({
+        filters: [{ field: 'years', values: ['2024'] }],
+        locale: 'fr',
+      });
+      await expectOwners(getAllByText, ['Owner B']);
     });
   });
 });

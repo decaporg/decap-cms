@@ -9,10 +9,11 @@ import {
   updateFieldByKey,
   selectDefaultSortField,
   getFileFromSlug,
+  selectEntryCollectionTitle,
 } from '../reducers/collections';
 import { selectIntegration, selectPublishedSlugs } from '../reducers';
 import { getIntegrationProvider } from '../integrations';
-import { currentBackend } from '../backend';
+import { currentBackend, safeEntryLabel } from '../backend';
 import { serializeValues } from '../lib/serializeEntryValues';
 import { createEntry } from '../valueObjects/Entry';
 import { createAssetProxy } from '../valueObjects/AssetProxy';
@@ -24,9 +25,10 @@ import { waitUntil } from './waitUntil';
 import { selectIsFetching, selectEntriesSortFields, selectEntryByPath } from '../reducers/entries';
 import { selectCustomPath } from '../reducers/entryDraft';
 import { navigateToEntry } from '../routing/history';
-import { getProcessSegment } from '../lib/formatters';
+import { getProcessSegment, entryPreviewPath } from '../lib/formatters';
 import { hasI18n, duplicateDefaultI18nFields, serializeI18n, I18N, I18N_FIELD } from '../lib/i18n';
 import { addNotification } from './notifications';
+import { notifyEntrySaved } from './deployStatus';
 import { FILES } from '../constants/collectionTypes';
 
 import type { ImplementationMediaFile, Note, IssueChange } from 'decap-cms-lib-util';
@@ -84,11 +86,14 @@ export const DRAFT_CREATE_FROM_ENTRY = 'DRAFT_CREATE_FROM_ENTRY';
 export const DRAFT_CREATE_EMPTY = 'DRAFT_CREATE_EMPTY';
 export const DRAFT_DISCARD = 'DRAFT_DISCARD';
 export const DRAFT_CHANGE_FIELD = 'DRAFT_CHANGE_FIELD';
+export const DRAFT_FIELDS_EXTERNALLY_CHANGED = 'DRAFT_FIELDS_EXTERNALLY_CHANGED';
+export const DRAFT_CLEAR_FIELD_HIGHLIGHTS = 'DRAFT_CLEAR_FIELD_HIGHLIGHTS';
 export const DRAFT_VALIDATION_ERRORS = 'DRAFT_VALIDATION_ERRORS';
 export const DRAFT_CLEAR_ERRORS = 'DRAFT_CLEAR_ERRORS';
 export const DRAFT_LOCAL_BACKUP_RETRIEVED = 'DRAFT_LOCAL_BACKUP_RETRIEVED';
 export const DRAFT_CREATE_FROM_LOCAL_BACKUP = 'DRAFT_CREATE_FROM_LOCAL_BACKUP';
 export const DRAFT_CREATE_DUPLICATE_FROM_ENTRY = 'DRAFT_CREATE_DUPLICATE_FROM_ENTRY';
+export const DRAFT_LOAD_REQUEST = 'DRAFT_LOAD_REQUEST';
 
 export const ENTRY_PERSIST_REQUEST = 'ENTRY_PERSIST_REQUEST';
 export const ENTRY_PERSIST_SUCCESS = 'ENTRY_PERSIST_SUCCESS';
@@ -412,10 +417,24 @@ export function emptyDraftCreated(entry: EntryValue) {
 /*
  * Exported simple Action Creators
  */
-export function createDraftFromEntry(entry: EntryValue) {
+/**
+ * A response to an entry load can arrive after the user has left that editor:
+ * opened the entry, pressed Back and clicked "New" or another entry. Applied
+ * then, it would put the old entry in the editor on screen, and saving would
+ * overwrite the old entry. So every load that ends in a draft registers itself
+ * first, and the draft is only created if no other load, and no other draft
+ * (discarded, empty, duplicated, restored from a backup), came after it.
+ */
+let lastDraftLoadId = 0;
+
+export function draftLoadRequested() {
+  return { type: DRAFT_LOAD_REQUEST, payload: { loadId: ++lastDraftLoadId } };
+}
+
+export function createDraftFromEntry(entry: EntryValue, loadId?: number) {
   return {
     type: DRAFT_CREATE_FROM_ENTRY,
-    payload: { entry },
+    payload: loadId === undefined ? { entry } : { entry, loadId },
   };
 }
 
@@ -455,6 +474,19 @@ export function changeDraftField({
     type: DRAFT_CHANGE_FIELD,
     payload: { field, value, metadata, entries, i18n },
   };
+}
+
+/**
+ * Fields changed from outside the editor (lib/editorApi.ts): remount their
+ * controls so widgets that only read their value on mount (the markdown and
+ * richtext editors) show it, and highlight them until clearFieldHighlights.
+ */
+export function markFieldsExternallyChanged(names: string[]) {
+  return { type: DRAFT_FIELDS_EXTERNALLY_CHANGED, payload: { names } };
+}
+
+export function clearFieldHighlights(names: string[]) {
+  return { type: DRAFT_CLEAR_FIELD_HIGHLIGHTS, payload: { names } };
 }
 
 export function changeDraftFieldValidation(
@@ -578,15 +610,24 @@ export function deleteLocalBackup(collection: Collection, slug: string) {
  * Exported Thunk Action Creators
  */
 
-export function loadEntry(collection: Collection, slug: string) {
+/**
+ * `loadId` is only for a load that continues another one, such as an
+ * editorial workflow entry that turns out to be published: it keeps the
+ * original's place, so whatever superseded the original supersedes it too.
+ */
+export function loadEntry(collection: Collection, slug: string, loadId?: number) {
   return async (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {
+    // Before any await, so a draft the user moves on to meanwhile supersedes it.
+    if (loadId === undefined) {
+      loadId = dispatch(draftLoadRequested()).payload.loadId;
+    }
     await waitForMediaLibraryToLoad(dispatch, getState());
     dispatch(entryLoading(collection, slug));
 
     try {
       const loadedEntry = await tryLoadEntry(getState(), collection, slug);
       dispatch(entryLoaded(collection, loadedEntry));
-      dispatch(createDraftFromEntry(loadedEntry));
+      dispatch(createDraftFromEntry(loadedEntry, loadId));
     } catch (error) {
       dispatch(
         addNotification({
@@ -998,22 +1039,27 @@ export function persistEntry(collection: Collection) {
         usedSlugs,
       })
       .then(async (newSlug: string) => {
+        // Both arguments are guarded: the entry is already committed, so a
+        // preSave handler that reshaped the data must not fail the save.
         dispatch(
-          addNotification({
-            message: {
-              key: 'ui.toast.entrySaved',
-            },
-            type: 'success',
-            dismissAfter: 4000,
-          }),
+          notifyEntrySaved(
+            safeEntryLabel(collection, serializedEntry),
+            entryPreviewPath(collection, newSlug, serializedEntry, state.config.slug),
+          ),
         );
 
-        // re-load media library if entry had media files
-        if (assetProxies.length > 0) {
-          await dispatch(loadMedia());
-        }
+        // Release the editor as soon as the entry is committed: everything
+        // after this is a background refresh the editor is not waiting on.
         dispatch(entryPersisted(collection, serializedEntry, newSlug));
-        if (collection.has('nested')) {
+
+        // Not awaited; a rejection is logged, never reported as a failed save.
+        if (assetProxies.length > 0) {
+          Promise.resolve(dispatch(loadMedia())).catch(error => {
+            console.error('Failed to reload the media library after saving', error);
+          });
+        }
+
+        if (collection.has('nested') || backend.implementation.reloadEntriesAfterPersist) {
           await dispatch(loadEntries(collection));
         }
         if (entry.get('slug') !== newSlug) {
@@ -1248,6 +1294,10 @@ export function startNotesPolling(collection: Collection, slug: string) {
 
       const callbacks = {
         onUpdate: (notes: Note[], changes: IssueChange[]) => {
+          if (getState().entryDraft?.getIn(['entry', 'slug']) !== slug) {
+            return;
+          }
+
           dispatch(notesUpdatedFromPolling(collection, slug, notes, changes));
           dispatch(loadNotesForEntry(notes));
         },
@@ -1309,10 +1359,21 @@ export function refreshNotesNow(collection: Collection, slug: string) {
 
 export function persistNote(collection: Collection, slug: string, note: Omit<Note, 'id'>) {
   return async (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {
-    const backend = currentBackend(getState().config);
+    const state = getState();
+    const backend = currentBackend(state.config);
+    // Named off the open draft rather than fetched: this runs from the editor,
+    // so the entry is already in hand, and `selectEntryCollectionTitle` is the
+    // same thing the collection list shows — it honours a `summary` template,
+    // a files collection's label, and an inferred title field, none of which a
+    // backend reading the raw file can work out for itself.
+    const draftEntry = state.entryDraft?.get('entry');
+    const entryTitle =
+      draftEntry && draftEntry.get('slug') === slug
+        ? selectEntryCollectionTitle(collection, draftEntry)
+        : undefined;
     dispatch(notePersisting(collection, slug, note as Note));
     try {
-      const savedNote = await backend.addNote(collection.get('name'), slug, note);
+      const savedNote = await backend.addNote(collection.get('name'), slug, note, entryTitle);
       dispatch(notePersisted(collection, slug, savedNote));
       dispatch(addNote(savedNote));
       dispatch(
@@ -1495,6 +1556,10 @@ export function validateMetaField(
 ) {
   if (field.get('meta') && field.get('name') === 'path') {
     if (!value) {
+      // An optional path can be left blank, the entry then falls back to the collection path
+      if (field.get('required') === false) {
+        return { error: false };
+      }
       return getPathError(value, 'invalidPath', t);
     }
     const sanitizedPath = (value as string)
@@ -1502,7 +1567,8 @@ export function validateMetaField(
       .map(getProcessSegment(state.config.slug))
       .join('/');
 
-    if (value !== sanitizedPath) {
+    // Slug processing lower-cases each segment, but folder names may keep their case
+    if (value.toLocaleLowerCase() !== sanitizedPath) {
       return getPathError(value, 'invalidPath', t);
     }
 

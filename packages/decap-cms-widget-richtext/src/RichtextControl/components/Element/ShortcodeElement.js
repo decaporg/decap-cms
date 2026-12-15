@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import styled from '@emotion/styled';
 import { fromJS } from 'immutable';
-import { omit } from 'lodash';
+import omit from 'lodash/omit';
 import { css } from '@emotion/react';
 import { Range, setNodes } from 'slate';
 import { zIndex } from 'decap-cms-ui-default';
@@ -44,7 +44,7 @@ function ShortcodeElement(props) {
   const [value, setValue] = useState(fromJS(element?.data[dataKey] ?? { id: '' }));
 
   const selection = useEditorSelection();
-  const path = editor.api.findPath(element);
+  const path = props.path ?? editor.api.findPath(element);
   const isSelected =
     selection && path && Range.isRange(selection) && Range.includes(selection, path);
   const insertBefore = path[0] === 0;

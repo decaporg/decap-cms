@@ -3,6 +3,58 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.8.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.7.0...decap-cms-widget-list@3.8.0) (2026-12-03)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
+# [3.7.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.6.6...decap-cms-widget-list@3.7.0) (2026-11-18)
+
+### Bug Fixes
+
+- **widget-list:** allow typing spaces in comma separated list input ([#8062](https://github.com/decaporg/decap-cms/issues/8062)) ([f983337](https://github.com/decaporg/decap-cms/commit/f9833373c3e85ace444136652c3de77e9ffb1244)), closes [#4646](https://github.com/decaporg/decap-cms/issues/4646)
+- **widget-list:** pass map values to a single field widget ([#8066](https://github.com/decaporg/decap-cms/issues/8066)) ([9834a23](https://github.com/decaporg/decap-cms/commit/9834a239ae0316350758ac428c35cefe3fa86ef9)), closes [#6254](https://github.com/decaporg/decap-cms/issues/6254)
+- **widget-list:** remove items from single field lists that have metadata ([#8081](https://github.com/decaporg/decap-cms/issues/8081)) ([0ec07a0](https://github.com/decaporg/decap-cms/commit/0ec07a016e9d1021eb539d202b06268a443d715a))
+
+## [3.6.6](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.6.5...decap-cms-widget-list@3.6.6) (2026-10-26)
+
+### Bug Fixes
+
+- **widget-list:** restore controls for erroneous typed items ([#7988](https://github.com/decaporg/decap-cms/issues/7988)) ([65df768](https://github.com/decaporg/decap-cms/commit/65df768cfb71c78a92d66e09c8805edb54c126fd)), closes [#7973](https://github.com/decaporg/decap-cms/issues/7973)
+
+## [3.6.5](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.6.4...decap-cms-widget-list@3.6.5) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-widget-list
+
+## [3.6.4](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.6.4-beta.2...decap-cms-widget-list@3.6.4) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-widget-list
+
+## [3.6.4-beta.2](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.6.3-beta.2...decap-cms-widget-list@3.6.4-beta.2) (2026-10-13)
+
+**Note:** Version bump only for package decap-cms-widget-list
+
+## [3.6.4-beta.1](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.6.3-beta.2...decap-cms-widget-list@3.6.4-beta.1) (2026-10-12)
+
+**Note:** Version bump only for package decap-cms-widget-list
+
+## [3.6.3-beta.2](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.6.3-beta.1...decap-cms-widget-list@3.6.3-beta.2) (2026-10-08)
+
+**Note:** Version bump only for package decap-cms-widget-list
+
+## [3.6.3-beta.1](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.6.3-beta.0...decap-cms-widget-list@3.6.3-beta.1) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-widget-list
+
+## [3.6.3](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.6.2...decap-cms-widget-list@3.6.3) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-widget-list
+
+## [3.6.3-beta.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.6.2...decap-cms-widget-list@3.6.3-beta.0) (2026-09-10)
+
+**Note:** Version bump only for package decap-cms-widget-list
+
 ## [3.6.2](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.6.1...decap-cms-widget-list@3.6.2) (2026-09-10)
 
 **Note:** Version bump only for package decap-cms-widget-list

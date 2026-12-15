@@ -3,6 +3,72 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.11.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.10.0...decap-cms-backend-github@3.11.0) (2026-12-03)
+
+### Bug Fixes
+
+- **backend-github:** use the fork GitHub returns in open authoring ([#8103](https://github.com/decaporg/decap-cms/issues/8103)) ([ffc6c45](https://github.com/decaporg/decap-cms/commit/ffc6c4575e17a68aa8c27cd43c82bd72e6c3f4e7)), closes [#7344](https://github.com/decaporg/decap-cms/issues/7344)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
+# [3.10.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.9.2...decap-cms-backend-github@3.10.0) (2026-11-18)
+
+**Note:** Version bump only for package decap-cms-backend-github
+
+## [3.9.2](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.9.1...decap-cms-backend-github@3.9.2) (2026-10-26)
+
+### Bug Fixes
+
+- **github:** list deep trees with REST when using GraphQL ([#8039](https://github.com/decaporg/decap-cms/issues/8039)) ([141b360](https://github.com/decaporg/decap-cms/commit/141b3600701333b370b015693614f375d908e384)), closes [#7460](https://github.com/decaporg/decap-cms/issues/7460)
+
+## [3.9.1](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.9.0...decap-cms-backend-github@3.9.1) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-backend-github
+
+# [3.9.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.9.0-beta.4...decap-cms-backend-github@3.9.0) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-backend-github
+
+# [3.9.0-beta.4](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.9.0-beta.2...decap-cms-backend-github@3.9.0-beta.4) (2026-10-13)
+
+### Bug Fixes
+
+- **turbo-github,turbo-gitlab:** send site_id on login and drop the GraphQL deep import ([c779d90](https://github.com/decaporg/decap-cms/commit/c779d90b180efa2dd2a03755766b563d23c33008))
+
+# [3.9.0-beta.3](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.9.0-beta.2...decap-cms-backend-github@3.9.0-beta.3) (2026-10-12)
+
+### Bug Fixes
+
+- **turbo-github,turbo-gitlab:** send site_id on login and drop the GraphQL deep import ([c779d90](https://github.com/decaporg/decap-cms/commit/c779d90b180efa2dd2a03755766b563d23c33008))
+
+# [3.9.0-beta.2](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.9.0-beta.1...decap-cms-backend-github@3.9.0-beta.2) (2026-10-08)
+
+### Bug Fixes
+
+- **github:** find notes issues by label instead of search ([4573989](https://github.com/decaporg/decap-cms/commit/457398989434e8c743225c63b6ef573c49be8bb8))
+
+# [3.9.0-beta.1](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.9.0-beta.0...decap-cms-backend-github@3.9.0-beta.1) (2026-09-22)
+
+### Features
+
+- attribute Turbo notes to signed-in editor and fix github issue lookup ([2414aca](https://github.com/decaporg/decap-cms/commit/2414aca6e024ad8e3d417ac7b547491592cca66e))
+
+## [3.8.3](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.8.2...decap-cms-backend-github@3.8.3) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-backend-github
+
+# [3.9.0-beta.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.8.2...decap-cms-backend-github@3.9.0-beta.0) (2026-09-10)
+
+### Features
+
+- **proxy:** wip - first draft / caching allEntriesByFolder ([56ca436](https://github.com/decaporg/decap-cms/commit/56ca436725668a997ba4ee24122d1e10bbb2ed3c))
+
+### Performance Improvements
+
+- **turbo-github,turbo-gitlab,backend-github:** cut redundant and duplicate reads ([133dd26](https://github.com/decaporg/decap-cms/commit/133dd267c28f50a4d324b8a8d2575e76cc8ffefc))
+
 ## [3.8.2](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.8.1...decap-cms-backend-github@3.8.2) (2026-09-10)
 
 **Note:** Version bump only for package decap-cms-backend-github

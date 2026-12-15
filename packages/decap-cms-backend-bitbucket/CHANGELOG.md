@@ -3,6 +3,57 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.7.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-bitbucket@3.6.0...decap-cms-backend-bitbucket@3.7.0) (2026-12-03)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
+# [3.6.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-bitbucket@3.5.6...decap-cms-backend-bitbucket@3.6.0) (2026-11-18)
+
+### Bug Fixes
+
+- **gitlab,bitbucket:** make default branch detection work ([#8077](https://github.com/decaporg/decap-cms/issues/8077)) ([000deb8](https://github.com/decaporg/decap-cms/commit/000deb8c4058857ef60a778312c004a1f0efe5ab))
+- **gitlab,bitbucket:** recover after a failed token refresh ([#8076](https://github.com/decaporg/decap-cms/issues/8076)) ([77d5aff](https://github.com/decaporg/decap-cms/commit/77d5aff07635ecec590587c25491e89d1e804ad7))
+
+## [3.5.6](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-bitbucket@3.5.5...decap-cms-backend-bitbucket@3.5.6) (2026-10-26)
+
+### Bug Fixes
+
+- **backend-bitbucket:** load all pages of pull requests ([#8033](https://github.com/decaporg/decap-cms/issues/8033)) ([e926418](https://github.com/decaporg/decap-cms/commit/e9264182110367fa732ae8d7a36bd5e2edd6721f)), closes [#7144](https://github.com/decaporg/decap-cms/issues/7144)
+
+## [3.5.5](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-bitbucket@3.5.4...decap-cms-backend-bitbucket@3.5.5) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-backend-bitbucket
+
+## [3.5.4](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-bitbucket@3.5.4-beta.2...decap-cms-backend-bitbucket@3.5.4) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-backend-bitbucket
+
+## [3.5.4-beta.2](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-bitbucket@3.5.3-beta.2...decap-cms-backend-bitbucket@3.5.4-beta.2) (2026-10-13)
+
+**Note:** Version bump only for package decap-cms-backend-bitbucket
+
+## [3.5.4-beta.1](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-bitbucket@3.5.3-beta.2...decap-cms-backend-bitbucket@3.5.4-beta.1) (2026-10-12)
+
+**Note:** Version bump only for package decap-cms-backend-bitbucket
+
+## [3.5.3-beta.2](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-bitbucket@3.5.3-beta.1...decap-cms-backend-bitbucket@3.5.3-beta.2) (2026-10-08)
+
+**Note:** Version bump only for package decap-cms-backend-bitbucket
+
+## [3.5.3-beta.1](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-bitbucket@3.5.3-beta.0...decap-cms-backend-bitbucket@3.5.3-beta.1) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-backend-bitbucket
+
+## [3.5.3](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-bitbucket@3.5.2...decap-cms-backend-bitbucket@3.5.3) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-backend-bitbucket
+
+## [3.5.3-beta.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-bitbucket@3.5.2...decap-cms-backend-bitbucket@3.5.3-beta.0) (2026-09-10)
+
+**Note:** Version bump only for package decap-cms-backend-bitbucket
+
 ## [3.5.2](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-bitbucket@3.5.1...decap-cms-backend-bitbucket@3.5.2) (2026-09-10)
 
 **Note:** Version bump only for package decap-cms-backend-bitbucket

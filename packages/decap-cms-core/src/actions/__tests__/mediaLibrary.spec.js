@@ -315,6 +315,44 @@ describe('mediaLibrary', () => {
       });
     });
 
+    it('should upload the original image and warn when processing fails', () => {
+      const { transformImage } = require('../../lib/imageTransformations');
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      backend.persistMedia.mockImplementation((_config, assetProxy) => ({
+        id: assetProxy.path,
+        path: assetProxy.path,
+      }));
+
+      const store = mockStore({
+        config: {
+          media_folder: 'static/media',
+          media_processing: { enabled: true, format: { enabled: true, default: 'webp' } },
+          slug: { encoding: 'unicode', clean_accents: false, sanitize_replacement: '-' },
+        },
+        collections: Map({ posts: Map({ name: 'posts' }) }),
+        integrations: Map(),
+        mediaLibrary: Map({ files: List() }),
+        entryDraft: Map({ entry: Map() }),
+      });
+
+      const file = new File(['original'], 'kittens.jpg', { type: 'image/jpeg' });
+      transformImage.mockRejectedValue(new Error('WebAssembly blocked'));
+
+      return store.dispatch(persistMedia(file)).then(() => {
+        const actions = store.getActions();
+        const persisted = actions.filter(action => action.type === 'MEDIA_PERSIST_SUCCESS');
+        const warnings = actions.filter(action => action.payload?.type === 'warning');
+
+        expect(persisted.map(action => action.payload.file.path)).toEqual([
+          'static/media/kittens.jpg',
+        ]);
+        expect(warnings.map(action => action.payload.message)).toEqual([
+          { key: 'ui.toast.onFailToProcessMedia', name: 'kittens.jpg' },
+        ]);
+        expect(actions.some(action => action.type === 'MEDIA_PERSIST_FAILURE')).toBe(false);
+      });
+    });
+
     it('should confirm before replacing the original output file when format conversion is disabled', () => {
       const { transformImage } = require('../../lib/imageTransformations');
       backend.persistMedia.mockImplementation((_config, assetProxy) => ({

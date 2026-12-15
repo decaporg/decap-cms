@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const webpack = require('webpack');
 const FriendlyErrorsWebpackPlugin = require('@soda/friendly-errors-webpack-plugin');
@@ -96,6 +97,38 @@ function stats() {
   };
 }
 
+/**
+ * `react-dom/server` in the browser bundles both the streaming and the legacy
+ * renderer, but Decap (shortcode previews) and Plate only call
+ * `renderToString`/`renderToStaticMarkup`, which live in the legacy one.
+ * Point the import straight at that file to drop the unused renderer.
+ */
+function reactDomServerAlias() {
+  let reactDomDir;
+  try {
+    reactDomDir = path.dirname(
+      require.resolve('react-dom/package.json', { paths: [process.cwd()] }),
+    );
+  } catch {
+    return {};
+  }
+  const build = isProduction ? 'production' : 'development';
+  // React 19 names the production file `.production.js`, React 18
+  // `.production.min.js`.
+  const legacyServer = [
+    `cjs/react-dom-server-legacy.browser.${build}.js`,
+    `cjs/react-dom-server-legacy.browser.${build}.min.js`,
+  ]
+    .map(file => path.join(reactDomDir, file))
+    .find(file => fs.existsSync(file));
+  if (!legacyServer) {
+    return {};
+  }
+  return {
+    'react-dom/server$': legacyServer,
+  };
+}
+
 const umdPath = path.resolve(process.cwd(), 'dist');
 const umdDirPath = path.resolve(process.cwd(), 'dist/umd');
 const cjsPath = path.resolve(process.cwd(), 'dist/cjs');
@@ -162,6 +195,9 @@ function baseConfig({ target = isProduction ? 'umd' : 'umddir' } = {}) {
         'process/browser': require.resolve('process/browser'),
         // Polyfill for fileURLToPath used by clean-stack
         'node:url': require.resolve('url/'),
+        ...reactDomServerAlias(),
+        'react-style-proptype$': path.resolve(__dirname, 'shims/noopPropType.js'),
+        'js-yaml$': path.resolve(__dirname, 'shims/unusedJsYaml.js'),
       },
     },
     plugins: Object.values(plugins()).map(plugin => plugin()),

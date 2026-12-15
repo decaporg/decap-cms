@@ -3,6 +3,34 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.9.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-code@3.8.0...decap-cms-widget-code@3.9.0) (2026-12-03)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
+# [3.8.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-code@3.7.5...decap-cms-widget-code@3.8.0) (2026-11-18)
+
+**Note:** Version bump only for package decap-cms-widget-code
+
+## [3.7.5](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-code@3.7.4...decap-cms-widget-code@3.7.5) (2026-10-26)
+
+### Bug Fixes
+
+- **widget-code:** size markdown code blocks to their content ([#8017](https://github.com/decaporg/decap-cms/issues/8017)) ([b34587c](https://github.com/decaporg/decap-cms/commit/b34587cd705ef668f22ad331a4a8ebce5b09b87d))
+
+## [3.7.4](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-code@3.7.3...decap-cms-widget-code@3.7.4) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-widget-code
+
+## [3.7.3](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-code@3.7.3-beta.0...decap-cms-widget-code@3.7.3) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-widget-code
+
+## [3.7.3-beta.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-code@3.7.2...decap-cms-widget-code@3.7.3-beta.0) (2026-09-10)
+
+**Note:** Version bump only for package decap-cms-widget-code
+
 ## [3.7.2](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-code@3.7.1...decap-cms-widget-code@3.7.2) (2026-09-10)
 
 **Note:** Version bump only for package decap-cms-widget-code

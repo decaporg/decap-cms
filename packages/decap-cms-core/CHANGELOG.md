@@ -3,6 +3,155 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.22.0](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.21.0...decap-cms-core@3.22.0) (2026-12-03)
+
+### Bug Fixes
+
+- **backend-gitlab:** only list editorial merge requests from cms/ branches ([#8100](https://github.com/decaporg/decap-cms/issues/8100)) ([74e016a](https://github.com/decaporg/decap-cms/commit/74e016af4a189b3b41eb13c54f07707fa363d739))
+- **core:** keep entry card image values out of the generated CSS ([51d3ab5](https://github.com/decaporg/decap-cms/commit/51d3ab59e8ce324e1f744f40bc992762a18bd459))
+- **core:** keep preview scrollable after resizing the editor panes ([#8090](https://github.com/decaporg/decap-cms/issues/8090)) ([209180e](https://github.com/decaporg/decap-cms/commit/209180e2817a328861706881a007bc49cf155c93)), closes [#7800](https://github.com/decaporg/decap-cms/issues/7800)
+- **core:** load the entry in the address when the editor moves to another one ([#8110](https://github.com/decaporg/decap-cms/issues/8110)) ([470e51c](https://github.com/decaporg/decap-cms/commit/470e51cd1e59d9260f65ddd9e3e6b009e6852796))
+- **core:** open the first collection when its name has special characters ([#8102](https://github.com/decaporg/decap-cms/issues/8102)) ([85b028e](https://github.com/decaporg/decap-cms/commit/85b028e204b80b939343fd61043fe49b2367113c)), closes [#7337](https://github.com/decaporg/decap-cms/issues/7337)
+- **core:** resolve cached media assets from public folder paths ([#8112](https://github.com/decaporg/decap-cms/issues/8112)) ([1a1d148](https://github.com/decaporg/decap-cms/commit/1a1d14819883174549ddb20c36dde4f1ce34f5f5)), closes [#7639](https://github.com/decaporg/decap-cms/issues/7639)
+- **core:** search all text fields in search all ([#8089](https://github.com/decaporg/decap-cms/issues/8089)) ([4fafeb1](https://github.com/decaporg/decap-cms/commit/4fafeb18540badc137bc12751c4067d9ada2a9b7)), closes [#8088](https://github.com/decaporg/decap-cms/issues/8088)
+- **core:** show field label in default preview for long values ([#8091](https://github.com/decaporg/decap-cms/issues/8091)) ([19dbd62](https://github.com/decaporg/decap-cms/commit/19dbd625e7d342b6deed517a5879deb4754bef88)), closes [#7532](https://github.com/decaporg/decap-cms/issues/7532)
+- **core:** upload the original image when media processing fails ([#8111](https://github.com/decaporg/decap-cms/issues/8111)) ([3005161](https://github.com/decaporg/decap-cms/commit/3005161fde381107a64b86741c38878a55e406dc))
+- never move other entries along with a moved entry ([#8101](https://github.com/decaporg/decap-cms/issues/8101)) ([966373c](https://github.com/decaporg/decap-cms/commit/966373ce25771033bbb35c3aaaf95f09eab1be7d)), closes [#8107](https://github.com/decaporg/decap-cms/issues/8107)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
+# [3.21.0](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.20.2...decap-cms-core@3.21.0) (2026-11-18)
+
+### Bug Fixes
+
+- **core:** allow a blank meta path when it is not required ([#8058](https://github.com/decaporg/decap-cms/issues/8058)) ([dd5e670](https://github.com/decaporg/decap-cms/commit/dd5e6703c04bad5eb8fa6ed6190bbf73b9b4a9f0)), closes [#7094](https://github.com/decaporg/decap-cms/issues/7094)
+- **core:** ignore entry loads the user has already left ([#8079](https://github.com/decaporg/decap-cms/issues/8079)) ([c18246a](https://github.com/decaporg/decap-cms/commit/c18246ab004a9bb25f66ad014c4b941b7b3a728c)), closes [#8065](https://github.com/decaporg/decap-cms/issues/8065) [#5055](https://github.com/decaporg/decap-cms/issues/5055)
+- **core:** keep config field order when writing JSON files ([#8060](https://github.com/decaporg/decap-cms/issues/8060)) ([ae9b74e](https://github.com/decaporg/decap-cms/commit/ae9b74e97d902bc1dd3c28407b37bec9aa8c3e94))
+- **core:** keep the case of nested entry paths in their slug ([#8071](https://github.com/decaporg/decap-cms/issues/8071)) ([930dc66](https://github.com/decaporg/decap-cms/commit/930dc6641f33248f4a2cdf24ea7a4c1b17522ccd)), closes [#8007](https://github.com/decaporg/decap-cms/issues/8007) [#8068](https://github.com/decaporg/decap-cms/issues/8068)
+- **core:** never overwrite an entry when a nested path is taken ([#8082](https://github.com/decaporg/decap-cms/issues/8082)) ([0d561b5](https://github.com/decaporg/decap-cms/commit/0d561b5b7885425931948c85e270f8e9f8c6f799))
+- **core:** reset regex state when validating field pattern ([#8061](https://github.com/decaporg/decap-cms/issues/8061)) ([00d12c4](https://github.com/decaporg/decap-cms/commit/00d12c4b1da0b207b44df59b7c48e41f8e6b5632)), closes [#6500](https://github.com/decaporg/decap-cms/issues/6500)
+- **core:** resolve i18n locale paths relative to the collection folder ([#8072](https://github.com/decaporg/decap-cms/issues/8072)) ([5afea43](https://github.com/decaporg/decap-cms/commit/5afea43e7d8348a4eb0ca625ff458d51d0ea48a8)), closes [#8069](https://github.com/decaporg/decap-cms/issues/8069)
+- **core:** skip config schema validation when eval is forbidden ([#8084](https://github.com/decaporg/decap-cms/issues/8084)) ([bf6fca1](https://github.com/decaporg/decap-cms/commit/bf6fca1cf317a4c750c4e82f50d4b8844824c48a)), closes [#2138](https://github.com/decaporg/decap-cms/issues/2138)
+- **core:** update editor controls after filling in from another locale ([#8064](https://github.com/decaporg/decap-cms/issues/8064)) ([a80a56c](https://github.com/decaporg/decap-cms/commit/a80a56c4a25b955c58e4f7e0ba8c60cb144f1e2b)), closes [#7507](https://github.com/decaporg/decap-cms/issues/7507)
+- file control listens to getAsset changes and only rerenders when… ([#8057](https://github.com/decaporg/decap-cms/issues/8057)) ([1246e44](https://github.com/decaporg/decap-cms/commit/1246e44ff5f82f7aeedeae975acac9b23e4176ab)), closes [#8055](https://github.com/decaporg/decap-cms/issues/8055) [#8055](https://github.com/decaporg/decap-cms/issues/8055)
+
+### Features
+
+- **core:** add configurable slug collision policy ([#7999](https://github.com/decaporg/decap-cms/issues/7999)) ([0f02721](https://github.com/decaporg/decap-cms/commit/0f02721f0d057217a026bc63da9d4ee98736de4d))
+
+## [3.20.2](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.20.1...decap-cms-core@3.20.2) (2026-10-26)
+
+### Bug Fixes
+
+- **core:** add min and max to relation field types ([#8034](https://github.com/decaporg/decap-cms/issues/8034)) ([3eb4401](https://github.com/decaporg/decap-cms/commit/3eb44011911e203b223f57f3e83496c84f9802d3)), closes [#6800](https://github.com/decaporg/decap-cms/issues/6800)
+- **core:** allow uppercase characters in nested collection meta path ([#8007](https://github.com/decaporg/decap-cms/issues/8007)) ([3071551](https://github.com/decaporg/decap-cms/commit/307155155c865f322ba3c36fdbdacb2ea7bcc349)), closes [#7461](https://github.com/decaporg/decap-cms/issues/7461)
+- **core:** never evaluate JavaScript front matter ([a2b0ae1](https://github.com/decaporg/decap-cms/commit/a2b0ae1539d35129b530c43ff4fd957de2656841))
+- **core:** preserve full entries returned by preSave handlers ([#7989](https://github.com/decaporg/decap-cms/issues/7989)) ([3d0f655](https://github.com/decaporg/decap-cms/commit/3d0f6550bb699776da72a3c0c550c4f908d5f7e4)), closes [#7966](https://github.com/decaporg/decap-cms/issues/7966)
+- place slug collision suffix before collection path ([#8000](https://github.com/decaporg/decap-cms/issues/8000)) ([9155f27](https://github.com/decaporg/decap-cms/commit/9155f271ea47a000a275f869acf16020c8cd3f99))
+- several small issues ([#8043](https://github.com/decaporg/decap-cms/issues/8043)) ([70d8e25](https://github.com/decaporg/decap-cms/commit/70d8e2560fc424f220a957a5c35a8161bd173bed)), closes [#2209](https://github.com/decaporg/decap-cms/issues/2209) [#3562](https://github.com/decaporg/decap-cms/issues/3562) [#3622](https://github.com/decaporg/decap-cms/issues/3622) [#3828](https://github.com/decaporg/decap-cms/issues/3828) [#4753](https://github.com/decaporg/decap-cms/issues/4753) [#5125](https://github.com/decaporg/decap-cms/issues/5125) [#6215](https://github.com/decaporg/decap-cms/issues/6215) [#7105](https://github.com/decaporg/decap-cms/issues/7105) [#7203](https://github.com/decaporg/decap-cms/issues/7203)
+
+## [3.20.1](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.20.0...decap-cms-core@3.20.1) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-core
+
+# [3.20.0](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.20.0-beta.4...decap-cms-core@3.20.0) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-core
+
+# [3.20.0-beta.4](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.20.0-beta.2...decap-cms-core@3.20.0-beta.4) (2026-10-13)
+
+### Bug Fixes
+
+- **core:** hide create, delete and publish on view-only collections ([915b0be](https://github.com/decaporg/decap-cms/commit/915b0bec8660ce1421a0b184ac698d2d59cdc8a0))
+- **core:** search body only on backends that search it, and other GA fixes ([e57639b](https://github.com/decaporg/decap-cms/commit/e57639bcd7f91a3541cd95280dd0125ec13ecc9e))
+
+# [3.20.0-beta.3](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.20.0-beta.2...decap-cms-core@3.20.0-beta.3) (2026-10-12)
+
+### Bug Fixes
+
+- **core:** hide create, delete and publish on view-only collections ([915b0be](https://github.com/decaporg/decap-cms/commit/915b0bec8660ce1421a0b184ac698d2d59cdc8a0))
+- **core:** search body only on backends that search it, and other GA fixes ([e57639b](https://github.com/decaporg/decap-cms/commit/e57639bcd7f91a3541cd95280dd0125ec13ecc9e))
+
+# [3.20.0-beta.2](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.20.0-beta.1...decap-cms-core@3.20.0-beta.2) (2026-10-08)
+
+### Bug Fixes
+
+- **core:** keep field actions from re-rendering every field ([b98ac09](https://github.com/decaporg/decap-cms/commit/b98ac09d6ee41c29eb0237959352b37be42ab28e)), closes [#7793](https://github.com/decaporg/decap-cms/issues/7793)
+- **core:** keep generated slugs and i18n deletes within what git accepts ([9752f3c](https://github.com/decaporg/decap-cms/commit/9752f3c662fabd2e7ddcb74782c5c3fb37b957ef))
+- **core:** stop a failed workflow load from retrying on every render ([20c99e0](https://github.com/decaporg/decap-cms/commit/20c99e0c443feb3a2dba23fd10c657f54e58dc0e))
+- **turbo:** end a dead session once instead of failing every request ([ef2cefa](https://github.com/decaporg/decap-cms/commit/ef2cefaead2c043c5594a6f3cafd2d1b79649972))
+- **turbo:** make the editor bridge opt-in ([3983a1a](https://github.com/decaporg/decap-cms/commit/3983a1a775fe469ac29313ed6bf34a0b3c1c4217))
+- **turbo:** stop CMS tabs and the dashboard logging each other out ([fbb445d](https://github.com/decaporg/decap-cms/commit/fbb445dd39be3a97f10b7bde059ca85d478dfa7c))
+
+### Features
+
+- **core:** editor API, field actions and the Turbo editor bridge ([2884f29](https://github.com/decaporg/decap-cms/commit/2884f29fc2e72661b98b24d0f126ed5b2a6db311))
+
+# [3.20.0-beta.1](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.20.0-beta.0...decap-cms-core@3.20.0-beta.1) (2026-09-22)
+
+### Features
+
+- attribute Turbo notes to signed-in editor and fix github issue lookup ([2414aca](https://github.com/decaporg/decap-cms/commit/2414aca6e024ad8e3d417ac7b547491592cca66e))
+
+## [3.19.1](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.19.0...decap-cms-core@3.19.1) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-core
+
+# [3.20.0-beta.0](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.19.0...decap-cms-core@3.20.0-beta.0) (2026-09-10)
+
+### Bug Fixes
+
+- always route local_backend through proxy detection ([479d9b0](https://github.com/decaporg/decap-cms/commit/479d9b0a73440f5166a82831edebd3c07602cc6c))
+- **core,media-library-s3:** stop handing media libraries the refresh token ([27927cb](https://github.com/decaporg/decap-cms/commit/27927cbbec0189c7e1220cda9da4692a8a57ed5a))
+- **core,turbo-github:** three defects in deploy watching ([90b58c8](https://github.com/decaporg/decap-cms/commit/90b58c82234907f0b0342edc0f4681b7dc9a070d))
+- **core:** do not let a stale listing certify a draft as published ([ccdd71d](https://github.com/decaporg/decap-cms/commit/ccdd71d30bd0ac768e1a95a7e9a7ef02c7fd1948))
+- **core:** don't let a create overwrite an existing i18n entry ([d3d40d1](https://github.com/decaporg/decap-cms/commit/d3d40d1b3a8e7604e3ebe8839517e23328a53051))
+- **core:** give the unpublished-entry shortcut a freshness window ([591c145](https://github.com/decaporg/decap-cms/commit/591c14591d6be18a13e2dc3889fc59916921cc5d))
+- **core:** key a new workflow entry on the slug the backend committed ([efbd052](https://github.com/decaporg/decap-cms/commit/efbd05279483aa0a13390128309e88a568cb6b96))
+- **core:** let a new save clear the previous deploy toast in every state ([6e7bee0](https://github.com/decaporg/decap-cms/commit/6e7bee01f7ec24782440114b2406a9b81d79d7f2))
+- **core:** let an update cancel a queued dismissal ([a115a19](https://github.com/decaporg/decap-cms/commit/a115a1906d4c772da9b099f8c2cf493391d1c01e))
+- **core:** match the preview-path sentinel by origin, not by prefix ([7f6e6b1](https://github.com/decaporg/decap-cms/commit/7f6e6b1b55dcd2ea7acd237e0e49ffc8430b8613))
+- **core:** stop a persisted slug passing for a loaded workflow list ([5deeb6e](https://github.com/decaporg/decap-cms/commit/5deeb6e68f9206bf2153d4c351f64be83a764850))
+- **core:** stop Editor crashing when its route names a collection missing from state ([465bdd7](https://github.com/decaporg/decap-cms/commit/465bdd7b08be4e8b14cc7b47ae190e5db8ce1d55))
+- **deploy-status:** only the site's own branch can be Live ([69f5776](https://github.com/decaporg/decap-cms/commit/69f57764b0d31cafc306c9d3f8a7deb9de7da257))
+- **deploy-status:** subscribe once the user exists, not only at mount ([4339011](https://github.com/decaporg/decap-cms/commit/43390116c416967112439e8af3ec0f236f3611d4))
+- **deploys:** name the success state in the filter ([a32ba30](https://github.com/decaporg/decap-cms/commit/a32ba3051b20d59478913b97a9f9792760cb0a37))
+- dispatch doneAuthenticating after login failure ([8ee54c9](https://github.com/decaporg/decap-cms/commit/8ee54c97c12bbf067718ff898f9317ae4d118ad0))
+- make pnpm run build and lint work under corepack-managed pnpm ([2792b04](https://github.com/decaporg/decap-cms/commit/2792b04c9ff9c80b780850fbb3b0b31e3659bb68))
+- release editor before media library reload on entry save ([b51a744](https://github.com/decaporg/decap-cms/commit/b51a744885158529066fee890d25ea68d4237861))
+- reload entries after persist based on backend config ([8caaf54](https://github.com/decaporg/decap-cms/commit/8caaf5416138d97bb6ca591a5f68e4452e2a370d))
+
+### Features
+
+- add S3-compatible media library, remove standalone Bunny package ([8d19951](https://github.com/decaporg/decap-cms/commit/8d1995164017e6c6c5b7263acd4da91be7ea0686))
+- add turbo gitlab backend, rename turbo-github ([ea09b39](https://github.com/decaporg/decap-cms/commit/ea09b3995721227d0eb57c329ad2616d3defd439))
+- **core,turbo-github:** async, entry-scoped deploy notifications (A4b) ([ce3ef09](https://github.com/decaporg/decap-cms/commit/ce3ef092ab65d73502d3340ab281b33c26050ce9))
+- **core:** follow a save's deploy in one updating toast (A4) ([4aa5b0a](https://github.com/decaporg/decap-cms/commit/4aa5b0afc2c14dd62097eecb9967e843a49d29d9))
+- **deap-turbo:** create decap-turbo backend - wip ([17f228a](https://github.com/decaporg/decap-cms/commit/17f228ad5e9ef0281a4c8db2c2faff97cc6f563f))
+- **decap-turbo:** add backend preload config check in handleLocalBackend function ([9cd8963](https://github.com/decaporg/decap-cms/commit/9cd8963bf2e4ddd3bf2c7cc55f555629bd600b21))
+- **decap-turbo:** implement backend-agnostic permissions handling ([bd173a2](https://github.com/decaporg/decap-cms/commit/bd173a2294fea62a4e4b4fe8a891e9e4b9263c21))
+- **decap-turbo:** update configuration handling and improve error messaging ([f8f151b](https://github.com/decaporg/decap-cms/commit/f8f151b2597c25cd7bb84f3a5cad690b427d2845))
+- **deploy-status:** a Deploys page and a header state indicator (A8) ([1827898](https://github.com/decaporg/decap-cms/commit/18278989b65d3f5dcef1f433feed7e84e00d346f))
+- **deploy-status:** saved entry and published-to columns, stateful nav ([6bce67b](https://github.com/decaporg/decap-cms/commit/6bce67b506ef075f412107ff0be8e114910a216d))
+- **deploys:** filter by the state shown, and sort every column ([b3b3a6a](https://github.com/decaporg/decap-cms/commit/b3b3a6a43d01b2381d83dccb4736c3fbefa966fe))
+- **deploys:** live per branch, a stalled state, and table controls ([feb232e](https://github.com/decaporg/decap-cms/commit/feb232e87f57c5558bd6c29da2470d8c509f6340))
+- harden turbo backend auth, config, and API error handling ([ae1bd79](https://github.com/decaporg/decap-cms/commit/ae1bd79389019716b49111d8fcaeb23ee359a992))
+- **proxy:** add supabase-github-proxy as possible backend in CmsBackendType ([24be973](https://github.com/decaporg/decap-cms/commit/24be973e02c3cac4173c19ac6326f44c15aef18e))
+- **proxy:** force reload entries after publishing if backend is supabase-github-proxy ([dc9b27c](https://github.com/decaporg/decap-cms/commit/dc9b27cc4fc04cbbf809407ec88da599b02af86e))
+- **proxy:** wip - first draft / caching allEntriesByFolder ([56ca436](https://github.com/decaporg/decap-cms/commit/56ca436725668a997ba4ee24122d1e10bbb2ed3c))
+- rename turbo keys, add backend config resolver ([60b963b](https://github.com/decaporg/decap-cms/commit/60b963ba094255fb9de7052e516b5b65fc3fd1d7))
+- **supabase-github-proxy:** add site_id support, update readme ([87ed396](https://github.com/decaporg/decap-cms/commit/87ed3964e035d3b8d6666dce0e5f31e4db1c08dd))
+- **supabase-github-proxy:** allow searching on the cached backend query ([a8bec9b](https://github.com/decaporg/decap-cms/commit/a8bec9b874e09373abe05444c89b1921599a6238))
+- **turbo-github,turbo-gitlab:** show signed-in user identity and clear session on logout ([295ae6d](https://github.com/decaporg/decap-cms/commit/295ae6dae7989b8006b2579e564dbb1461631ee8))
+- **widget-markdown:** support inline custom editor components ([#7958](https://github.com/decaporg/decap-cms/issues/7958)) ([65526d2](https://github.com/decaporg/decap-cms/commit/65526d2daa8e38a998f59b8c3476e27e3b166656)), closes [#7951](https://github.com/decaporg/decap-cms/issues/7951) [#7936](https://github.com/decaporg/decap-cms/issues/7936)
+
+### Performance Improvements
+
+- **core,turbo-github,turbo-gitlab:** stop hydrating every draft, cache i18n siblings ([b26cb27](https://github.com/decaporg/decap-cms/commit/b26cb27223714928e06b684527ca233559e8f769))
+- **core,turbo-github:** answer "is this entry in the workflow" from state ([f8e58ae](https://github.com/decaporg/decap-cms/commit/f8e58aeea99ebbaa41fd19d438f2c20cb033ee47))
+
 # [3.19.0](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.18.1...decap-cms-core@3.19.0) (2026-09-10)
 
 ### Features

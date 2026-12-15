@@ -8,11 +8,14 @@ import {
   DRAFT_CREATE_EMPTY,
   DRAFT_DISCARD,
   DRAFT_CHANGE_FIELD,
+  DRAFT_FIELDS_EXTERNALLY_CHANGED,
+  DRAFT_CLEAR_FIELD_HIGHLIGHTS,
   DRAFT_VALIDATION_ERRORS,
   DRAFT_CLEAR_ERRORS,
   DRAFT_LOCAL_BACKUP_RETRIEVED,
   DRAFT_CREATE_FROM_LOCAL_BACKUP,
   DRAFT_CREATE_DUPLICATE_FROM_ENTRY,
+  DRAFT_LOAD_REQUEST,
   ENTRY_PERSIST_REQUEST,
   ENTRY_PERSIST_SUCCESS,
   ENTRY_PERSIST_FAILURE,
@@ -71,9 +74,20 @@ function mergeFieldsMetaData(existing, incoming) {
 
 function entryDraftReducer(state = Map(), action) {
   switch (action.type) {
+    case DRAFT_LOAD_REQUEST:
+      // The draft now belongs to this load; see `draftLoadRequested`.
+      return state.set('pendingLoad', action.payload.loadId);
     case DRAFT_CREATE_FROM_ENTRY:
       // Existing Entry
+      if (
+        action.payload.loadId !== undefined &&
+        action.payload.loadId !== state.get('pendingLoad')
+      ) {
+        // A load the user has moved on from, e.g. to a new entry.
+        return state;
+      }
       return state.withMutations(state => {
+        state.delete('pendingLoad');
         state.set('entry', fromJS(action.payload.entry));
         state.setIn(['entry', 'newRecord'], false);
         state.set('fieldsMetaData', Map());
@@ -85,6 +99,7 @@ function entryDraftReducer(state = Map(), action) {
     case DRAFT_CREATE_EMPTY:
       // New Entry
       return state.withMutations(state => {
+        state.delete('pendingLoad');
         state.set('entry', fromJS(action.payload));
         state.setIn(['entry', 'newRecord'], true);
         state.set('fieldsMetaData', Map());
@@ -96,6 +111,7 @@ function entryDraftReducer(state = Map(), action) {
     case DRAFT_CREATE_FROM_LOCAL_BACKUP:
       // Local Backup
       return state.withMutations(state => {
+        state.delete('pendingLoad');
         const backupDraftEntry = state.get('localBackup');
         const backupEntry = backupDraftEntry.get('entry');
         state.delete('localBackup');
@@ -110,6 +126,7 @@ function entryDraftReducer(state = Map(), action) {
     case DRAFT_CREATE_DUPLICATE_FROM_ENTRY:
       // Duplicate Entry
       return state.withMutations(state => {
+        state.delete('pendingLoad');
         state.set('entry', fromJS(action.payload));
         state.setIn(['entry', 'newRecord'], true);
         state.set('mediaFiles', List());
@@ -154,6 +171,25 @@ function entryDraftReducer(state = Map(), action) {
         );
       });
     }
+    // Per top-level field: an external-change counter for its control's key,
+    // and whether it is highlighted. Readers treat a missing map as empty.
+    case DRAFT_FIELDS_EXTERNALLY_CHANGED: {
+      const { names } = action.payload;
+      return state.withMutations(state => {
+        for (const name of names) {
+          state.updateIn(['fieldRevisions', name], (revision = 0) => revision + 1);
+          state.setIn(['fieldHighlights', name], true);
+        }
+      });
+    }
+
+    case DRAFT_CLEAR_FIELD_HIGHLIGHTS: {
+      const { names } = action.payload;
+      return state.withMutations(state => {
+        for (const name of names) state.deleteIn(['fieldHighlights', name]);
+      });
+    }
+
     case DRAFT_VALIDATION_ERRORS:
       if (action.payload.errors.length === 0) {
         return state.deleteIn(['fieldsErrors', action.payload.uniquefieldId]);

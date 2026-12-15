@@ -3,6 +3,72 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.19.0](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.18.0...decap-cms-app@3.19.0) (2026-12-03)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
+# [3.18.0](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.17.3...decap-cms-app@3.18.0) (2026-11-18)
+
+**Note:** Version bump only for package decap-cms-app
+
+## [3.17.3](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.17.2...decap-cms-app@3.17.3) (2026-10-26)
+
+**Note:** Version bump only for package decap-cms-app
+
+## [3.17.2](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.17.1...decap-cms-app@3.17.2) (2026-10-26)
+
+**Note:** Version bump only for package decap-cms-app
+
+## [3.17.1](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.17.0...decap-cms-app@3.17.1) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-app
+
+# [3.17.0](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.17.0-beta.5...decap-cms-app@3.17.0) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-app
+
+# [3.17.0-beta.5](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.17.0-beta.3...decap-cms-app@3.17.0-beta.5) (2026-10-13)
+
+### Features
+
+- **lib-turbo:** share the Turbo backends' session, fetch, cache and login code ([367b528](https://github.com/decaporg/decap-cms/commit/367b5286afe2c98bb28be38866b43275ab63bd65))
+
+# [3.17.0-beta.4](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.17.0-beta.3...decap-cms-app@3.17.0-beta.4) (2026-10-12)
+
+### Features
+
+- **lib-turbo:** share the Turbo backends' session, fetch, cache and login code ([367b528](https://github.com/decaporg/decap-cms/commit/367b5286afe2c98bb28be38866b43275ab63bd65))
+
+# [3.17.0-beta.3](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.17.0-beta.2...decap-cms-app@3.17.0-beta.3) (2026-10-08)
+
+**Note:** Version bump only for package decap-cms-app
+
+# [3.17.0-beta.2](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.17.0-beta.1...decap-cms-app@3.17.0-beta.2) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-app
+
+## [3.16.3](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.16.2...decap-cms-app@3.16.3) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-app
+
+# [3.17.0-beta.1](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.17.0-beta.0...decap-cms-app@3.17.0-beta.1) (2026-09-14)
+
+**Note:** Version bump only for package decap-cms-app
+
+# [3.17.0-beta.0](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.16.2...decap-cms-app@3.17.0-beta.0) (2026-09-10)
+
+### Bug Fixes
+
+- make pnpm run build and lint work under corepack-managed pnpm ([2792b04](https://github.com/decaporg/decap-cms/commit/2792b04c9ff9c80b780850fbb3b0b31e3659bb68))
+
+### Features
+
+- add turbo gitlab backend, rename turbo-github ([ea09b39](https://github.com/decaporg/decap-cms/commit/ea09b3995721227d0eb57c329ad2616d3defd439))
+- **deap-turbo:** create decap-turbo backend - wip ([17f228a](https://github.com/decaporg/decap-cms/commit/17f228ad5e9ef0281a4c8db2c2faff97cc6f563f))
+- **proxy:** wip - first draft / caching allEntriesByFolder ([56ca436](https://github.com/decaporg/decap-cms/commit/56ca436725668a997ba4ee24122d1e10bbb2ed3c))
+
 ## [3.16.2](https://github.com/decaporg/decap-cms/compare/decap-cms-app@3.16.1...decap-cms-app@3.16.2) (2026-09-10)
 
 **Note:** Version bump only for package decap-cms-app

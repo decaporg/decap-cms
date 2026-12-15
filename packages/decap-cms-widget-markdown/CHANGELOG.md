@@ -3,6 +3,61 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.15.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-markdown@3.14.0...decap-cms-widget-markdown@3.15.0) (2026-12-03)
+
+### Bug Fixes
+
+- **markdown:** keep spaces for line breaks in pasted html ([#8095](https://github.com/decaporg/decap-cms/issues/8095)) ([19c9d4d](https://github.com/decaporg/decap-cms/commit/19c9d4d5ba92b14b73aae981ea69f6a97ff1c8d4)), closes [#7440](https://github.com/decaporg/decap-cms/issues/7440) [#7364](https://github.com/decaporg/decap-cms/issues/7364) [#8094](https://github.com/decaporg/decap-cms/issues/8094) [#8094](https://github.com/decaporg/decap-cms/issues/8094) [#8094](https://github.com/decaporg/decap-cms/issues/8094)
+- **widget-markdown:** keep the line break after the front matter so undone edits are not unsaved ([e5e7761](https://github.com/decaporg/decap-cms/commit/e5e776111e8624b748c0530ad4e950fd63864156)), closes [#8099](https://github.com/decaporg/decap-cms/issues/8099) [#7267](https://github.com/decaporg/decap-cms/issues/7267)
+- **widget-markdown:** keep the stored trailing newline so undone edits are not unsaved ([#8099](https://github.com/decaporg/decap-cms/issues/8099)) ([60dc6ab](https://github.com/decaporg/decap-cms/commit/60dc6abf6b58d753d9582441c7f5c273ecf86bcc)), closes [#7267](https://github.com/decaporg/decap-cms/issues/7267)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
+# [3.14.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-markdown@3.13.4...decap-cms-widget-markdown@3.14.0) (2026-11-18)
+
+**Note:** Version bump only for package decap-cms-widget-markdown
+
+## [3.13.4](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-markdown@3.13.3...decap-cms-widget-markdown@3.13.4) (2026-10-26)
+
+### Bug Fixes
+
+- **markdown:** store pasted image url in node data ([#8014](https://github.com/decaporg/decap-cms/issues/8014)) ([c194172](https://github.com/decaporg/decap-cms/commit/c194172af3daec6d6d76241de548d003f46b5a0d)), closes [#7790](https://github.com/decaporg/decap-cms/issues/7790)
+- several small issues ([#8043](https://github.com/decaporg/decap-cms/issues/8043)) ([70d8e25](https://github.com/decaporg/decap-cms/commit/70d8e2560fc424f220a957a5c35a8161bd173bed)), closes [#2209](https://github.com/decaporg/decap-cms/issues/2209) [#3562](https://github.com/decaporg/decap-cms/issues/3562) [#3622](https://github.com/decaporg/decap-cms/issues/3622) [#3828](https://github.com/decaporg/decap-cms/issues/3828) [#4753](https://github.com/decaporg/decap-cms/issues/4753) [#5125](https://github.com/decaporg/decap-cms/issues/5125) [#6215](https://github.com/decaporg/decap-cms/issues/6215) [#7105](https://github.com/decaporg/decap-cms/issues/7105) [#7203](https://github.com/decaporg/decap-cms/issues/7203)
+
+## [3.13.3](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-markdown@3.13.2...decap-cms-widget-markdown@3.13.3) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-widget-markdown
+
+## [3.13.2](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-markdown@3.13.2-beta.2...decap-cms-widget-markdown@3.13.2) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-widget-markdown
+
+## [3.13.2-beta.2](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-markdown@3.13.1-beta.2...decap-cms-widget-markdown@3.13.2-beta.2) (2026-10-13)
+
+**Note:** Version bump only for package decap-cms-widget-markdown
+
+## [3.13.2-beta.1](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-markdown@3.13.1-beta.2...decap-cms-widget-markdown@3.13.2-beta.1) (2026-10-12)
+
+**Note:** Version bump only for package decap-cms-widget-markdown
+
+## [3.13.1-beta.2](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-markdown@3.13.1-beta.1...decap-cms-widget-markdown@3.13.1-beta.2) (2026-10-08)
+
+**Note:** Version bump only for package decap-cms-widget-markdown
+
+## [3.13.1-beta.1](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-markdown@3.13.1-beta.0...decap-cms-widget-markdown@3.13.1-beta.1) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-widget-markdown
+
+## [3.13.1](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-markdown@3.13.0...decap-cms-widget-markdown@3.13.1) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-widget-markdown
+
+## [3.13.1-beta.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-markdown@3.13.0...decap-cms-widget-markdown@3.13.1-beta.0) (2026-09-10)
+
+**Note:** Version bump only for package decap-cms-widget-markdown
+
 # [3.13.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-markdown@3.12.1...decap-cms-widget-markdown@3.13.0) (2026-09-10)
 
 ### Features

@@ -1,5 +1,6 @@
 import { fromJS, List, Map } from 'immutable';
 import configureMockStore from 'redux-mock-store';
+import { applyMiddleware, combineReducers, createStore } from 'redux';
 import thunk from 'redux-thunk';
 
 import {
@@ -8,7 +9,11 @@ import {
   retrieveLocalBackup,
   persistLocalBackup,
   getMediaAssets,
+  persistEntry,
   validateMetaField,
+  loadEntry,
+  discardDraft,
+  emptyDraftCreated,
 } from '../entries';
 import AssetProxy from '../../valueObjects/AssetProxy';
 
@@ -511,6 +516,13 @@ describe('entries', () => {
       });
     });
 
+    it('should not return error on empty path when path is optional', () => {
+      const field = fromJS({ meta: true, name: 'path', required: false });
+      expect(validateMetaField(null, null, field, null, t)).toEqual({ error: false });
+      expect(validateMetaField(null, null, field, undefined, t)).toEqual({ error: false });
+      expect(validateMetaField(null, null, field, '', t)).toEqual({ error: false });
+    });
+
     it('should return error on invalid path', () => {
       expect(
         validateMetaField(state, null, fromJS({ meta: true, name: 'path' }), 'invalid path', t),
@@ -605,6 +617,265 @@ describe('entries', () => {
       ).toEqual({
         error: false,
       });
+    });
+
+    it('should not return error on path with uppercase characters', () => {
+      selectCustomPath.mockReturnValue('folder/Parent/Child/index.md');
+      selectEntryByPath.mockReturnValue(undefined);
+      expect(
+        validateMetaField(
+          {
+            ...state,
+            entryDraft: fromJS({
+              entry: {},
+            }),
+          },
+          collection,
+          fromJS({ meta: true, name: 'path' }),
+          'Parent/Child',
+          t,
+        ),
+      ).toEqual({
+        error: false,
+      });
+    });
+
+    it('should return error on path with uppercase and invalid characters', () => {
+      expect(
+        validateMetaField(state, null, fromJS({ meta: true, name: 'path' }), 'Invalid Path', t),
+      ).toEqual({
+        error: {
+          message: {
+            key: 'editor.editorControlPane.widget.invalidPath',
+            args: { path: 'Invalid Path' },
+          },
+          type: 'CUSTOM',
+        },
+      });
+    });
+  });
+
+  describe('persistEntry', () => {
+    const { currentBackend } = require('../../backend');
+    const { loadMedia } = require('../mediaLibrary');
+    const { selectPublishedSlugs } = require('../../reducers/entries');
+    const collections = require('../../reducers/collections');
+
+    // `type` matters: selectFields dispatches on it, and this suite does not
+    // mock reducers/collections.
+    const collection = fromJS({
+      name: 'posts',
+      type: 'folder',
+      folder: 'content',
+      fields: [{ name: 'title' }],
+    });
+
+    function storeWithDraft() {
+      return mockStore({
+        config: fromJS({}),
+        collections: fromJS({ posts: collection }),
+        entryDraft: fromJS({
+          entry: {
+            slug: 'hello',
+            path: 'content/hello.md',
+            data: { title: 'Hello' },
+            mediaFiles: [],
+          },
+          fieldsErrors: {},
+        }),
+        mediaLibrary: fromJS({ files: [] }),
+      });
+    }
+
+    function typesOf(store) {
+      return store.getActions().map(action => action.type);
+    }
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      selectPublishedSlugs.mockReturnValue(List());
+      loadMedia.mockReturnValue({ type: 'MEDIA_LOAD_SUCCESS' });
+      // reducers/collections is not mocked by this suite, and its real
+      // selectFields keys a selector map on constants that come from the
+      // auto-mocked decap-cms-lib-util — so they are undefined here. Stub the
+      // one function this path needs rather than mocking the whole module.
+      jest.spyOn(collections, 'selectFields').mockReturnValue(List());
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    // Characterization of a plain save: request, commit, toast, release, and
+    // nothing else. Note this one passes with or without the B3 reordering —
+    // with no assets there is no media reload to be ordered against. It is
+    // here to pin the sequence, not to guard the change; the test below is
+    // what guards the change.
+    it('dispatches request, toast and release in order for a save with no media', async () => {
+      currentBackend.mockReturnValue({
+        persistEntry: jest.fn().mockResolvedValue('hello'),
+        implementation: {},
+      });
+
+      const store = storeWithDraft();
+      await store.dispatch(persistEntry(collection));
+
+      expect(typesOf(store)).toEqual([
+        'ENTRY_PERSIST_REQUEST',
+        'NOTIFICATION_SEND',
+        'ENTRY_PERSIST_SUCCESS',
+      ]);
+      expect(loadMedia).not.toHaveBeenCalled();
+    });
+
+    // The save spinner must not wait for a media library reload.
+    it('releases the editor before reloading the media library', async () => {
+      let mediaReloadStarted = false;
+      loadMedia.mockImplementation(() => {
+        mediaReloadStarted = true;
+        return { type: 'MEDIA_LOAD_SUCCESS' };
+      });
+
+      currentBackend.mockReturnValue({
+        persistEntry: jest.fn().mockResolvedValue('hello'),
+        implementation: {},
+      });
+
+      const asset = new AssetProxy({ path: 'static/img/a.png', file: new File([''], 'a.png') });
+      const store = mockStore({
+        config: fromJS({}),
+        collections: fromJS({ posts: collection }),
+        entryDraft: fromJS({
+          entry: {
+            slug: 'hello',
+            path: 'content/hello.md',
+            data: { title: 'Hello' },
+            mediaFiles: [{ path: 'static/img/a.png', draft: true, ...asset }],
+          },
+          fieldsErrors: {},
+        }),
+        mediaLibrary: fromJS({ files: [] }),
+      });
+
+      await store.dispatch(persistEntry(collection));
+
+      // Asserted, not guarded by an `if`: a fixture that stopped producing
+      // asset proxies would make the ordering assertion below vacuous and this
+      // test would pass while guarding nothing.
+      expect(mediaReloadStarted).toBe(true);
+
+      const types = typesOf(store);
+      expect(types.indexOf('ENTRY_PERSIST_SUCCESS')).toBeLessThan(
+        types.indexOf('MEDIA_LOAD_SUCCESS'),
+      );
+    });
+
+    it('reports a committed save as saved when the title cannot be computed', async () => {
+      const backendModule = require('../../backend');
+      backendModule.safeEntryLabel.mockImplementation(
+        jest.requireActual('../../backend').safeEntryLabel,
+      );
+      // What a preSave handler that reshapes the data can cause.
+      jest.spyOn(collections, 'selectEntryCollectionTitle').mockImplementation(() => {
+        throw new TypeError("Cannot read properties of undefined (reading 'get')");
+      });
+      currentBackend.mockReturnValue({
+        persistEntry: jest.fn().mockResolvedValue('hello'),
+        implementation: {},
+      });
+
+      const store = storeWithDraft();
+      await store.dispatch(persistEntry(collection));
+
+      const types = typesOf(store);
+      expect(types).toContain('ENTRY_PERSIST_SUCCESS');
+      expect(types).not.toContain('ENTRY_PERSIST_FAILURE');
+    });
+
+    it('does not release the editor when the commit fails', async () => {
+      currentBackend.mockReturnValue({
+        persistEntry: jest.fn().mockRejectedValue(new Error('conflict')),
+        implementation: {},
+      });
+
+      const store = storeWithDraft();
+      await expect(store.dispatch(persistEntry(collection))).rejects.toBeDefined();
+
+      const types = typesOf(store);
+      expect(types).toContain('ENTRY_PERSIST_FAILURE');
+      expect(types).not.toContain('ENTRY_PERSIST_SUCCESS');
+      expect(loadMedia).not.toHaveBeenCalled();
+    });
+  });
+
+  // #8065: opening an entry and moving on before it loads must not put that
+  // entry in the next editor, where saving would overwrite it.
+  describe('loadEntry after the user moved on', () => {
+    const { currentBackend } = require('../../backend');
+    const entryDraft = jest.requireActual('../../reducers/entryDraft').default;
+
+    function deferred() {
+      let resolve;
+      const promise = new Promise(r => (resolve = r));
+      return { promise, resolve };
+    }
+
+    function setup() {
+      const pending = {};
+      currentBackend.mockReturnValue({
+        getEntry: jest.fn((_state, _collection, slug) => {
+          pending[slug] = deferred();
+          return pending[slug].promise;
+        }),
+      });
+      const store = createStore(
+        combineReducers({
+          config: (state = fromJS({})) => state,
+          mediaLibrary: (state = fromJS({ isLoading: false })) => state,
+          entryDraft,
+        }),
+        applyMiddleware(thunk),
+      );
+      const collection = fromJS({ name: 'posts' });
+      function answer(slug, title) {
+        pending[slug].resolve({ collection: 'posts', slug, data: { title }, mediaFiles: [] });
+      }
+      return { store, collection, answer, pending };
+    }
+
+    async function flush() {
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+    }
+
+    it('keeps the new entry form empty when the old entry answers late', async () => {
+      const { store, collection, answer } = setup();
+
+      const loadingA = store.dispatch(loadEntry(collection, 'a'));
+      await flush();
+      store.dispatch(discardDraft()); // Back
+      store.dispatch(emptyDraftCreated({ collection: 'posts', slug: '', data: {} })); // New Post
+      answer('a', 'A');
+      await loadingA;
+
+      const draft = store.getState().entryDraft.get('entry');
+      expect(draft.get('newRecord')).toBe(true);
+      expect(draft.get('slug')).toBe('');
+    });
+
+    it('shows the entry in the URL when an earlier one answers after it', async () => {
+      const { store, collection, answer } = setup();
+
+      const loadingA = store.dispatch(loadEntry(collection, 'a'));
+      await flush();
+      store.dispatch(discardDraft()); // Back
+      const loadingB = store.dispatch(loadEntry(collection, 'b'));
+      await flush();
+      answer('b', 'B');
+      await loadingB;
+      answer('a', 'A');
+      await loadingA;
+
+      expect(store.getState().entryDraft.getIn(['entry', 'slug'])).toBe('b');
     });
   });
 });

@@ -3,6 +3,37 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.9.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-richtext@3.8.0...decap-cms-widget-richtext@3.9.0) (2026-12-03)
+
+### Bug Fixes
+
+- **widget-markdown:** keep the line break after the front matter so undone edits are not unsaved ([e5e7761](https://github.com/decaporg/decap-cms/commit/e5e776111e8624b748c0530ad4e950fd63864156)), closes [#8099](https://github.com/decaporg/decap-cms/issues/8099) [#7267](https://github.com/decaporg/decap-cms/issues/7267)
+- **widget-markdown:** keep the stored trailing newline so undone edits are not unsaved ([#8099](https://github.com/decaporg/decap-cms/issues/8099)) ([60dc6ab](https://github.com/decaporg/decap-cms/commit/60dc6abf6b58d753d9582441c7f5c273ecf86bcc)), closes [#7267](https://github.com/decaporg/decap-cms/issues/7267)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
+# [3.8.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-richtext@3.7.2...decap-cms-widget-richtext@3.8.0) (2026-11-18)
+
+### Bug Fixes
+
+- **widget-richtext:** upgrade Plate to 53 ([#8047](https://github.com/decaporg/decap-cms/issues/8047)) ([58f8239](https://github.com/decaporg/decap-cms/commit/58f8239ecad88c43d1da2d92e10b9bf134e68010))
+
+## [3.7.2](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-richtext@3.7.1...decap-cms-widget-richtext@3.7.2) (2026-10-14)
+
+### Performance Improvements
+
+- drop duplicate and unused code from the decap-cms bundle ([#8032](https://github.com/decaporg/decap-cms/issues/8032)) ([f051103](https://github.com/decaporg/decap-cms/commit/f05110384a14d27fd76d358dc1850d11254355b9))
+
+## [3.7.1](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-richtext@3.7.1-beta.0...decap-cms-widget-richtext@3.7.1) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-widget-richtext
+
+## [3.7.1-beta.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-richtext@3.7.0...decap-cms-widget-richtext@3.7.1-beta.0) (2026-09-10)
+
+**Note:** Version bump only for package decap-cms-widget-richtext
+
 # [3.7.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-richtext@3.6.1...decap-cms-widget-richtext@3.7.0) (2026-09-10)
 
 ### Features
