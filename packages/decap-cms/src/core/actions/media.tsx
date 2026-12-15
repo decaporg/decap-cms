@@ -1,7 +1,7 @@
-import { selectMediaFilePath } from '@/core/reducers/entries';
+import { selectMediaFilePath, selectMediaFilePublicPath } from '@/core/reducers/entries';
 import { selectMediaFileByPath } from '@/core/reducers/mediaLibrary';
 import { createAssetProxy } from '@/core/valueObjects/AssetProxy';
-import { isAbsolutePath } from '@/lib/util/index';
+import { basename, isAbsolutePath } from '@/lib/util/index';
 import { getMediaDisplayURL, getMediaFile, waitForMediaLibraryToLoad } from './mediaLibrary';
 
 import type AssetProxy from '@/core/valueObjects/AssetProxy';
@@ -107,7 +107,20 @@ export function getAsset({ collection, entry, path, field }: GetAssetArgs) {
     if (!path) return emptyAsset;
 
     const state = getState();
-    const resolvedPath = selectMediaFilePath(state.config, collection, entry, path, field);
+    let resolvedPath = selectMediaFilePath(state.config, collection, entry, path, field);
+
+    // A root-relative public path may refer to an asset already in memory under
+    // its repository path, such as an upload that isn't deployed yet. Prefer
+    // that one; published media is still loaded from its public URL.
+    if (path.startsWith('/') && !path.startsWith('//')) {
+      const fileName = basename(path);
+      if (selectMediaFilePublicPath(state.config, collection, fileName, entry, field) === path) {
+        const repositoryPath = selectMediaFilePath(state.config, collection, entry, fileName, field);
+        if (state.medias[repositoryPath]?.asset) {
+          resolvedPath = repositoryPath;
+        }
+      }
+    }
 
     let { asset, isLoading, error } = state.medias[resolvedPath] || {};
     if (isLoading) {
