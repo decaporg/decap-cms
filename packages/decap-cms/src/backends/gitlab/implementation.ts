@@ -235,6 +235,8 @@ export default class GitLab implements BackendImplementation {
       }).catch(() => undefined);
       if (defaultBranchName) {
         this.branch = defaultBranchName;
+        // The API above was created with the fallback branch.
+        this.api.branch = defaultBranchName;
       }
     }
     // A second login must not leave the previous manager polling with the old

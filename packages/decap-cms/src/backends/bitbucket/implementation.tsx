@@ -193,19 +193,18 @@ export default class BitbucketBackend implements BackendImplementation {
 
   async authenticate(state: CmsCredentials) {
     this.token = state.token as string;
+    this.refreshToken = state.refresh_token;
     if (!this.isBranchConfigured) {
-      const repo = await fetch(`${this.apiRoot}/repositories/${this.repo}`, {
-        headers: {
-          Authorization: `token ${this.token}`,
-        },
-      })
+      // Bitbucket only accepts the Bearer scheme and treats anything else as an
+      // anonymous request, which cannot read a private repository. Going through
+      // `apiRequestFunction` also refreshes an expired token first.
+      const repo = await this.apiRequestFunction(`${this.apiRoot}/repositories/${this.repo}`)
         .then(res => res.json())
         .catch(() => null);
-      if (repo) {
+      if (repo?.mainbranch?.name) {
         this.branch = repo.mainbranch.name;
       }
     }
-    this.refreshToken = state.refresh_token;
     this.api = new API({
       requestFunction: this.apiRequestFunction,
       branch: this.branch,
@@ -231,16 +230,6 @@ export default class BitbucketBackend implements BackendImplementation {
     if (!isCollab) {
       throw new Error('Your BitBucket user account does not have access to this repo.');
     }
-    // if (!this.isBranchConfigured) {
-    //   const defaultBranchName = await getDefaultBranchName({
-    //     backend: 'bitbucket',
-    //     repo: this.repo,
-    //     token: this.token,
-    //   });
-    //   if (defaultBranchName) {
-    //     this.branch = defaultBranchName;
-    //   }
-    // }
     const user = await this.api.user();
 
     // Authorized user
@@ -248,9 +237,10 @@ export default class BitbucketBackend implements BackendImplementation {
       ...user,
       name: user.display_name,
       login: user.username,
-      token: state.token,
+      // A request above may have refreshed the token; core stores what we return.
+      token: this.token,
       avatar_url: user.links.avatar.href,
-      refresh_token: state.refresh_token,
+      refresh_token: this.refreshToken,
     };
   }
 

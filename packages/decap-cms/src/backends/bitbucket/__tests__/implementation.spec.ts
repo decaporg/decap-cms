@@ -220,3 +220,70 @@ describe('bitbucket backend token refresh', () => {
     });
   });
 });
+
+// decaporg #8077
+describe('bitbucket backend default branch', () => {
+  const repoUrl = `${BITBUCKET}/repositories/owner/repo`;
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // Answers like Bitbucket does: only a valid Bearer token can read the private
+  // repository, and any other Authorization header is treated as anonymous.
+  function stubBitbucket({ validToken, expiredToken }: { validToken: string, expiredToken?: string }) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const path = url.split('?')[0];
+        const authorization = authorizationOf(init);
+        if (expiredToken && authorization === `Bearer ${expiredToken}`) {
+          return Promise.resolve(jsonResponse(expiredTokenResponse, 401));
+        }
+        if (path === repoUrl) {
+          return Promise.resolve(
+            authorization === `Bearer ${validToken}`
+              ? jsonResponse({ type: 'repository', mainbranch: { name: 'main', type: 'branch' } })
+              : jsonResponse({ type: 'error', error: { message: 'You may not have access to this repository' } }, 404),
+          );
+        }
+        if (path === `${BITBUCKET}/user`) {
+          return Promise.resolve(
+            jsonResponse({
+              username: 'user',
+              display_name: 'User',
+              links: { avatar: { href: 'https://example.com/avatar.png' } },
+            }),
+          );
+        }
+        return Promise.reject(new Error(`unexpected request to ${url}`));
+      }),
+    );
+  }
+
+  test('reads the default branch of a private repository with the user token', async () => {
+    stubBitbucket({ validToken: 'TOKEN' });
+    const backend = new BitbucketBackend(makeConfig());
+
+    await expect(
+      backend.authenticate({ token: 'TOKEN', refresh_token: 'REFRESH_TOKEN' }),
+    ).resolves.toMatchObject({ login: 'user' });
+
+    expect(backend.branch).toBe('main');
+    expect(backend.api!.branch).toBe('main');
+  });
+
+  test('refreshes an expired token before reading the default branch', async () => {
+    stubBitbucket({ validToken: 'NEW_TOKEN', expiredToken: 'EXPIRED_TOKEN' });
+    const refresh = vi.fn().mockResolvedValue({ token: 'NEW_TOKEN', refresh_token: 'NEW_REFRESH_TOKEN' });
+    const backend = new BitbucketBackend(makeConfig());
+    backend.authenticator = { refresh } as never;
+
+    const user = await backend.authenticate({ token: 'EXPIRED_TOKEN', refresh_token: 'REFRESH_TOKEN' });
+
+    expect(refresh).toHaveBeenCalledExactlyOnceWith({ provider: 'bitbucket', refresh_token: 'REFRESH_TOKEN' });
+    expect(backend.api!.branch).toBe('main');
+    // The returned user is stored by core, so it must carry the refreshed credentials.
+    expect(user).toMatchObject({ token: 'NEW_TOKEN', refresh_token: 'NEW_REFRESH_TOKEN' });
+  });
+});
