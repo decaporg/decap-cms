@@ -79,8 +79,7 @@ export function loadDeployPreview(
       const deploy = published
         ? backend.getDeploy(collection, slug, entry)
         : await backend.getDeployPreview(collection, slug, entry, opts);
-      // Cancelled while waiting: a newer lookup owns this entry's state now, and this
-      // answer may describe an older revision.
+      // Cancelled: a newer lookup owns this entry's state, and this answer may be stale.
       if (opts?.signal?.aborted) {
         return;
       }
@@ -89,9 +88,6 @@ export function loadDeployPreview(
       }
       return dispatch(deployPreviewError(collectionName, slug));
     } catch (error) {
-      if (opts?.signal?.aborted) {
-        return;
-      }
       console.error(error);
       dispatch(
         addNotification({

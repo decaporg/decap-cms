@@ -958,11 +958,9 @@ describe('github API', () => {
       { context: 'build', state: 'error' },
     ];
 
+    api.request = jest.fn(() => Promise.resolve({ statuses }));
     const sha = 'sha';
-    api.request = jest.fn(path =>
-      Promise.resolve(path.includes('/branches/') ? { commit: { sha } } : { statuses }),
-    );
-    api.getBranchPullRequest = jest.fn();
+    api.getBranch = jest.fn(() => Promise.resolve({ commit: { sha } }));
 
     const collection = 'collection';
     const slug = 'slug';
@@ -971,15 +969,10 @@ describe('github API', () => {
       { context: 'build', state: 'other', target_url: '' },
     ]);
 
-    // The branch, not the pull request: GitHub moves a pull request's head.sha in
-    // the background after a push, so it can still name the previous commit.
-    expect(api.getBranchPullRequest).not.toHaveBeenCalled();
-    expect(api.request).toHaveBeenCalledTimes(2);
-    expect(api.request).toHaveBeenNthCalledWith(
-      1,
-      `/repos/repo/branches/${encodeURIComponent('cms/collection/slug')}`,
-    );
-    expect(api.request).toHaveBeenNthCalledWith(2, `/repos/repo/commits/${sha}/status`);
+    expect(api.getBranch).toHaveBeenCalledTimes(1);
+    expect(api.getBranch).toHaveBeenCalledWith('cms/collection/slug');
+    expect(api.request).toHaveBeenCalledTimes(1);
+    expect(api.request).toHaveBeenCalledWith(`/repos/repo/commits/${sha}/status`);
   });
 
   describe('parseCommentToNote', () => {

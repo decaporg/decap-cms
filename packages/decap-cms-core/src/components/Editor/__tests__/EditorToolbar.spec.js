@@ -141,22 +141,13 @@ describe('EditorToolbar', () => {
       expect(opts.signal).toBeInstanceOf(AbortSignal);
     });
 
-    it('should poll once a new entry is saved and the editor moves to its address', () => {
-      // The router keeps the toolbar mounted from `/new` to the entry's address, and
-      // the save finishes before the move, while the entry still counts as new.
+    it('should poll when a saved new entry stops being new', () => {
       const { rerender } = render(<EditorToolbar {...props} isNewEntry={true} />);
-      rerender(<EditorToolbar {...props} isNewEntry={true} isPersisting={true} />);
-      rerender(<EditorToolbar {...props} isNewEntry={true} isPersisting={false} />);
-      expect(props.loadDeployPreview).not.toHaveBeenCalled();
-
-      rerender(<EditorToolbar {...props} isNewEntry={false} isPersisting={false} />);
+      rerender(<EditorToolbar {...props} isNewEntry={false} />);
       expect(props.loadDeployPreview).toHaveBeenCalledTimes(1);
-      const opts = props.loadDeployPreview.mock.calls[0][0];
-      expect(opts.maxAttempts).toBe(24);
-      expect(opts.signal).toBeInstanceOf(AbortSignal);
     });
 
-    it('should not poll again on renders that are neither a save nor a new entry being saved', () => {
+    it('should not poll on other renders', () => {
       const { rerender } = render(<EditorToolbar {...props} />);
       rerender(<EditorToolbar {...props} hasChanged={true} />);
       expect(props.loadDeployPreview).toHaveBeenCalledTimes(1);

@@ -310,23 +310,15 @@ export class EditorToolbar extends Component {
   }
 
   componentDidUpdate(prevProps) {
-    const { isNewEntry, isPersisting } = this.props;
-    if (isNewEntry) {
-      return;
-    }
-    // Saving a new entry moves the address from `/new` to the entry's own, but the
-    // router keeps this toolbar mounted. The save finishes while the address is still
-    // `/new`, so that first save is seen here as the entry ceasing to be new.
-    const saved = prevProps.isPersisting && !isPersisting;
-    if (saved || prevProps.isNewEntry) {
+    // A new entry's first save ends while the address is still `/new`, and the router
+    // keeps this toolbar mounted, so that save shows up as the entry ceasing to be new.
+    const saved = (prevProps.isPersisting && !this.props.isPersisting) || prevProps.isNewEntry;
+    if (saved && !this.props.isNewEntry) {
       this.pollDeployPreview();
     }
   }
 
-  /**
-   * Polls for the current revision's deploy, cancelling any earlier poll. 24 attempts
-   * × 5s is a ~2 min window, which a site build needs after a save as much as on open.
-   */
+  // Cancels any earlier poll. 24 attempts × 5s ≈ 2 min, long enough for a site build.
   pollDeployPreview() {
     this._pollController?.abort();
     this._pollController = new AbortController();

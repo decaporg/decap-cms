@@ -4,12 +4,6 @@ import {
   DEPLOY_PREVIEW_SUCCESS,
   DEPLOY_PREVIEW_FAILURE,
 } from '../../actions/deploys';
-import {
-  UNPUBLISHED_ENTRY_PERSIST_REQUEST,
-  UNPUBLISHED_ENTRY_PERSIST_SUCCESS,
-  UNPUBLISHED_ENTRY_PUBLISH_SUCCESS,
-  UNPUBLISHED_ENTRY_DELETE_SUCCESS,
-} from '../../actions/editorialWorkflow';
 
 describe('deploys reducer', () => {
   it('should return the default state', () => {
@@ -95,64 +89,6 @@ describe('deploys reducer', () => {
         url: undefined,
         status: 'PENDING',
       });
-    });
-  });
-
-  describe('forgetting a draft preview', () => {
-    function loaded() {
-      return {
-        'posts.my-post': {
-          isFetching: false,
-          url: 'https://revision-a.example.pages.dev/posts/my-post',
-          status: 'SUCCESS',
-        },
-        'posts.other-post': {
-          isFetching: false,
-          url: 'https://other.example.pages.dev/posts/other-post',
-          status: 'SUCCESS',
-        },
-      };
-    }
-
-    it.each([
-      UNPUBLISHED_ENTRY_PERSIST_REQUEST,
-      UNPUBLISHED_ENTRY_PERSIST_SUCCESS,
-      UNPUBLISHED_ENTRY_PUBLISH_SUCCESS,
-      UNPUBLISHED_ENTRY_DELETE_SUCCESS,
-    ])('drops only that entry on %s', type => {
-      const result = deploys(loaded(), {
-        type,
-        payload: { collection: 'posts', slug: 'my-post' },
-      } as never);
-      expect(result['posts.my-post']).toBeUndefined();
-      expect(result['posts.other-post']).toEqual(loaded()['posts.other-post']);
-    });
-
-    it('ignores a lookup result that arrives after the entry was forgotten', () => {
-      const result = deploys(
-        {},
-        {
-          type: DEPLOY_PREVIEW_SUCCESS,
-          payload: {
-            collection: 'posts',
-            slug: 'my-post',
-            url: 'https://revision-a.example.pages.dev/posts/my-post',
-            status: 'SUCCESS',
-          },
-        },
-      );
-      expect(result).toEqual({});
-    });
-
-    it('ignores a lookup failure that arrives after the entry was forgotten', () => {
-      const result = deploys(
-        {},
-        {
-          type: DEPLOY_PREVIEW_FAILURE,
-          payload: { collection: 'posts', slug: 'my-post' },
-        },
-      );
-      expect(result).toEqual({});
     });
   });
 

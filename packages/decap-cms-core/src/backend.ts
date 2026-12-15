@@ -136,11 +136,6 @@ export class LocalStorageAuthStore {
   }
 }
 
-/** Backends report deploy states in lowercase (`PreviewState.Success` is `success`). */
-function isSuccessfulDeploy(deploy: { status?: string } | null | undefined) {
-  return deploy?.status?.toLowerCase() === 'success';
-}
-
 function getEntryBackupKey(collectionName?: string, slug?: string) {
   const baseKey = 'backup';
   if (!collectionName) {
@@ -1426,26 +1421,23 @@ export class Backend {
     }
 
     /**
-     * Poll until the deploy has succeeded (defaults to 1 attempt, so no polling by
-     * default). A host can report a deploy as soon as its build starts, so a status
-     * that is still pending is no reason to stop; when attempts run out, the last
-     * status found is returned and the editor offers to check again.
+     * Poll until the deploy succeeds (defaults to 1 attempt, so no polling by default).
+     * A host reports a deploy as soon as its build starts, so a pending one is kept
+     * and polled past; when attempts run out, the last status found is returned.
      */
-    let deployPreview,
-      count = 0;
-    while (!isSuccessfulDeploy(deployPreview) && count < maxAttempts) {
+    let deployPreview;
+    for (let count = 0; count < maxAttempts; count++) {
+      if (count > 0) {
+        await new Promise(resolve => setTimeout(resolve, interval));
+      }
       if (signal?.aborted) {
         return;
       }
-      if (count > 0) {
-        await new Promise(resolve => setTimeout(() => resolve(undefined), interval));
-        if (signal?.aborted) {
-          return;
-        }
-      }
-      count++;
       deployPreview =
         (await this.implementation.getDeployPreview(collection.get('name'), slug)) || deployPreview;
+      if (deployPreview?.status?.toUpperCase() === 'SUCCESS') {
+        break;
+      }
     }
 
     /**
