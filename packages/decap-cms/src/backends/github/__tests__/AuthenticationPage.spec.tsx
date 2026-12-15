@@ -8,18 +8,11 @@ import type GitHub from '@/backends/github/implementation';
 
 // The Netlify OAuth popup, answering with what a successful login returns.
 const oauthResult = { token: 'gho_from_popup', provider: 'github' };
-const popup = vi.hoisted(() => ({
-  configs: [] as unknown[],
-  result: undefined as Record<string, unknown> | undefined,
-}));
 vi.mock('@/lib/auth/index', async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   NetlifyAuthenticator: class {
-    constructor(config: unknown) {
-      popup.configs.push(config);
-    }
-    authenticate(_options: unknown, callback: (error: null, data: unknown) => void) {
-      callback(null, popup.result ?? oauthResult);
+    authenticate(_options: unknown, callback: (error: null, data: typeof oauthResult) => void) {
+      callback(null, oauthResult);
     }
   },
 }));
@@ -90,46 +83,5 @@ describe('GitHubAuthenticationPage - OAuth login', () => {
 
     await waitFor(() => expect(onLogin).toHaveBeenCalledWith(oauthResult));
     expect(backend.authenticateWithFork).toHaveBeenCalledWith(expect.objectContaining({ userData: oauthResult }));
-  });
-});
-
-describe('GitHubAuthenticationPage - auth_type: gateway', () => {
-  function gatewayBackend(): GitHub {
-    const backend = makeBackend(false);
-    return Object.assign(backend, { authType: 'gateway' });
-  }
-
-  it('sends the real host as site_id, localhost included, and stores the token expiry', () => {
-    popup.configs.length = 0;
-    popup.result = { token: 'ghu_a', refresh_token: 'ghr_b', expires_in: 60, provider: 'github' };
-    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
-    const onLogin = vi.fn();
-    render(
-      <GitHubAuthenticationPage
-        backend={gatewayBackend()}
-        base_url="https://auth.example.com"
-        onLogin={onLogin}
-        t={t}
-      />,
-    );
-
-    fireEvent.click(screen.getByText('auth.loginWithGitHub'));
-
-    expect(popup.configs[0]).toMatchObject({ base_url: 'https://auth.example.com', site_id: 'localhost' });
-    expect(onLogin).toHaveBeenCalledWith({
-      token: 'ghu_a',
-      refresh_token: 'ghr_b',
-      expires_at: 61_000,
-      provider: 'github',
-    });
-    now.mockRestore();
-    popup.result = undefined;
-  });
-
-  it('keeps the Netlify demo site_id on localhost without a gateway', () => {
-    popup.configs.length = 0;
-    render(<GitHubAuthenticationPage backend={makeBackend(false)} onLogin={vi.fn()} t={t} />);
-    fireEvent.click(screen.getByText('auth.loginWithGitHub'));
-    expect(popup.configs[0]).toMatchObject({ site_id: 'demo.decapcms.org' });
   });
 });

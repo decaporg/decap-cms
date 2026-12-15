@@ -54,12 +54,6 @@ export interface Config {
   cmsLabelPrefix: string;
   baseUrl?: string | undefined;
   getUser: ({ token }: { token: string }) => Promise<GitHubUser>;
-  /**
-   * Returns the token to send with the next request, refreshing it first when
-   * it is about to expire (`auth_type: gateway` with a GitHub App). Without it
-   * the fixed `token` is sent.
-   */
-  tokenProvider?: (() => Promise<string>) | undefined;
 }
 
 export interface TreeFile {

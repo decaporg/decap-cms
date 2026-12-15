@@ -23,15 +23,15 @@ pnpm install
 
 ## Available scripts
 
-| Command                                      | What it does                                                                                                                                |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm typecheck`                             | TypeScript check across decap-cms's src, playwright, storybook, and node configs, @decap/cli, and @decap/auth-gateway (6 `tsc` invocations) |
-| `pnpm lint` / `pnpm format`                  | ESLint / dprint                                                                                                                             |
-| `pnpm test`                                  | Vitest, single run (`pnpm test:watch` for watch mode)                                                                                       |
-| `pnpm test:ci`                               | build + lint + typecheck + unit tests per package, plus root doc-consistency checks; run this before opening a PR                           |
-| `pnpm test:e2e`                              | Playwright end-to-end tests (builds and serves the demo itself)                                                                             |
-| `pnpm build`                                 | Compiles each package to its `dist/` (`packages/decap-cms/dist/`, `packages/decap/dist/`)                                                   |
-| `pnpm build:dev-test && pnpm serve:dev-test` | Demo app on http://localhost:5174                                                                                                           |
+| Command                                      | What it does                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `pnpm typecheck`                             | TypeScript check across decap-cms's src, playwright, storybook, and node configs, and @decap/cli (5 `tsc` invocations) |
+| `pnpm lint` / `pnpm format`                  | ESLint / dprint                                                                                                        |
+| `pnpm test`                                  | Vitest, single run (`pnpm test:watch` for watch mode)                                                                  |
+| `pnpm test:ci`                               | build + lint + typecheck + unit tests per package, plus root doc-consistency checks; run this before opening a PR      |
+| `pnpm test:e2e`                              | Playwright end-to-end tests (builds and serves the demo itself)                                                        |
+| `pnpm build`                                 | Compiles each package to its `dist/` (`packages/decap-cms/dist/`, `packages/decap/dist/`)                              |
+| `pnpm build:dev-test && pnpm serve:dev-test` | Demo app on http://localhost:5174                                                                                      |
 
 The demo app uses the in-memory `test-repo` backend with fixtures from
 `packages/decap-cms/dev-test/repo-fixtures.js` and the config in

@@ -30,7 +30,6 @@ import {
 } from '@/lib/util/index';
 import API, { API_NAME } from './API';
 import AuthenticationPage from './AuthenticationPage';
-import { GatewaySession, gatewaySiteId } from './gatewaySession';
 
 import type {
   BackendEntry,
@@ -106,9 +105,6 @@ export default class GitHub implements BackendImplementation {
     API: API | null,
     useWorkflow?: boolean,
     initialWorkflowStatus: string,
-    updateUserCredentials?: (credentials: CmsCredentials) => void,
-    retrieveUserCredentials?: () => CmsCredentials | null,
-    onSessionExpired?: () => void,
   };
   originRepo: string;
   isBranchConfigured: boolean;
@@ -126,9 +122,6 @@ export default class GitHub implements BackendImplementation {
   cmsLabelPrefix: string;
   useGraphql: boolean;
   baseUrl: string | undefined;
-  authType: string | undefined;
-  /** Set with `auth_type: gateway`: keeps an expiring GitHub App user token fresh. */
-  gatewaySession: GatewaySession | undefined;
   bypassWriteAccessCheckForAppTokens = false;
   _currentUserPromise?: Promise<GitHubUser>;
   _userIsOriginMaintainerPromises?: {
@@ -175,22 +168,6 @@ export default class GitHub implements BackendImplementation {
     this.token = '';
     this.tokenKeyword = 'token';
     this.baseUrl = config.backend.base_url;
-    this.authType = config.backend.auth_type;
-    if (this.authType === 'gateway') {
-      if (!this.baseUrl) {
-        throw new Error(
-          'The GitHub backend has `auth_type: gateway` but no `base_url`: set it to the URL of your sign-in gateway.',
-        );
-      }
-      this.gatewaySession = new GatewaySession({
-        baseUrl: this.baseUrl,
-        authEndpoint: config.backend.auth_endpoint,
-        siteId: gatewaySiteId(config.backend.site_domain),
-        updateUserCredentials: this.options.updateUserCredentials,
-        retrieveUserCredentials: this.options.retrieveUserCredentials,
-        onSessionExpired: this.options.onSessionExpired,
-      });
-    }
     this.squashMerges = config.backend.squash_merges || false;
     this.cmsLabelPrefix = config.backend.cms_label_prefix || '';
     this.useGraphql = config.backend.use_graphql || false;
@@ -393,13 +370,7 @@ export default class GitHub implements BackendImplementation {
   }
 
   async authenticate(state: CmsCredentials) {
-    if (this.gatewaySession) {
-      this.gatewaySession.start(state);
-      // A restored session may have expired while the tab was closed.
-      this.token = await this.gatewaySession.freshToken();
-    } else {
-      this.token = state.token as string;
-    }
+    this.token = state.token as string;
     // Query the default branch name when the `branch` property is missing
     // in the config file
     if (!this.isBranchConfigured) {
@@ -433,7 +404,6 @@ export default class GitHub implements BackendImplementation {
       initialWorkflowStatus: this.options.initialWorkflowStatus,
       baseUrl: this.baseUrl,
       getUser: args => this.currentUser(args),
-      tokenProvider: this.gatewaySession ? async () => (await this.getToken()) ?? '' : undefined,
     });
     const user = await this.api!.user();
     const isCollab = await this.api!.hasWriteAccess().catch(error => {
@@ -470,8 +440,7 @@ export default class GitHub implements BackendImplementation {
     // Authorized user
     return {
       ...user,
-      token: this.token as string,
-      ...this.gatewaySession?.credentials(),
+      token: state.token as string,
       ...(this.useOpenAuthoring === undefined ? {} : { useOpenAuthoring: this.useOpenAuthoring }),
     };
   }
@@ -486,25 +455,16 @@ export default class GitHub implements BackendImplementation {
     }
   }
 
-  async getToken() {
-    if (this.gatewaySession && this.token) {
-      this.token = await this.gatewaySession.freshToken();
-    }
-    return this.token;
-  }
-
-  /** Called by core when the tab comes back or regains the network. */
-  async ensureFreshSession() {
-    if (this.gatewaySession && this.token) await this.getToken();
+  getToken() {
+    return Promise.resolve(this.token);
   }
 
   // Authorizes requests against hosts other than `this.apiRoot` (the LFS batch endpoint lives on
   // `github.com`, not `api.github.com`) with the same token the backend already holds, rather
   // than introducing a second auth mechanism.
-  requestFunction = async (req: ApiRequest) => {
-    const token = this.gatewaySession ? await this.getToken() : this.token;
+  requestFunction = (req: ApiRequest) => {
     const authorizedRequest = unsentRequest.withHeaders(
-      { Authorization: `${this.tokenKeyword} ${token}` },
+      { Authorization: `${this.tokenKeyword} ${this.token}` },
       req,
     );
     return unsentRequest.performRequest(authorizedRequest);
