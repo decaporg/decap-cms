@@ -43,6 +43,13 @@ describe('jsonFormatter', () => {
   });
 
   describe('toFile', () => {
+    // decaporg #8060
+    it('writes the keys in config order, with any others after them', () => {
+      expect(jsonFormatter.toFile({ extra: 'x', c: 'c', a: 'a' }, ['a', 'b', 'c'])).toEqual(
+        '{\n  "a": "a",\n  "c": "c",\n  "extra": "x"\n}',
+      );
+    });
+
     it('stringifies an object with 2-space indentation', () => {
       expect(jsonFormatter.toFile({ title: 'Hello', count: 1 })).toEqual(
         ['{', '  "title": "Hello",', '  "count": 1', '}'].join('\n'),
@@ -148,6 +155,10 @@ describe('jsonFrontmatterCodec', () => {
         ),
       );
     });
+  });
+
+  it('writes front matter keys in config order', () => {
+    expect(jsonFrontmatterCodec.stringify({ b: 1, a: 2 }, { sortedKeys: ['a', 'b'] })).toEqual('"a": 2,\n  "b": 1');
   });
 
   it('round-trips parse(stringify(x)) back to the original metadata', () => {

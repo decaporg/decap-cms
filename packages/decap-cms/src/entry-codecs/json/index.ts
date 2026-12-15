@@ -10,13 +10,28 @@ import type { CmsEntryCodec, CmsFormatterFunctions, CmsFrontmatterCodec } from '
  * `jsonFrontmatterCodec` to `createMarkdownEntryCodec`.
  */
 
+// The fields of the config first, in their order there; anything else keeps its
+// own order after them.
+function orderKeys(data: object, sortedKeys: string[]): object {
+  if (sortedKeys.length === 0 || data === null || Array.isArray(data)) {
+    return data;
+  }
+  const known = new Set(sortedKeys);
+  const entries = Object.entries(data);
+  const values = new Map(entries);
+  return Object.fromEntries([
+    ...sortedKeys.filter(key => values.has(key)).map(key => [key, values.get(key)]),
+    ...entries.filter(([key]) => !known.has(key)),
+  ]);
+}
+
 export const jsonFormatter: CmsFormatterFunctions = {
   fromFile(content: string) {
     return JSON.parse(content);
   },
 
-  toFile(data: object) {
-    return JSON.stringify(data, null, 2);
+  toFile(data: object, sortedKeys: string[] = []) {
+    return JSON.stringify(orderKeys(data, sortedKeys), null, 2);
   },
 };
 
@@ -44,8 +59,8 @@ export const jsonFrontmatterCodec: CmsFrontmatterCodec = {
     }
     return jsonFormatter.fromFile(JSONinput);
   },
-  stringify: metadata => {
-    let JSONoutput = jsonFormatter.toFile(metadata).trim();
+  stringify: (metadata, opts) => {
+    let JSONoutput = jsonFormatter.toFile(metadata, opts?.sortedKeys).trim();
     // Trim leading and trailing brackets.
     if (JSONoutput.slice(0, 1) === '{' && JSONoutput.slice(-1) === '}') {
       JSONoutput = JSONoutput.slice(1, -1);
