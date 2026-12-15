@@ -151,6 +151,22 @@ const ControlPane = React.forwardRef<ControlPaneHandle, ControlPaneProps>(
     const fieldActions = getFieldActions();
     const childRefs = React.useRef<Record<string, unknown>>({});
 
+    // How often a field was filled in from here, by name; part of its control's
+    // key. Widgets that keep their value in local state (richtext, list, ...)
+    // would otherwise keep showing the old one.
+    const [fillRevisions, setFillRevisions] = React.useState<Record<string, number>>({});
+
+    function remountFilled(names: string[]) {
+      if (names.length === 0) return;
+      setFillRevisions(prev => {
+        const next = { ...prev };
+        names.forEach(name => {
+          next[name] = (next[name] ?? 0) + 1;
+        });
+        return next;
+      });
+    }
+
     function controlRef(field: EntryField, wrappedControl: unknown) {
       if (!wrappedControl) return;
       childRefs.current[field.name] = wrappedControl;
@@ -197,6 +213,7 @@ const ControlPane = React.forwardRef<ControlPaneHandle, ControlPaneProps>(
         defaultLocale,
       };
 
+      const filled: string[] = [];
       props.fields.forEach(field => {
         if (field && isFieldTranslatable(field, targetLocale, sourceLocale)) {
           const copyValue = getFieldValue({
@@ -205,9 +222,13 @@ const ControlPane = React.forwardRef<ControlPaneHandle, ControlPaneProps>(
             locale: sourceLocale,
             isTranslatable: sourceLocale !== defaultLocale,
           });
-          if (copyValue) props.onChange(field, copyValue, undefined, i18n);
+          if (copyValue) {
+            props.onChange(field, copyValue, undefined, i18n);
+            filled.push(field.name);
+          }
         }
       });
+      remountFilled(filled);
     };
 
     // Locale-row extension point (DCMS-1395 moved out of core here): the
@@ -246,6 +267,7 @@ const ControlPane = React.forwardRef<ControlPaneHandle, ControlPaneProps>(
       if (!field) return;
       const i18n = locales && { currentLocale: targetLocale, locales, defaultLocale };
       props.onChange(field, value, undefined, i18n);
+      remountFilled([fieldName]);
     }
 
     React.useImperativeHandle(
@@ -377,7 +399,8 @@ const ControlPane = React.forwardRef<ControlPaneHandle, ControlPaneProps>(
             // widget remounts and shows the new value: the richtext editor
             // only reads its value on mount.
             const revision = fieldRevisions?.[field.name] ?? 0;
-            const key = `${i18n ? `${locale}_${i}` : i}_${revision}`;
+            const fillRevision = fillRevisions[field.name] ?? 0;
+            const key = `${i18n ? `${locale}_${i}` : i}_${revision}_${fillRevision}`;
 
             return (
               <EditorControl
