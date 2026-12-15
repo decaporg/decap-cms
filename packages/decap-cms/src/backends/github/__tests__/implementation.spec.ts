@@ -83,6 +83,65 @@ describe('github backend implementation', () => {
     });
   });
 
+  // decaporg #8103
+  describe('authenticateWithFork', () => {
+    function response(status: number, body = {}) {
+      return { ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) };
+    }
+
+    function authenticate(routes: Record<string, unknown>) {
+      const gitHubImplementation = new GitHubImplementation(
+        { backend: { ...config.backend, open_authoring: true } },
+        { useWorkflow: true },
+      );
+      gitHubImplementation.currentUser = vi.fn().mockResolvedValue({ login: 'login' });
+      gitHubImplementation.userIsOriginMaintainer = vi.fn().mockResolvedValue(false);
+      global.fetch = vi.fn((url, init = {}) => {
+        const route = routes[`${init.method || 'GET'} ${url.replace('https://api.github.com', '')}`];
+        return Promise.resolve(typeof route === 'function' ? route() : route || response(404));
+      });
+      const done = gitHubImplementation.authenticateWithFork({
+        userData: { token: 'token' },
+        getPermissionToFork: () => true,
+      });
+      return { gitHubImplementation, done };
+    }
+
+    it('uses the fork GitHub returns when it is named differently from the origin', async () => {
+      const { gitHubImplementation, done } = authenticate({
+        'POST /repos/owner/repo/forks': response(202, { full_name: 'login/old-repo-name' }),
+        'GET /repos/login/old-repo-name': response(200, { full_name: 'login/old-repo-name' }),
+      });
+
+      await done;
+
+      expect(gitHubImplementation.repo).toBe('login/old-repo-name');
+    });
+
+    it('waits until a new fork exists', async () => {
+      let polls = 0;
+      const { gitHubImplementation, done } = authenticate({
+        'POST /repos/owner/repo/forks': response(202, { full_name: 'login/repo' }),
+        'GET /repos/login/repo': () => (++polls < 3 ? response(404) : response(200)),
+      });
+
+      await done;
+
+      // forkExists gets the first 404, the first poll the second, and the second poll the fork.
+      expect(polls).toBe(3);
+      expect(gitHubImplementation.repo).toBe('login/repo');
+    });
+
+    it('stops polling on an error other than 404', async () => {
+      const { done } = authenticate({
+        'POST /repos/owner/repo/forks': response(202, { full_name: 'login/repo' }),
+        'GET /repos/login/repo': response(403),
+      });
+
+      await expect(done).rejects.toThrow('Failed to load fork login/repo: 403');
+    });
+  });
+
   describe('persistMedia', () => {
     const persistFiles = vi.fn();
     const mockAPI = {
