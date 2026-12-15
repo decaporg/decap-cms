@@ -114,7 +114,9 @@ export function getWidget(
     && !(widget as any)?.allowMapValue
     && typeof value === 'object'
     && value !== null
-    && !Array.isArray(value);
+    && !Array.isArray(value)
+    // The default preview hands titles and labelled text over already rendered.
+    && !React.isValidElement(value);
 
   // Use an HOC to provide conditional updates for all previews. Preview
   // components receive plain objects/arrays and read them with plain access
