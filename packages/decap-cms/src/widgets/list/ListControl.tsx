@@ -452,15 +452,12 @@ const ListControl = React.forwardRef<ListControlHandle, ListControlProps>(
     }, [listCollapsed, itemsCollapsed, keys]);
 
     function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-      const oldValue = stringValue;
-      const newValue = e.target.value.trim();
+      const typed = e.target.value;
+      const newValue = typed.trim();
       const listValue = newValue ? newValue.split(',') : [];
-      if (newValue.match(/,$/) && oldValue.match(/, $/)) {
-        listValue.pop();
-      }
 
-      const parsedValue = valueToString(listValue, field.name);
-      setStringValue(parsedValue);
+      // Keep the text as typed so spaces can be entered; it is normalized on blur.
+      setStringValue(typed);
       onChange(listValue.map((val: string) => val.trim()));
     }
 
@@ -474,6 +471,12 @@ const ListControl = React.forwardRef<ListControlHandle, ListControlProps>(
         .map((el: string) => el.trim())
         .filter((el: string) => el);
       setStringValue(valueToString(listValue, field.name));
+      // A trailing or doubled comma stores an empty item while typing. Drop it so
+      // the saved list matches the normalized text. Only write when there is one,
+      // so focusing and leaving the field doesn't mark the entry as changed.
+      if (Array.isArray(inputValue) && inputValue.includes('')) {
+        onChange(inputValue.filter((item: unknown) => item !== ''));
+      }
       setInactiveStyle();
     }
 

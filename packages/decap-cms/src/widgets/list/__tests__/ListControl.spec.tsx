@@ -912,6 +912,40 @@ describe('ListControl', () => {
     ]);
   });
 
+  describe('comma separated input (decaporg #8062)', () => {
+    const field = { name: 'tags', label: 'Tags' };
+
+    it('keeps the text as typed, so an item can hold spaces', () => {
+      const { container } = render(<ListControl {...props} field={field} value={[]} />);
+      const input = container.querySelector('input');
+
+      fireEvent.change(input, { target: { value: 'tag ' } });
+      expect(input).toHaveValue('tag ');
+      fireEvent.change(input, { target: { value: 'tag one' } });
+      expect(props.onChange).toHaveBeenLastCalledWith(['tag one']);
+    });
+
+    it('does not save an empty item left by a trailing comma', () => {
+      const { container, rerender } = render(<ListControl {...props} field={field} value={[]} />);
+      const input = container.querySelector('input');
+
+      fireEvent.change(input, { target: { value: 'tag one, ' } });
+      const typedValue = props.onChange.mock.calls.at(-1)[0];
+      rerender(<ListControl {...props} field={field} value={typedValue} />);
+      fireEvent.blur(input);
+
+      expect(props.onChange).toHaveBeenLastCalledWith(['tag one']);
+    });
+
+    it('does not write the list when a clean field is left', () => {
+      const { container } = render(<ListControl {...props} field={field} value={['tag one', 'tag two']} />);
+
+      fireEvent.blur(container.querySelector('input'));
+
+      expect(props.onChange).not.toHaveBeenCalled();
+    });
+  });
+
   describe('changes made on an item after the list changed shape (decaporg #7956)', () => {
     const typedField = {
       name: 'list',
