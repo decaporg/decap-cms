@@ -1,3 +1,4 @@
+import { trimEnd } from 'lodash-es';
 import React from 'react';
 
 import { getEditorComponents } from './editorComponents';
@@ -83,6 +84,29 @@ export default class RichtextControl extends React.Component<RichtextControlProp
     localStorage.setItem(MODE_STORAGE_KEY, mode);
   };
 
+  // Change handler for the visual editor only. Its serializer trims trailing
+  // whitespace, while a saved file ends with a newline (see `entryToRaw`), so the
+  // stored value can be "text\n" while the editor reports "text". Keep the stored
+  // value's trailing whitespace on output that has none of its own, so that
+  // loading an entry, or undoing an edit, gives back the saved value instead of
+  // marking the entry as having unsaved changes. The same goes for the line
+  // breaks a hand-written file often has between its front matter and its body
+  // ("\ntext\n"). Only line breaks are kept at the start, since leading spaces
+  // have a meaning in markdown. The raw editor does not trim, and sends trailing
+  // whitespace mid-typing, so it keeps the plain `onChange`.
+  handleVisualChange = (newValue: string) => {
+    const { onChange } = this.props;
+    const value = this.props.value ?? '';
+    let nextValue = newValue;
+    if (newValue) {
+      if (!/^[\r\n]/.test(newValue)) nextValue = (value.match(/^[\r\n]*/)?.[0] ?? '') + nextValue;
+      if (trimEnd(newValue) === newValue) nextValue += value.slice(trimEnd(value).length);
+    }
+    if (nextValue !== value) {
+      onChange(nextValue);
+    }
+  };
+
   setFocusReceived = () => {
     this.setState({ pendingFocus: false });
   };
@@ -126,7 +150,7 @@ export default class RichtextControl extends React.Component<RichtextControlProp
               isEditorComponent={isEditorComponent}
               onMode={this.handleMode}
               isShowModeToggle={isShowModeToggle}
-              onChange={onChange}
+              onChange={this.handleVisualChange}
               getAsset={getAsset}
               pendingFocus={pendingFocus && this.setFocusReceived}
               value={value}
