@@ -52,6 +52,23 @@ describe('validateNonce', () => {
     expect(validateNonce('any-nonce')).toBe(false);
   });
 
+  // GHSA-h6vp-4qr8-gvh5: with no login in progress the stored side is null, so a
+  // crafted callback carrying `state={"nonce":null}` used to match it.
+  it.each([null, undefined, ''])('rejects a %j nonce when no login was started', check => {
+    expect(validateNonce(check)).toBe(false);
+  });
+
+  it('rejects an empty nonce when the stored value holds none', () => {
+    window.sessionStorage.setItem('decap-cms-auth', JSON.stringify({ nonce: null }));
+    expect(validateNonce(null)).toBe(false);
+
+    window.sessionStorage.setItem('decap-cms-auth', JSON.stringify({}));
+    expect(validateNonce(undefined)).toBe(false);
+
+    window.sessionStorage.setItem('decap-cms-auth', JSON.stringify({ nonce: '' }));
+    expect(validateNonce('')).toBe(false);
+  });
+
   it('consumes the stored nonce so a replayed check cannot validate twice', () => {
     // #1735: validateNonce used to clear only localStorage, while
     // createNonce writes to sessionStorage - so the nonce survived validation

@@ -10,16 +10,19 @@ export function createNonce(): string {
   return nonce;
 }
 
-export function validateNonce(check: string): boolean {
+// `check` comes out of the callback URL's `state`, so it can be anything JSON holds.
+export function validateNonce(check: unknown): boolean {
   const auth: string | null = window.sessionStorage.getItem('decap-cms-auth');
-  const valid: string | null = auth && (JSON.parse(auth) as AuthStorage).nonce;
+  const valid: unknown = auth && (JSON.parse(auth) as Partial<AuthStorage>).nonce;
   // The nonce lives in sessionStorage (see createNonce), so clearing only
   // localStorage left the real entry in place and a replayed callback URL kept
   // validating. Clear both: sessionStorage makes the nonce genuinely
   // single-use, localStorage stays for the legacy key older versions wrote.
   window.sessionStorage.removeItem('decap-cms-auth');
   window.localStorage.removeItem('decap-cms-auth');
-  return check === valid;
+  // With no login in progress `valid` is null, so a callback carrying
+  // `state={"nonce":null}` would otherwise pass (login CSRF).
+  return typeof valid === 'string' && valid.length > 0 && check === valid;
 }
 
 export function isInsecureProtocol(): boolean {
