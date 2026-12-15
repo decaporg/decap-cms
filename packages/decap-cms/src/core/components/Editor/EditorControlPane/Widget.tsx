@@ -334,7 +334,9 @@ export default class Widget extends Component<WidgetProps> {
       return { error: false };
     }
 
-    if (pattern && Array.isArray(pattern) && !RegExp(pattern[0]).test(value as string)) {
+    // `new RegExp()` copies: a pattern given as a RegExp with the `g` or `y` flag
+    // keeps its `lastIndex`, and would fail on every other check.
+    if (pattern && Array.isArray(pattern) && !new RegExp(pattern[0]).test(value as string)) {
       const error: ValidationError = {
         type: ValidationErrorTypes.PATTERN,
         parentIds,

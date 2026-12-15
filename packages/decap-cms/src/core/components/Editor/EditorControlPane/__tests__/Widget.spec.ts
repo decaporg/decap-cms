@@ -74,6 +74,20 @@ describe('Widget isEmpty (DCMS-449)', () => {
   });
 });
 
+describe('Widget validatePattern', () => {
+  // decaporg #8061
+  it('gives the same answer every time for a RegExp with the global flag', () => {
+    const field = { name: 'teaser', label: 'Teaser', pattern: [/^.{0,10}$/gm, 'Max 10 characters'] };
+    const widget = createWidget({ field });
+
+    expect(widget.validatePattern(field, 'short')).toEqual({ error: false });
+    expect(widget.validatePattern(field, 'short')).toEqual({ error: false });
+    expect(widget.validatePattern(field, 'far too long')).toMatchObject({
+      error: { type: ValidationErrorTypes.PATTERN },
+    });
+  });
+});
+
 describe('Widget validate (DCMS-458 Standard Schema field validation)', () => {
   // zod is the reference implementation of the Standard Schema protocol
   // (https://github.com/standard-schema/standard-schema); this test proves
