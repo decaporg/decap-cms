@@ -1093,11 +1093,12 @@ field's current value as:
 <collection.folder>/<path field value>/<index_file>.<extension>
 ```
 
-Only that single index file is renamed/moved when the `path` field changes — **sibling files in the
-same folder are left untouched**. This is meant for a "one subfolder per entry, with peer assets"
-layout, e.g. `content/posts/my-post/_index.md` next to `content/posts/my-post/cover.jpg`: renaming
-the entry via the `path` field moves `_index.md` to the new subfolder but leaves `cover.jpg` where
-it is.
+When the `path` field changes, only the entry's own file moves, unless the collection is
+[`nested`](#collectionnested) with `subfolders` on (its default) and the entry has a folder of its
+own below the collection folder. Such a folder holds the entry and its media, so everything in it
+moves along: renaming `content/posts/my-post/_index.md` then also moves
+`content/posts/my-post/cover.jpg`. An entry directly in the collection folder never takes other
+entries with it.
 
 ### `publish_mode: editorial_workflow`
 

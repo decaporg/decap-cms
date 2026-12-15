@@ -229,3 +229,71 @@ describe('repository filesystem boundary', () => {
     await expect(fs.stat(path.join(repoPath, 'moved', '.git'))).rejects.toMatchObject({ code: 'ENOENT' });
   });
 });
+
+// decaporg #8101
+describe('move', () => {
+  let repoPath: string;
+
+  async function write(file: string) {
+    await fs.mkdir(path.dirname(path.join(repoPath, file)), { recursive: true });
+    await fs.writeFile(path.join(repoPath, file), file);
+  }
+
+  async function listRepo(): Promise<string[]> {
+    const files = await listRepoFiles(repoPath, '', '', 100);
+    return files.map(file => file.split(path.sep).join('/')).sort();
+  }
+
+  beforeEach(async () => {
+    repoPath = await fs.mkdtemp(path.join(os.tmpdir(), 'decap-cms-fs-move-'));
+  });
+
+  afterEach(async () => {
+    await fs.rm(repoPath, { recursive: true, force: true });
+  });
+
+  it('moves the rest of the entry folder with the entry', async () => {
+    await write('content/pages/about/index.md');
+    await write('content/pages/about/photo.png');
+    await write('content/pages/other/index.md');
+
+    await move(repoPath, 'content/pages/about/index.md', 'content/pages/team/about/index.md');
+
+    expect(await listRepo()).toEqual([
+      'content/pages/other/index.md',
+      'content/pages/team/about/index.md',
+      'content/pages/team/about/photo.png',
+    ]);
+  });
+
+  it('moves an entry into a subfolder of its own folder only once', async () => {
+    await write('content/pages/about/index.md');
+    await write('content/pages/about/photo.png');
+
+    await move(repoPath, 'content/pages/about/index.md', 'content/pages/about/team/index.md');
+
+    expect(await listRepo()).toEqual([
+      'content/pages/about/team/index.md',
+      'content/pages/about/team/photo.png',
+    ]);
+  });
+
+  it('moves only the entry when it sits at the repository root', async () => {
+    await write('post.md');
+    await write('top.txt');
+    await write('content/posts/hello.md');
+
+    await move(repoPath, 'post.md', 'moved/post.md');
+
+    expect(await listRepo()).toEqual(['content/posts/hello.md', 'moved/post.md', 'top.txt']);
+  });
+
+  it('moves only the entry when subfolders is false', async () => {
+    await write('content/posts/a.md');
+    await write('content/posts/b.md');
+
+    await move(repoPath, 'content/posts/a.md', 'content/posts/sub/a.md', false);
+
+    expect(await listRepo()).toEqual(['content/posts/b.md', 'content/posts/sub/a.md']);
+  });
+});

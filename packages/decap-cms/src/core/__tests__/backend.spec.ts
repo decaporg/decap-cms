@@ -981,7 +981,11 @@ describe('Backend', () => {
           return implementation.persistEntry.mock.calls[0][0].dataFiles[0];
         }
 
-        return { implementation, persist, savedFile };
+        function savedOptions() {
+          return implementation.persistEntry.mock.calls[0][1];
+        }
+
+        return { implementation, persist, savedFile, savedOptions };
       }
 
       beforeEach(() => {
@@ -1034,6 +1038,53 @@ describe('Backend', () => {
 
         expect(slug).toBe('Guides/intro-1');
         expect(savedFile().path).toBe('_pages/Guides/intro-1.md');
+      });
+
+      // decaporg #8101: `hasSubfolders` tells the backend to move every file in
+      // the folder the entry leaves. An entry directly in the collection folder
+      // shares that folder with all the other entries.
+      describe('moving an existing entry', () => {
+        const flatMeta = { path: { label: 'Path', widget: 'string' } };
+        const about = { slug: 'about/index', path: '_pages/about/index.md', data: { title: 'About' } };
+        const flatAbout = { slug: 'about', path: '_pages/about.md', data: { title: 'About' } };
+
+        it('moves the entry folder along when the entry has one', async () => {
+          const { persist, savedFile, savedOptions } = setup();
+
+          await persist({ ...about, meta: { path: 'team/about' } });
+
+          expect(savedFile().newPath).toBe('_pages/team/about/index.md');
+          expect(savedOptions().hasSubfolders).toBe(true);
+        });
+
+        it('moves only the entry when the collection turns subfolders off', async () => {
+          const { persist, savedOptions } = setup();
+
+          await persist({ ...about, meta: { path: 'team/about' } }, { nested: { depth: 10, subfolders: false } });
+
+          expect(savedOptions().hasSubfolders).toBe(false);
+        });
+
+        it('moves only the entry when it sits in the collection folder', async () => {
+          const { persist, savedFile, savedOptions } = setup();
+
+          await persist({ ...flatAbout, meta: { path: 'sub' } }, { meta: flatMeta });
+
+          expect(savedFile().newPath).toBe('_pages/sub/about.md');
+          expect(savedOptions().hasSubfolders).toBe(false);
+        });
+
+        it('moves only the entry when the collection is not nested', async () => {
+          const { persist, savedFile, savedOptions } = setup();
+
+          await persist(
+            { ...flatAbout, slug: 'a/about', path: '_pages/a/about.md', meta: { path: 'b' } },
+            { meta: flatMeta, nested: undefined },
+          );
+
+          expect(savedFile().newPath).toBe('_pages/b/about.md');
+          expect(savedOptions().hasSubfolders).toBe(false);
+        });
       });
 
       describe('moving an existing entry with slug_collision: reject', () => {
