@@ -41,6 +41,9 @@ const PUBLIC_URL = 'https://assets.example.com/photo.jpg';
 
 const field = { name: 'image', widget: 'image' } as unknown as CmsEntryField;
 const entry = { slug: 'home', data: {} } as unknown as CmsEntry;
+// One object, as in the store: `Widget` also updates when `mediaPaths` changes,
+// so a new object per render would hide a blocked `getAsset`.
+const mediaPaths = {};
 
 function buildStore(medias: Medias) {
   return createStore(
@@ -103,7 +106,7 @@ describe('useGetAsset', () => {
         field,
         getAsset,
         isLoadingAsset,
-        mediaPaths: {},
+        mediaPaths,
         classNameWrapper: '',
         uniqueFieldId: 'image-field-1',
         t: (key: string) => key,
