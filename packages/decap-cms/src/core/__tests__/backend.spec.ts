@@ -1182,6 +1182,53 @@ describe('Backend', () => {
     });
   });
 
+  // decaporg #8100
+  describe('unpublishedEntries', () => {
+    const collections = [{ name: 'posts' }] as any;
+
+    function backendWith(unpublishedEntry: ReturnType<typeof vi.fn>) {
+      const implementation = {
+        init: vi.fn(() => implementation),
+        unpublishedEntries: vi.fn().mockResolvedValue(['posts/stray', 'posts/draft']),
+        unpublishedEntry,
+      };
+      const backend = new Backend(implementation as any, { config: {}, backendName: 'gitlab' } as any);
+      backend.processUnpublishedEntry = vi.fn((_collection, entryData) =>
+        Promise.resolve({ slug: entryData.slug })
+      ) as any;
+      return backend;
+    }
+
+    it('skips an entry that is not under editorial workflow instead of failing the board', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const backend = backendWith(
+        vi.fn(({ id }: { id: string }) =>
+          id === 'posts/stray'
+            ? Promise.reject(
+              Object.assign(new Error('content is not under editorial workflow'), {
+                name: 'EDITORIAL_WORKFLOW_ERROR',
+                notUnderEditorialWorkflow: true,
+              }),
+            )
+            : Promise.resolve({ collection: 'posts', slug: 'draft' })
+        ),
+      );
+
+      await expect(backend.unpublishedEntries(collections)).resolves.toEqual({
+        pagination: 0,
+        entries: [{ slug: 'draft' }],
+      });
+      warn.mockRestore();
+    });
+
+    it('still fails on any other error', async () => {
+      const error = new Error('Network down');
+      const backend = backendWith(vi.fn().mockRejectedValue(error));
+
+      await expect(backend.unpublishedEntries(collections)).rejects.toBe(error);
+    });
+  });
+
   describe('generateUniqueSlug', () => {
     beforeEach(() => {
       vi.resetAllMocks();

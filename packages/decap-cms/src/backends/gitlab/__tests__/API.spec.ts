@@ -258,3 +258,21 @@ describe('GitLab API publishUnpublishedEntry', () => {
     expect((api as any).requestJSON.mock.calls[0][0].params.sha).toBe('old-head-sha');
   });
 });
+
+// decaporg #8100
+describe('GitLab API getMergeRequests', () => {
+  test('only lists merge requests from cms/ branches', async () => {
+    const api = new API({ repo: 'foo/bar' } as any);
+    const label = 'decap-cms/draft';
+    api.requestJSON = vi.fn().mockResolvedValue([
+      { source_branch: 'cms/posts/hello', labels: [label] },
+      { source_branch: 'cms-posts/hello', labels: [label] },
+      { source_branch: 'cmsposts/hello', labels: [label] },
+      { source_branch: 'cms/posts/unlabelled', labels: [] },
+    ]);
+
+    const mergeRequests = await api.getMergeRequests();
+
+    expect(mergeRequests.map(mr => mr.source_branch)).toEqual(['cms/posts/hello']);
+  });
+});
