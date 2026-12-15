@@ -194,17 +194,20 @@ describe('EditorInterface', () => {
     expect(localStorage.getItem('cms.split-pane-position')).toBe('321');
   });
 
-  it('shows the pointer-event blocker overlay during a split-pane drag and hides it after (DCMS-942)', () => {
+  it('covers the preview during a split-pane drag and uncovers it after (DCMS-942)', () => {
     render(<EditorInterface {...previewProps} />);
     const previewPaneContainer = () => screen.getByTestId('preview-pane').parentElement as HTMLElement;
 
-    expect(pointerEventsOf(previewPaneContainer())).toBe('auto');
+    expect(previewPaneContainer().children).toHaveLength(1);
 
     fireEvent.click(screen.getByTestId('trigger-resize-start'));
-    expect(pointerEventsOf(previewPaneContainer())).toBe('none');
+    expect(previewPaneContainer().children).toHaveLength(2);
+    // decaporg #8090: switching the container's own pointer-events off and on
+    // leaves the iframe in it ignoring the wheel until the next click.
+    expect(pointerEventsOf(previewPaneContainer())).toBe('auto');
 
     fireEvent.click(screen.getByTestId('trigger-resize-end'));
-    expect(pointerEventsOf(previewPaneContainer())).toBe('auto');
+    expect(previewPaneContainer().children).toHaveLength(1);
   });
 
   // No route rendering `EditorInterface` had a page-title `<h1>` at all

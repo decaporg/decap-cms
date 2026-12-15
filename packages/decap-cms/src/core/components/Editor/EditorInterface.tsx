@@ -220,11 +220,22 @@ const PreviewPaneContainer = styled.div<PreviewPaneContainerProps>`
   height: 100%;
   pointer-events: ${(props: PreviewPaneContainerProps) => (props.$blockEntry ? 'none' : 'auto')};
   overflow-y: ${(props: PreviewPaneContainerProps) => (props.$overFlow ? 'auto' : 'hidden')};
+  position: relative;
+`;
+
+/**
+ * Covers the preview while the divider is dragged, so the preview iframe can't
+ * grab the mouse events. Toggling pointer-events on the iframe's container
+ * instead leaves the iframe ignoring wheel events after the drag until the
+ * next click.
+ */
+const PreviewEventBlocker = styled.div`
+  position: absolute;
+  inset: 0;
 `;
 
 const ControlPaneContainer = styled(PreviewPaneContainer)`
   padding: 0 16px;
-  position: relative;
   overflow-x: hidden;
 `;
 
@@ -693,7 +704,7 @@ function EditorInterface(props: EditorInterfaceProps) {
             <ScrollSyncPane>{editor}</ScrollSyncPane>
           </Pane>
           <Pane className="Pane2">
-            <PreviewPaneContainer $blockEntry={showEventBlocker}>
+            <PreviewPaneContainer>
               <EditorPreviewPane
                 collection={collection}
                 entry={previewEntry}
@@ -703,6 +714,7 @@ function EditorInterface(props: EditorInterfaceProps) {
                 onFieldClick={handleFieldClick}
                 previewChromeReserve={previewChromeReserve}
               />
+              {showEventBlocker && <PreviewEventBlocker />}
             </PreviewPaneContainer>
           </Pane>
         </StyledSplitPane>
