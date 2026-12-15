@@ -144,6 +144,10 @@ export function PreviewPane(props: PreviewPaneProps) {
 
   const inferredFields = inferFieldsForCollection(collection);
 
+  function getCustomPreviewTemplate() {
+    return getPreviewTemplate(selectTemplateName(collection, entry.slug));
+  }
+
   /**
    * Returns the widget component for a named field, and makes recursive calls
    * to retrieve components for nested and deeply nested fields, which occur in
@@ -191,7 +195,9 @@ export function PreviewPane(props: PreviewPaneProps) {
     } else if (
       value
       && labelledWidgets.indexOf(field.widget) !== -1
-      && value.toString().length < 50
+      // Custom preview templates call widgetFor too; only the default preview
+      // gets labels, so they never show up inside a site's own layout.
+      && !getCustomPreviewTemplate()
     ) {
       value = (
         <div>
@@ -319,7 +325,7 @@ export function PreviewPane(props: PreviewPaneProps) {
 
   // Collections without a registered preview template get the generic
   // preview: every visible field rendered through its widget's preview.
-  const previewComponent = getPreviewTemplate(selectTemplateName(collection, entry.slug)) || EditorPreview;
+  const previewComponent = getCustomPreviewTemplate() || EditorPreview;
 
   const visualEditing = (collection as any)?.editor?.visualEditing ?? false;
 

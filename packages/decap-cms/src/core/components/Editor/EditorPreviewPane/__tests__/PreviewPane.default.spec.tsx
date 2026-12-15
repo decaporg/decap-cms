@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PreviewPane } from '@/core/components/Editor/EditorPreviewPane/EditorPreviewPane';
 import { FOLDER } from '@/core/constants/collectionTypes';
 import { I18n } from '@/core/i18n';
-import { registerWidget } from '@/core/lib/registry';
+import { registerPreviewTemplate, registerWidget } from '@/core/lib/registry';
 import { ScrollSync } from '@/ui';
 
 import type { CmsCollectionState, CmsEntry } from '@/lib/util/index';
@@ -53,5 +53,18 @@ function renderedPreview(collectionName: string, link = longText) {
 describe('PreviewPane default preview', () => {
   it('shows the title and labelled text', () => {
     expect(renderedPreview('default-text', 'short')).toBe('HelloLink: short');
+  });
+
+  // decaporg #8091
+  it('labels long text too', () => {
+    expect(renderedPreview('default-long-text')).toBe(`HelloLink: ${longText}`);
+  });
+
+  it('adds no label when the collection has its own preview template', () => {
+    registerPreviewTemplate(
+      'custom-template',
+      ({ widgetFor }: { widgetFor: (name: string) => React.ReactNode }) => <>{widgetFor('link')}</>,
+    );
+    expect(renderedPreview('custom-template', 'short')).toBe('short');
   });
 });
