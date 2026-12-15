@@ -600,7 +600,7 @@ export function publishUnpublishedEntry(collectionName: string, slug: string) {
       if (collection.nested != null) {
         dispatch(loadEntries(collection));
         const newSlug = slugFromCustomPath(collection, entry.path);
-        loadEntry(collection, newSlug);
+        dispatch(loadEntry(collection, newSlug));
         if (slug !== newSlug && selectEditingDraft(state.entryDraft)) {
           navigateToEntry(collection.name, newSlug);
         }

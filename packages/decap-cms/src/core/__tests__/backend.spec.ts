@@ -937,6 +937,88 @@ describe('Backend', () => {
       expect(entryPassedToRaw.path).toBe('data/config.json');
       expect(entryPassedToRaw.data.title).toBe('modified');
     });
+
+    describe('nested collections with a path of their own', () => {
+      const config = { backend: { commit_messages: {} } };
+      const collection = {
+        name: 'pages',
+        type: FOLDER,
+        folder: '_pages',
+        create: true,
+        extension: 'md',
+        fields: [{ name: 'title', widget: 'string' }],
+        nested: { depth: 10 },
+        meta: { path: { label: 'Path', widget: 'string', index_file: 'index' } },
+      };
+
+      function setup(existingPaths: string[] = []) {
+        // Paths are case sensitive in a git repository.
+        const implementation = {
+          init: vi.fn(() => implementation),
+          persistEntry: vi.fn(),
+          getEntry: vi.fn((path: string) =>
+            existingPaths.includes(path)
+              ? Promise.resolve({ file: { path }, content: { kind: 'raw', raw: 'data' } })
+              : Promise.reject(Object.assign(new Error('Not Found'), { status: 404 }))
+          ),
+        };
+        const backend = new Backend(implementation as any, { config, backendName: 'test' } as any);
+        backend.currentUser = vi.fn().mockResolvedValue({ login: 'user', name: 'User' });
+        backend.entryToRaw = vi.fn().mockReturnValue('content');
+        backend.invokePreSaveEvent = vi.fn().mockResolvedValue(undefined);
+
+        function persist(entry: Record<string, unknown>, overrides: Record<string, unknown> = {}) {
+          return backend.persistEntry({
+            config,
+            collection: { ...collection, ...overrides },
+            entryDraft: { entry },
+            assetProxies: [],
+            usedSlugs: [],
+          } as any);
+        }
+
+        function savedFile() {
+          return implementation.persistEntry.mock.calls[0][0].dataFiles[0];
+        }
+
+        return { implementation, persist, savedFile };
+      }
+
+      beforeEach(() => {
+        mockEntryCodecRegistry();
+      });
+
+      it('returns a slug matching the path of a new entry', async () => {
+        const { persist, savedFile } = setup();
+
+        const slug = await persist({ data: { title: 'Test' }, meta: { path: 'Guides/API' }, newRecord: true });
+
+        expect(slug).toBe('Guides/API/index');
+        expect(savedFile().path).toBe('_pages/Guides/API/index.md');
+      });
+
+      it('keeps the slug of an existing entry', async () => {
+        const { persist, savedFile } = setup();
+
+        const slug = await persist({
+          slug: 'Guides/index',
+          path: '_pages/Guides/index.md',
+          data: { title: 'Test' },
+          meta: { path: 'Guides' },
+        });
+
+        expect(slug).toBe('Guides/index');
+        expect(savedFile().newPath).toBeUndefined();
+      });
+
+      it('looks for an existing file at the path of a new entry', async () => {
+        const { implementation, persist } = setup(['_pages/Guides/index.md']);
+
+        await persist({ data: { title: 'Test' }, meta: { path: 'Guides' }, newRecord: true });
+
+        expect(implementation.getEntry).toHaveBeenNthCalledWith(1, '_pages/Guides/index.md', false);
+      });
+    });
   });
 
   describe('deleteEntry', () => {

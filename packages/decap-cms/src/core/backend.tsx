@@ -1,9 +1,8 @@
-import { escapeRegExp, flatten, get, set, sortBy, trim, uniq } from 'lodash-es';
+import { escapeRegExp, flatten, get, set, sortBy, uniq } from 'lodash-es';
 
 import { rawContent } from '@/lib/backend/index';
 import {
   asyncLock,
-  basename,
   blobToFileObj,
   Cursor,
   CURSOR_COMPATIBILITY_SYMBOL,
@@ -12,7 +11,6 @@ import {
   extname,
   fuzzyFilter,
   getPathDepth,
-  join,
   localForage,
   LocalSearchError,
 } from '@/lib/util/index';
@@ -379,10 +377,7 @@ function sortByScore(a: FuzzyFilterResult<EntryValue>, b: FuzzyFilterResult<Entr
 }
 
 export function slugFromCustomPath(collection: CmsCollectionState, customPath: string) {
-  const folderPath = (collection.folder || '') as string;
-  const entryPath = customPath.toLowerCase().replace(folderPath.toLowerCase(), '');
-  const slug = join(dirname(trim(entryPath, '/')), basename(entryPath, extname(customPath)));
-  return slug;
+  return selectEntrySlug(collection, customPath) ?? '';
 }
 
 interface AuthStore {

@@ -66,10 +66,9 @@ const selectors = {
     },
     entrySlug(collection: Collection, path: string) {
       const folder = (collection.folder as string).replace(/\/$/, '');
-      return path
-        .split(folder + '/')
-        .pop()
-        ?.replace(new RegExp(`\\.${escapeRegExp(this.entryExtension(collection))}$`), '');
+      const prefix = folder ? `${folder}/` : '';
+      const entryPath = prefix && path.startsWith(prefix) ? path.slice(prefix.length) : path;
+      return entryPath.replace(new RegExp(`\\.${escapeRegExp(this.entryExtension(collection))}$`), '');
     },
     allowNewEntries(collection: Collection) {
       return collection.create;
