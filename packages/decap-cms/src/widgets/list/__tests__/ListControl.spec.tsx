@@ -674,6 +674,28 @@ describe('ListControl', () => {
   // DCMS-984: pin the four structural mode config keys (`fields`, `field`, `types`,
   // `add_to_top`) documented in ../README.md.
 
+  // decaporg #8081
+  it.each([
+    ['a number', 1],
+    ['an object', { code: 'a' }],
+    ['null', null],
+  ])('should remove %s from a single field list that has metadata', (_, item) => {
+    const field = {
+      name: 'list',
+      label: 'List',
+      field: { label: 'Author', name: 'author', widget: 'relation', collection: 'authors' },
+    };
+    const metadata = { author: { authors: { 1: { title: 'A' }, 2: { title: 'B' } } } };
+    const { getAllByText } = render(
+      <ListControl {...props} field={field} metadata={metadata} value={[item, 2]} />,
+    );
+
+    fireEvent.click(getAllByText('Remove')[0]);
+
+    expect(props.onChange).toHaveBeenCalledTimes(1);
+    expect(props.onChange).toHaveBeenCalledWith([2], { list: metadata });
+  });
+
   it('should use `fields` (multiple mode) defaults when adding an item', () => {
     const field = {
       name: 'list',

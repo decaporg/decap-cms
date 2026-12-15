@@ -584,7 +584,9 @@ const ListControl = React.forwardRef<ListControlHandle, ListControlProps>(
       const value = inputValue && Array.isArray(inputValue) ? inputValue : inputValue ? [inputValue] : [];
 
       const val = { ...value };
-      const metadataRemovePath = isSingleField ? val[index] : Object.values(val[index]);
+      // A single field's item is the widget's own value, which may be a number,
+      // an object or null, so wrap it rather than spread it.
+      const metadataRemovePath = isSingleField ? [val[index]] : Object.values(val[index] ?? {});
       const parsedMetadata = metadata && !isEmpty(metadata)
         ? {
           [collectionName]: omit(metadata, ...metadataRemovePath),
