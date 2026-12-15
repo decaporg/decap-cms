@@ -3,13 +3,8 @@ import styled from '@emotion/styled';
 import { memoize, partial, uniqueId } from 'lodash-es';
 import React from 'react';
 
-import {
-  clearFieldErrors,
-  persistQuickCreateEntry,
-  tryLoadEntry,
-  validateMetaField,
-} from '@/core/actions/entries';
-import { addAsset, boundGetAsset } from '@/core/actions/media';
+import { clearFieldErrors, persistQuickCreateEntry, tryLoadEntry, validateMetaField } from '@/core/actions/entries';
+import { addAsset } from '@/core/actions/media';
 import {
   clearMediaControl,
   openMediaLibrary,
@@ -18,6 +13,7 @@ import {
   removeMediaControl,
 } from '@/core/actions/mediaLibrary';
 import { clearSearch, query } from '@/core/actions/search';
+import { useGetAsset } from '@/core/hooks/useGetAsset';
 import { useAppDispatch, useAppSelector } from '@/core/hooks/useRedux';
 import { useTranslate } from '@/core/i18n';
 import { editorApi } from '@/core/lib/editorApi';
@@ -586,11 +582,6 @@ const stable = {
     const state = store.getState() as State;
     return state.entryDraft.entry;
   },
-
-  getBoundedAsset(collection: Collection, entry: EntryMap) {
-    const dispatch = store.dispatch;
-    return boundGetAsset(dispatch as never, collection, entry);
-  },
 };
 
 interface ConnectedEditorControlProps {
@@ -634,12 +625,7 @@ export default function ConnectedEditorControl(props: ConnectedEditorControlProp
     () => stable.validateMetaField(collection),
     [collection],
   );
-  const boundGetAssetForEntry = React.useMemo(
-    () => stable.getBoundedAsset(collection, stable.getEntry()),
-    // recompute when collection changes; entry is read live via stable.getEntry on each call
-
-    [collection],
-  );
+  const boundGetAssetForEntry = useGetAsset(collection, stable.getEntry());
 
   const inner = (
     <EditorControl

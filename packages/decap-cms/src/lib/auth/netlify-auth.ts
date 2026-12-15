@@ -98,12 +98,18 @@ class Authenticator {
     this.auth_endpoint = trim(config.auth_endpoint, '/') || AUTH_ENDPOINT;
   }
 
+  // Any page of the provider's origin open in another window could post the
+  // same strings: only the popup this authenticator opened may answer.
+  private isAuthWindow(e: MessageEvent): boolean {
+    return !this.authWindow || e.source === this.authWindow;
+  }
+
   handshakeCallback(
     options: NetlifyAuthenticateOptions,
     cb: NetlifyAuthCallback,
   ): (e: MessageEvent) => void {
     const fn = (e: MessageEvent): void => {
-      if (e.data === 'authorizing:' + options.provider && e.origin === this.base_origin) {
+      if (e.data === 'authorizing:' + options.provider && e.origin === this.base_origin && this.isAuthWindow(e)) {
         window.removeEventListener('message', fn, false);
         window.addEventListener('message', this.authorizeCallback(options, cb), false);
         return this.authWindow?.postMessage(e.data, e.origin);
@@ -117,7 +123,7 @@ class Authenticator {
     cb: NetlifyAuthCallback,
   ): (e: MessageEvent) => void {
     const fn = (e: MessageEvent): void => {
-      if (e.origin !== this.base_origin) {
+      if (e.origin !== this.base_origin || !this.isAuthWindow(e)) {
         return;
       }
 
@@ -232,7 +238,14 @@ class Authenticator {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body,
-    }).then(res => res.json() as Promise<NetlifyAuthResult>);
+    }).then(async res => {
+      const data = (await res.json().catch(() => null)) as (NetlifyAuthResult & NetlifyErrorPayload) | null;
+      // A refused refresh is an error, not a result without a token.
+      if (!res.ok || !data) {
+        throw new NetlifyError({ message: data?.message || `Token refresh failed (${res.status})` });
+      }
+      return data;
+    });
 
     // Return a promise if a callback wasn't provided
     if (!cb) {
