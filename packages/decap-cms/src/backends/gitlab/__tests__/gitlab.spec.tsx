@@ -568,6 +568,41 @@ describe('gitlab backend', () => {
       );
     });
 
+    // decaporg #8076
+    it('recovers a later API request after a token refresh has failed', async () => {
+      backend = resolveBackend(pkceConfig);
+      interceptAuth(backend);
+      await backend.authenticate(pkceCredentials);
+
+      const api = mockApi(backend);
+      api
+        .get('/user')
+        .times(2)
+        .matchHeader('authorization', 'Bearer EXPIRED_TOKEN')
+        .reply(401, unauthorizedTokenResponse);
+      api
+        .get('/user')
+        .matchHeader('authorization', 'Bearer NEW_TOKEN')
+        .reply(200, resp.user.success);
+      const refresh = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('temporarily_unavailable'))
+        .mockResolvedValue({ token: 'NEW_TOKEN', refresh_token: 'NEW_REFRESH_TOKEN' });
+      backend.implementation.authenticator = { refresh };
+      const req = { url: `${backend.implementation.apiRoot}/user` };
+
+      await expect(backend.implementation.apiRequestFunction(req)).rejects.toThrow('temporarily_unavailable');
+      expect(authStore.retrieve()).toEqual(expect.objectContaining(pkceCredentials));
+
+      const response = await backend.implementation.apiRequestFunction(req);
+      expect(response.status).toBe(200);
+      expect(refresh).toHaveBeenCalledTimes(2);
+      expect(await backend.getToken()).toBe('NEW_TOKEN');
+      expect(authStore.retrieve()).toEqual(
+        expect.objectContaining({ token: 'NEW_TOKEN', refresh_token: 'NEW_REFRESH_TOKEN' }),
+      );
+    });
+
     it('does not try to refresh when not using pkce auth', async () => {
       backend = resolveBackend(defaultConfig);
       interceptAuth(backend);
@@ -950,7 +985,10 @@ describe('gitlab backend', () => {
       it('still closes the thread when a single file enables notes', async () => {
         backend = resolveBackend({
           ...defaultConfig,
-          collections: [{ ...collectionFilesConfig, files: [{ ...collectionFilesConfig.files[0], editor: { notes: true } }] }],
+          collections: [{
+            ...collectionFilesConfig,
+            files: [{ ...collectionFilesConfig.files[0], editor: { notes: true } }],
+          }],
         });
         interceptAuth(backend, { userResponse: notesUser });
         await backend.authenticate(mockCredentials);

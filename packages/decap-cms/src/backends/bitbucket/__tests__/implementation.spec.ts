@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import BitbucketBackend from '@/backends/bitbucket/implementation';
 import { Cursor, CURSOR_COMPATIBILITY_SYMBOL } from '@/lib/util/index';
@@ -163,5 +163,60 @@ describe('bitbucket backend entry reads', () => {
       },
     ]);
     expect(cursor.meta?.['extension']).toBe('md');
+  });
+});
+
+const BITBUCKET = 'https://api.bitbucket.org/2.0';
+
+const expiredTokenResponse = {
+  type: 'error',
+  error: { message: 'Access token expired. Use your refresh token to obtain a new access token.' },
+};
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+function authorizationOf(init: RequestInit | undefined) {
+  return new Headers(init?.headers).get('Authorization');
+}
+
+// decaporg #8076
+describe('bitbucket backend token refresh', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('recovers a later API request after a token refresh has failed', async () => {
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+      Promise.resolve(
+        authorizationOf(init) === 'Bearer NEW_TOKEN'
+          ? jsonResponse({ username: 'user' })
+          : jsonResponse(expiredTokenResponse, 401),
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const updateUserCredentials = vi.fn();
+    const refresh = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Temporary token endpoint failure'))
+      .mockResolvedValue({ token: 'NEW_TOKEN', refresh_token: 'NEW_REFRESH_TOKEN' });
+    const backend = new BitbucketBackend(makeConfig(), { updateUserCredentials } as never);
+    backend.token = 'EXPIRED_TOKEN';
+    backend.refreshToken = 'REFRESH_TOKEN';
+    backend.authenticator = { refresh } as never;
+
+    await expect(backend.apiRequestFunction(`${BITBUCKET}/user`)).rejects.toThrow('Temporary token endpoint failure');
+    expect(updateUserCredentials).not.toHaveBeenCalled();
+
+    const response = await backend.apiRequestFunction(`${BITBUCKET}/user`);
+
+    expect(response.status).toBe(200);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    expect(await backend.getToken()).toBe('NEW_TOKEN');
+    expect(updateUserCredentials).toHaveBeenCalledExactlyOnceWith({
+      token: 'NEW_TOKEN',
+      refresh_token: 'NEW_REFRESH_TOKEN',
+    });
   });
 });

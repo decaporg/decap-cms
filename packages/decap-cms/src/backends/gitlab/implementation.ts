@@ -272,18 +272,23 @@ export default class GitLab implements BackendImplementation {
 
     this.refreshedTokenPromise = this.authenticator!.refresh({
       refresh_token: this.refreshToken,
-    }).then(({ token, refresh_token }) => {
-      const newRefreshToken = refresh_token as string | undefined;
-      this.token = token;
-      this.refreshToken = newRefreshToken;
-      this.refreshedTokenPromise = undefined;
+    })
+      .then(({ token, refresh_token }) => {
+        const newRefreshToken = refresh_token as string | undefined;
+        this.token = token;
+        this.refreshToken = newRefreshToken;
 
-      this.updateUserCredentials({ token, refresh_token: newRefreshToken });
-      if (this.api) {
-        this.api.token = token;
-      }
-      return token;
-    });
+        this.updateUserCredentials({ token, refresh_token: newRefreshToken });
+        if (this.api) {
+          this.api.token = token;
+        }
+        return token;
+      })
+      // Also after a failure: a rejected promise left here would fail every
+      // later request without trying again.
+      .finally(() => {
+        this.refreshedTokenPromise = undefined;
+      });
 
     return this.refreshedTokenPromise;
   }

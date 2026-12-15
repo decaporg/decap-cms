@@ -276,16 +276,21 @@ export default class BitbucketBackend implements BackendImplementation {
         provider: 'bitbucket',
         refresh_token: this.refreshToken as string,
       }) as Promise<NetlifyAuthResult>
-    ).then(result => {
-      const token = result.token as string;
-      const refresh_token = result['refresh_token'] as string | undefined;
-      this.token = token;
-      this.refreshToken = refresh_token;
-      this.refreshedTokenPromise = undefined;
+    )
+      .then(result => {
+        const token = result.token as string;
+        const refresh_token = result['refresh_token'] as string | undefined;
+        this.token = token;
+        this.refreshToken = refresh_token;
 
-      this.updateUserCredentials({ token, refresh_token: refresh_token as string });
-      return token;
-    });
+        this.updateUserCredentials({ token, refresh_token: refresh_token as string });
+        return token;
+      })
+      // Also after a failure: a rejected promise left here would fail every
+      // later request without trying again.
+      .finally(() => {
+        this.refreshedTokenPromise = undefined;
+      });
 
     return this.refreshedTokenPromise;
   }
