@@ -738,6 +738,16 @@ const ListControl = React.forwardRef<ListControlHandle, ListControlProps>(
         }
       }
 
+      // A list with a single non-object `field` stores that widget's value
+      // directly (see `handleChangeFor`), so key it by the field name before
+      // handing it to ObjectControl. Otherwise an object value, such as the
+      // code widget's `{ code, lang }`, would be looked up by the field name
+      // and the widget would get nothing.
+      const singleField = field.field;
+      const objectValue = getValueType() === valueTypes.SINGLE && singleField && singleField.widget !== 'object'
+        ? { [singleField.name]: item }
+        : (item as Record<string, unknown>);
+
       // Explicit, known panel id: Base UI's Collapsible.Trigger only emits
       // `aria-controls` when `open` is true (upstream gap, see DCMS-1725),
       // so we own the id and backfill `aria-controls` on the trigger
@@ -783,7 +793,7 @@ const ListControl = React.forwardRef<ListControlHandle, ListControlProps>(
             <Collapsible.Panel id={itemPanelId} keepMounted css={styles.collapsiblePanel}>
               <ObjectControl
                 classNameWrapper={classNameWrapper}
-                value={item as Record<string, unknown>}
+                value={objectValue}
                 field={f as CmsFieldObject & CmsFieldBase}
                 onChangeObject={handleChangeFor(index) as (...args: unknown[]) => unknown}
                 editorControl={editorControl}
