@@ -318,11 +318,11 @@ export class EditorToolbar extends Component {
     }
   }
 
-  // Cancels any earlier poll. 24 attempts × 5s ≈ 2 min, long enough for a site build.
+  // Cancels any earlier poll. 6 attempts with back-off span ~2 min, enough for a site build.
   pollDeployPreview() {
     this._pollController?.abort();
     this._pollController = new AbortController();
-    this.props.loadDeployPreview({ maxAttempts: 24, signal: this._pollController.signal });
+    this.props.loadDeployPreview({ maxAttempts: 6, signal: this._pollController.signal });
   }
 
   componentWillUnmount() {
