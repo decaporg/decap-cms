@@ -423,6 +423,10 @@ export function selectFieldsComments(collection: Collection, entryMap: EntryMap)
   return comments;
 }
 
+export function selectRejectsSlugCollisions(collection: Collection) {
+  return collection.slug_collision === 'reject';
+}
+
 export function selectHasMetaPath(collection: Collection) {
   return (
     collection.folder

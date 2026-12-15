@@ -1040,6 +1040,16 @@ Matching rule, from `filterEntries`:
 - **Array `.includes()` membership** when the entry's `field` value is an array — `value` just needs
   to be one of the array's elements, regardless of array order or length.
 
+### `collection.slug_collision` (folder collections)
+
+What happens when a new entry's slug is already taken by another entry (published, or in the
+editorial workflow, in any locale):
+
+- `suffix` (the default): the new entry is numbered, e.g. `my-post-1`.
+- `reject`: the save fails with an error that names the taken path, and nothing is written. Moving
+  an existing entry through its [`meta.path`](#collectionmetapath-folder-collections) field onto
+  another entry's path is refused the same way.
+
 ### `collection.meta.path` (folder collections)
 
 ```yaml

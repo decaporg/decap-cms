@@ -185,6 +185,11 @@
         "identifier_field": { "type": "string" },
         "summary": { "type": "string" },
         "slug": { "type": "string" },
+        "slug_collision": {
+          "type": "string",
+          "enum": ["suffix", "reject"],
+          "description": "What to do when a new entry's slug is already taken: number the new one (`suffix`, the default) or refuse to save it (`reject`)."
+        },
         "path": { "type": "string" },
         "preview_path": { "type": "string" },
         "preview_path_date_field": { "type": "string" },

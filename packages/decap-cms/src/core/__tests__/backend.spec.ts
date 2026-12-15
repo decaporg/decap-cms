@@ -1018,6 +1018,32 @@ describe('Backend', () => {
 
         expect(implementation.getEntry).toHaveBeenNthCalledWith(1, '_pages/Guides/index.md', false);
       });
+
+      describe('moving an existing entry with slug_collision: reject', () => {
+        const moved = {
+          slug: 'old/index',
+          path: '_pages/old/index.md',
+          data: { title: 'Test' },
+          meta: { path: 'other' },
+        };
+
+        it('refuses a path another entry has', async () => {
+          const { implementation, persist } = setup(['_pages/other/index.md']);
+
+          await expect(persist(moved, { slug_collision: 'reject' })).rejects.toThrow(
+            'An entry already exists at "_pages/other/index.md"',
+          );
+          expect(implementation.persistEntry).not.toHaveBeenCalled();
+        });
+
+        it('allows a free path', async () => {
+          const { persist, savedFile } = setup();
+
+          await persist(moved, { slug_collision: 'reject' });
+
+          expect(savedFile().newPath).toBe('_pages/other/index.md');
+        });
+      });
     });
   });
 
@@ -1273,6 +1299,99 @@ describe('Backend', () => {
         'posts/some-post-title-1/index.md',
         'posts/some-post-title-2/index.md',
       ]);
+    });
+
+    // decaporg #7999
+    describe('with slug_collision', () => {
+      function postsCollection(overrides: Record<string, unknown> = {}) {
+        return {
+          name: 'posts',
+          fields: [{ name: 'title' }],
+          type: FOLDER,
+          folder: 'posts',
+          slug: '{{slug}}',
+          path: '{{slug}}/index',
+          slug_collision: 'reject',
+          ...overrides,
+        };
+      }
+
+      function setup(implementation: Record<string, unknown>, config: Record<string, unknown> = {}) {
+        vi.mocked(sanitizeSlug).mockReturnValue('some-post-title');
+        vi.mocked(sanitizeChar).mockReturnValue('-');
+        const backend = new Backend(
+          { init: () => implementation, ...implementation } as any,
+          { config, backendName: 'github' } as any,
+        );
+        return (collection: unknown, usedSlugs: string[] = []) =>
+          backend.generateUniqueSlug(
+            collection as any,
+            { title: 'some post title' },
+            config as any,
+            usedSlugs,
+            undefined,
+          );
+      }
+
+      const found = { file: { path: 'x' }, content: { kind: 'raw', raw: 'data' } };
+
+      it('rejects an existing slug', async () => {
+        const getEntry = vi.fn().mockResolvedValue(found);
+
+        await expect(setup({ getEntry })(postsCollection())).rejects.toThrow(
+          'An entry already exists at "posts/some-post-title/index.md". Change the entry identifier or path.',
+        );
+        expect(getEntry).toHaveBeenCalledTimes(1);
+      });
+
+      it('rejects a slug reserved by another loaded entry', async () => {
+        const getEntry = vi.fn();
+
+        await expect(setup({ getEntry })(postsCollection(), ['some-post-title/index'])).rejects.toThrow(
+          'An entry already exists at "posts/some-post-title/index.md"',
+        );
+        expect(getEntry).not.toHaveBeenCalled();
+      });
+
+      it('rejects a slug reserved by an unpublished workflow entry', async () => {
+        const getEntry = vi.fn();
+        const unpublishedEntry = vi.fn().mockResolvedValue({ slug: 'some-post-title/index' });
+        const generate = setup({ getEntry, unpublishedEntry }, { publish_mode: 'editorial_workflow' });
+
+        await expect(generate(postsCollection())).rejects.toThrow(
+          'An entry already exists at "posts/some-post-title/index.md"',
+        );
+        expect(unpublishedEntry).toHaveBeenCalledWith({ collection: 'posts', slug: 'some-post-title/index' });
+        expect(getEntry).not.toHaveBeenCalled();
+      });
+
+      it('rejects a slug published only at a non-default i18n locale path', async () => {
+        const getEntry = vi.fn((path: string) =>
+          path === 'posts/fr/some-post-title.md'
+            ? Promise.resolve(found)
+            : Promise.reject(Object.assign(new Error('Not Found'), { status: 404 }))
+        );
+        const collection = postsCollection({
+          path: undefined,
+          i18n: { structure: 'multiple_folders', locales: ['en', 'fr'], default_locale: 'en' },
+        });
+
+        await expect(setup({ getEntry })(collection)).rejects.toThrow(
+          'An entry already exists at "posts/some-post-title.md"',
+        );
+        expect(getEntry.mock.calls.map(([path]) => path)).toEqual([
+          'posts/en/some-post-title.md',
+          'posts/fr/some-post-title.md',
+        ]);
+      });
+
+      it('numbers an existing slug when the policy is suffix', async () => {
+        const getEntry = vi.fn().mockResolvedValueOnce(found).mockResolvedValueOnce(undefined);
+
+        await expect(setup({ getEntry })(postsCollection({ slug_collision: 'suffix' }))).resolves.toBe(
+          'some-post-title-1/index',
+        );
+      });
     });
 
     it('keeps a nested collision candidate distinct within the byte cap', async () => {

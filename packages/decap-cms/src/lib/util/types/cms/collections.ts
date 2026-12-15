@@ -37,6 +37,11 @@ export interface CmsCollection {
   identifier_field?: string | undefined;
   summary?: string | undefined;
   slug?: string | undefined;
+  /**
+   * What to do when a new entry's slug is already taken: number the new one
+   * (`suffix`, the default) or refuse to save it (`reject`).
+   */
+  slug_collision?: 'suffix' | 'reject' | undefined;
   preview_path?: string | undefined;
   preview_path_date_field?: string | undefined;
   preview_path_preserve_slashes?: boolean | undefined;
@@ -152,6 +157,7 @@ export type CmsCollectionState = {
   identifier_field?: string,
   path?: string,
   slug?: string,
+  slug_collision?: 'suffix' | 'reject',
   label_singular?: string,
   label: string,
   sortable_fields: CmsSortableField[],

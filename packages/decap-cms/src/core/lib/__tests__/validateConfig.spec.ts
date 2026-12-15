@@ -1113,5 +1113,17 @@ describe('config', () => {
         }).not.toThrow();
       });
     });
+
+    it.each(['suffix', 'reject'])('accepts slug_collision: %s', policy => {
+      expect(() => {
+        validateConfig(merge({}, validConfig, { collections: [{ slug_collision: policy }] }));
+      }).not.toThrow();
+    });
+
+    it('rejects an unknown slug_collision policy', () => {
+      expect(() => {
+        validateConfig(merge({}, validConfig, { collections: [{ slug_collision: 'overwrite' }] }));
+      }).toThrow("'collections[0].slug_collision' must be equal to one of the allowed values");
+    });
   });
 });

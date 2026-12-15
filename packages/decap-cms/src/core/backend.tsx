@@ -31,7 +31,7 @@ import {
 import {
   formatI18nBackup,
   getEntryFilePaths,
-  getFilePath,
+  getFilePaths,
   getI18nBackup,
   getI18nDataFiles,
   getI18nEntry,
@@ -56,6 +56,7 @@ import {
   selectHasMetaPath,
   selectInferredField,
   selectMediaFolders,
+  selectRejectsSlugCollisions,
 } from './reducers/collections';
 import { selectUseWorkflow } from './reducers/config';
 import { selectEntry, selectMediaFilePath } from './reducers/entries';
@@ -839,26 +840,52 @@ export class Backend {
     // For multiple_files/multiple_folders i18n the entry does not live at
     // `path` itself but at the localised variants of it, so probing `path`
     // always misses, and a miss here licenses reusing the slug, which
-    // overwrites the existing entry's files. The default locale is written
-    // for every entry, so one probe still answers the question.
-    let entryPath = path;
-    if (hasI18n(collection)) {
-      const { structure, defaultLocale } = getI18nInfo(collection) as I18nInfo;
-      entryPath = getFilePath(
-        structure as I18N_STRUCTURE,
-        selectFolderEntryExtension(collection),
-        path,
-        slug,
-        defaultLocale,
-      );
+    // overwrites the existing entry's files. Every locale is probed, since a
+    // translation may exist even when the default locale does not.
+    const paths = hasI18n(collection)
+      ? getFilePaths(collection, selectFolderEntryExtension(collection), path, slug)
+      : [path];
+    for (const filePath of paths) {
+      const exists = await this.implementation
+        .getEntry(filePath, useWorkflow)
+        .then(loaded => contentExists(loaded.content))
+        .catch(() => false);
+      if (exists) return true;
     }
 
-    const publishedEntry = await this.implementation
-      .getEntry(entryPath, useWorkflow)
-      .then(loaded => contentExists(loaded.content))
-      .catch(() => false);
+    return false;
+  }
 
-    return publishedEntry;
+  async slugExists(
+    collection: CmsCollectionState,
+    config: CmsConfig,
+    usedSlugs: string[],
+    slug: string,
+  ) {
+    // Check the loaded entries before asking the repo.
+    return (
+      usedSlugs.includes(slug)
+      || Boolean(
+        await this.entryExist(
+          collection,
+          selectEntryPath(collection, slug) as string,
+          slug,
+          selectUseWorkflow(config),
+        ),
+      )
+    );
+  }
+
+  async assertNoSlugCollision(
+    collection: CmsCollectionState,
+    config: CmsConfig,
+    usedSlugs: string[],
+    slug: string,
+  ) {
+    if (await this.slugExists(collection, config, usedSlugs, slug)) {
+      const path = selectEntryPath(collection, slug) as string;
+      throw new Error(`An entry already exists at "${path}". Change the entry identifier or path.`);
+    }
   }
 
   async generateUniqueSlug(
@@ -892,19 +919,14 @@ export class Backend {
         ? `${truncateSlug(slug, maxBytes - utf8ByteLength(suffix), slugConfig)}${suffix}`
         : slug;
     }
-    let i = 1;
     let uniqueSlug = fitSlug();
+    if (selectRejectsSlugCollisions(collection)) {
+      await this.assertNoSlugCollision(collection, config, usedSlugs, uniqueSlug);
+      return uniqueSlug;
+    }
 
-    // Check for duplicate slug in loaded entities store first before repo
-    while (
-      usedSlugs.includes(uniqueSlug)
-      || (await this.entryExist(
-        collection,
-        selectEntryPath(collection, uniqueSlug) as string,
-        uniqueSlug,
-        selectUseWorkflow(config),
-      ))
-    ) {
+    let i = 1;
+    while (await this.slugExists(collection, config, usedSlugs, uniqueSlug)) {
       // With a collection `path`, the suffix goes after the slug in it, so
       // `post/index` becomes `post-1/index` rather than `post/index-1`.
       uniqueSlug = fitSlug(`${sanitizeChar(' ', slugConfig)}${i++}`);
@@ -1745,12 +1767,21 @@ export class Backend {
     } else {
       const slug = entryDraft.entry?.slug;
       const path = entryDraft.entry?.path;
+      const newPath = customPath === path ? undefined : customPath;
+      if (newPath && selectRejectsSlugCollisions(collection)) {
+        await this.assertNoSlugCollision(
+          collection,
+          config,
+          usedSlugs,
+          slugFromCustomPath(collection, newPath),
+        );
+      }
       dataFile = {
         path,
         // for workflow entries we refresh the slug on publish
         slug: customPath && !useWorkflow ? slugFromCustomPath(collection, customPath) : slug,
         raw: this.entryToRaw(collection, entryDraft.entry),
-        newPath: customPath === path ? undefined : customPath,
+        newPath,
       };
     }
 
