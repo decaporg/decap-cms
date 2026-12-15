@@ -8,7 +8,13 @@ import {
   loadEntries as actionLoadEntries,
   traverseCollectionCursor as actionTraverseCollectionCursor,
 } from '@/core/actions/entries';
-import { extractSearchFields, getCollectionSearchFields, matchesSearchClauses, parseSearchTerm } from '@/core/backend';
+import {
+  anyFieldContains,
+  extractSearchFields,
+  getCollectionSearchFields,
+  matchesSearchClauses,
+  parseSearchTerm,
+} from '@/core/backend';
 import { useTranslate } from '@/core/i18n';
 import { selectUnpublishedEntriesByStatus, selectUnpublishedEntry } from '@/core/reducers';
 import { selectEntryCollectionTitle } from '@/core/reducers/collections';
@@ -136,7 +142,7 @@ export function filterEntriesBySearchQuery(
     // clause matcher only reads those, so the cast is safe at runtime.
     const entryValue = entry as unknown as EntryValue;
 
-    if (!matchesSearchClauses(entryValue, searchFields, clauses)) {
+    if (!matchesSearchClauses(entryValue, searchFields, clauses, collection)) {
       return false;
     }
     if (!freeTextQuery) {
@@ -147,7 +153,8 @@ export function filterEntriesBySearchQuery(
     if (typeof title === 'string' && title.toLowerCase().includes(freeTextQuery)) {
       return true;
     }
-    return extractFields(entryValue).toLowerCase().includes(freeTextQuery);
+    return extractFields(entryValue).toLowerCase().includes(freeTextQuery)
+      || anyFieldContains(collection, entryValue, freeTextQuery);
   });
 }
 

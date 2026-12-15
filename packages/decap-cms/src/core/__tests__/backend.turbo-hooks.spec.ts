@@ -127,13 +127,23 @@ describe('Backend hooks for caching backends', () => {
       + 'sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.';
     const bodyPosts = [{ path: 'posts/hello.md', slug: 'hello', data: { title: 'Hello world', body } }];
 
-    it('does not match the body on a backend that does not search it', async () => {
+    it('does not fuzzy-match the body on a backend that does not search it', async () => {
       const implementation: Record<string, unknown> = {};
       implementation.init = () => implementation;
       const backend = backendWith(implementation);
       backend.listAllEntries = vi.fn(() => Promise.resolve(bodyPosts)) as never;
 
-      expect(await backend.search([collection], 'cat')).toEqual({ entries: [] });
+      // "cast" is a subsequence of "cat sat", but not a substring of the body.
+      expect(await backend.search([collection], 'cast')).toEqual({ entries: [] });
+    });
+
+    it('finds a term that appears in the body', async () => {
+      const implementation: Record<string, unknown> = {};
+      implementation.init = () => implementation;
+      const backend = backendWith(implementation);
+      backend.listAllEntries = vi.fn(() => Promise.resolve(bodyPosts)) as never;
+
+      expect(await backend.search([collection], 'CAT SAT')).toEqual({ entries: bodyPosts });
     });
 
     it('matches the body on a backend that searches it server-side', async () => {

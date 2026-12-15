@@ -876,7 +876,9 @@ collections:
 
 `search_fields` selects the entry field paths included in collection search. Nested paths use dot
 notation. When omitted, search fields continue to be inferred from title, short-title, author, and
-summary fields (or all top-level fields in a files collection).
+summary fields (or all top-level fields in a files collection). Those decide the ranking; an entry
+that only has the text somewhere else, such as its body or a value inside a list, is found too and
+listed after them. With `search_fields` set, only those fields are searched.
 
 ```yaml
 collections:
@@ -893,7 +895,7 @@ collections:
 The collection search box accepts the following query forms:
 
 - `migration guide` uses the existing case-insensitive fuzzy search.
-- `"migration guide"` requires that exact phrase within one searchable field.
+- `"migration guide"` requires that exact phrase within one field.
 - `author.name:ada` limits a case-insensitive substring match to one configured field.
 - `title:"migration guide"` combines a field restriction with an exact phrase.
 - `date:2025-01-01..2025-12-31` applies an inclusive range. Open ranges such as `date:2025-01-01..`

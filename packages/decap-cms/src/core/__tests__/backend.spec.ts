@@ -2046,6 +2046,48 @@ describe('Backend', () => {
       expect(results).toEqual({ entries: [] });
     });
 
+    // decaporg #8089
+    describe('in fields outside the search fields', () => {
+      const linkFile = {
+        path: 'files/links.md',
+        slug: 'links',
+        data: { links: [{ label: 'Wilson Profile', url: 'https://example.com' }] },
+      };
+      const orgPost = { path: 'posts/org.md', slug: 'org', data: { title: 'A', org: 'Wilson and Co' } };
+      const titlePost = { path: 'posts/wilson.md', slug: 'wilson', data: { title: 'Wilson' } };
+      const linksCollection = {
+        name: 'files',
+        files: [{ name: 'links', fields: [{ name: 'links', widget: 'list' }] }],
+        type: FILES,
+      };
+
+      beforeEach(() => {
+        backend.listAllEntries = vi.fn(collection =>
+          Promise.resolve(collection.name === 'files' ? [linkFile] : [orgPost, titlePost])
+        );
+      });
+
+      it('finds text in any field, nested lists and objects included, after the ranked matches', async () => {
+        expect(await backend.search([linksCollection, collections[0]], 'wilson')).toEqual({
+          entries: [titlePost, linkFile, orgPost],
+        });
+      });
+
+      it('finds a quoted phrase there too', async () => {
+        expect(await backend.search([collections[0]], '"wilson and"')).toEqual({ entries: [orgPost] });
+      });
+
+      it('does not for a single character', async () => {
+        backend.listAllEntries = vi.fn().mockResolvedValue([orgPost]);
+        expect(await backend.search([collections[0]], 'w')).toEqual({ entries: [] });
+      });
+
+      it('stays within `search_fields` when the collection sets them', async () => {
+        const limited = { ...collections[0], search_fields: ['title'] };
+        expect(await backend.search([limited], 'wilson')).toEqual({ entries: [titlePost] });
+      });
+    });
+
     it('should search collections by summary description', async () => {
       const results = await backend.search(
         collections.map(c => ({ ...c, summary: '{{description}}' })),

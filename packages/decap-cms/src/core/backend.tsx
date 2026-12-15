@@ -224,11 +224,52 @@ function compareRangeValue(value: string, boundary: string, upperBoundary = fals
   return value.localeCompare(boundary);
 }
 
-export function matchesSearchClauses(entry: EntryValue, searchFields: string[], clauses: SearchClause[]) {
+const MIN_FIELD_SEARCH_LENGTH = 2;
+// Below any fuzzy score, so these sort after the ranked matches.
+const FIELD_MATCH_SCORE = -Infinity;
+
+function containsTerm(value: unknown, pattern: RegExp): boolean {
+  if (typeof value === 'string' || typeof value === 'number') {
+    return pattern.test(String(value));
+  }
+  if (value && typeof value === 'object') {
+    return Object.values(value).some(item => containsTerm(item, pattern));
+  }
+  return false;
+}
+
+/**
+ * Whether a term appears in any field of the entry, including its body and the
+ * values inside lists and objects. A plain substring match: unlike fuzzy
+ * matching, it doesn't hit a long body just because that contains the term's
+ * letters in order. A single character would match nearly every entry, so it
+ * never does. Collections with `search_fields` are limited to those fields.
+ */
+export function anyFieldContains(
+  collection: Pick<CmsCollectionState, 'search_fields'>,
+  entry: Pick<EntryValue, 'data'>,
+  searchTerm: string,
+): boolean {
+  const term = searchTerm.trim();
+  if (collection.search_fields?.length || [...term].length < MIN_FIELD_SEARCH_LENGTH) {
+    return false;
+  }
+  return containsTerm(entry.data, new RegExp(escapeRegExp(term), 'i'));
+}
+
+export function matchesSearchClauses(
+  entry: EntryValue,
+  searchFields: string[],
+  clauses: SearchClause[],
+  collection?: Pick<CmsCollectionState, 'search_fields'>,
+) {
   return clauses.every(clause => {
     if (!clause.field) {
-      const phrase = (clause.value ?? '').toLowerCase();
-      return searchFields.some(field => String(getEntryField(field, entry)).toLowerCase().includes(phrase));
+      const phrase = clause.value ?? '';
+      return (
+        searchFields.some(field => String(getEntryField(field, entry)).toLowerCase().includes(phrase.toLowerCase()))
+        || (collection !== undefined && anyFieldContains(collection, entry, phrase))
+      );
     }
     if (!searchFields.includes(clause.field)) {
       return false;
@@ -1066,19 +1107,25 @@ export class Backend {
     const { clauses, freeText } = parseSearchTerm(searchTerm);
     // Only the free text goes to the backend: field clauses are matched here.
     const collectionEntries = await this.listAllEntries(collection, freeText || undefined);
-    const matchingEntries = collectionEntries.filter(entry => matchesSearchClauses(entry, searchFields, clauses));
+    const matchingEntries = collectionEntries.filter(entry =>
+      matchesSearchClauses(entry, searchFields, clauses, collection)
+    );
     if (!freeText) {
       return matchingEntries.map((original, index) => ({ original, score: 100, index }));
     }
     const fuzzyResults = fuzzyFilter(freeText, matchingEntries, extractSearchFields(searchFields));
-    if (clauses.length > 0) {
-      // Field clauses have already narrowed the candidate set, so the noise
-      // guard below would only serve to silently drop legitimate short
-      // free-text matches (e.g. `title:post 20`). Once clauses are present,
-      // the fuzzy score is a rank-only signal rather than a relevance gate.
-      return fuzzyResults;
-    }
-    return fuzzyResults.filter(({ score }) => score > 5);
+    // Field clauses have already narrowed the candidate set, so the noise
+    // guard would only serve to silently drop legitimate short free-text
+    // matches (e.g. `title:post 20`). Once clauses are present, the fuzzy
+    // score is a rank-only signal rather than a relevance gate.
+    const ranked = clauses.length > 0 ? fuzzyResults : fuzzyResults.filter(({ score }) => score > 5);
+    // The fields above drive the ranking, but the text can sit in any other
+    // field. Those entries are listed after the ranked ones, in every collection.
+    const found = new Set(ranked.map(({ original }) => original));
+    const fieldMatches = matchingEntries
+      .map((original, index) => ({ original, score: FIELD_MATCH_SCORE, index }))
+      .filter(({ original }) => !found.has(original) && anyFieldContains(collection, original, freeText));
+    return [...ranked, ...fieldMatches];
   }
 
   async search(collections: CmsCollectionState[], searchTerm: string) {

@@ -54,6 +54,19 @@ describe('filterEntriesBySearchQuery (DCMS-1229)', () => {
     expect(filterEntriesBySearchQuery(collection, entries, undefined)).toBe(entries);
   });
 
+  it('finds text in any other field, as the header search does (decaporg #8089)', () => {
+    const tagged = {
+      slug: 'tagged',
+      path: 'src/posts/tagged.md',
+      data: { title: 'Tagged', tags: ['Astronomy'] },
+    } as any;
+
+    expect(filterEntriesBySearchQuery(collection, [...entries, tagged], 'astronomy')).toEqual([tagged]);
+    expect(
+      filterEntriesBySearchQuery({ ...collection, search_fields: ['title'] }, [...entries, tagged], 'astronomy'),
+    ).toEqual([]);
+  });
+
   it('filters entries whose inferred title matches the query, case-insensitively', () => {
     expect(filterEntriesBySearchQuery(collection, entries, 'hello')).toEqual([entries[0]]);
     expect(filterEntriesBySearchQuery(collection, entries, 'GOODBYE')).toEqual([entries[1]]);
