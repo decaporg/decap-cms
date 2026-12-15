@@ -199,6 +199,36 @@ function isFilterMatch(data: Record<string, unknown>, filter: FilterObj): boolea
   );
 }
 
+// `value_field` and `display_fields` can be string templates with wildcard paths,
+// e.g. `{{list.*.a}} - {{list.*.b}}`. Expand the wildcards inside each template
+// variable, so every list item gets its own template.
+function expandFieldPaths(data: Record<string, unknown>, field: string): string[] {
+  // `{{ list.*.a }}` is valid too; the extracted var keeps the leading space.
+  const templateVars = stringTemplate.extractTemplateVars(field).map(v => v.trim());
+  if (templateVars.length <= 0) {
+    return stringTemplate.expandPath({ data, path: field });
+  }
+
+  const expandedVars = new Map(
+    templateVars
+      .filter(templateVar => templateVar.includes('*'))
+      .map(templateVar => [templateVar, stringTemplate.expandPath({ data, path: templateVar })]),
+  );
+  if (expandedVars.size <= 0) {
+    return [field];
+  }
+
+  const length = Math.max(...[...expandedVars.values()].map(paths => paths.length));
+  return Array.from(
+    { length },
+    (_, index) =>
+      field.replace(/{{( *)([^}{| ]+)/g, (match, spaces: string, templateVar: string) => {
+        const paths = expandedVars.get(templateVar);
+        return paths ? `{{${spaces}${paths[index] || paths[0] || templateVar}` : match;
+      }),
+  );
+}
+
 function getSelectedValue({
   value,
   options,
@@ -332,11 +362,11 @@ const RelationControl = React.forwardRef<RelationControlHandle, RelationControlP
       return hits.reduce((acc: RelationOption[], hit: Hit) => {
         const hitData = getHitData(hit);
         if (filters.every((filter: unknown) => isFilterMatch(hitData, filter as FilterObj))) {
-          const valuesPaths = stringTemplate.expandPath({ data: hit.data, path: valueField });
+          const valuesPaths = expandFieldPaths(hit.data, valueField);
           for (let i = 0; i < valuesPaths.length; i++) {
             const label = displayField
               .map((key: string) => {
-                const displayPaths = stringTemplate.expandPath({ data: hit.data, path: key });
+                const displayPaths = expandFieldPaths(hit.data, key);
                 return parseNestedFields(hit, displayPaths[i] || displayPaths[0]);
               })
               .join(' ');
