@@ -23,6 +23,7 @@ import {
   DRAFT_CREATE_FROM_LOCAL_BACKUP,
   DRAFT_DISCARD,
   DRAFT_FIELDS_EXTERNALLY_CHANGED,
+  DRAFT_LOAD_REQUEST,
   DRAFT_LOCAL_BACKUP_RETRIEVED,
   DRAFT_VALIDATION_ERRORS,
   ENTRY_DELETE_SUCCESS,
@@ -73,6 +74,11 @@ export type EntryDraft = {
   // Carried over verbatim across draft resets, including when it is still
   // undecided (undefined); see DCMS-1157 below.
   localBackup?: Omit<EntryDraft, 'localBackup'> | undefined,
+  /**
+   * The load this editor is waiting for (see `draftLoadRequested`). Any new
+   * draft, and discarding one, clears it, which drops that load's answer.
+   */
+  pendingLoad?: number,
 };
 
 const initialState: EntryDraft = {
@@ -124,7 +130,15 @@ function deleteNestedKey<T>(obj: Record<string, unknown> | undefined, path: stri
 
 const entryDraftReducer = produce((state: EntryDraft, action: AnyAction): EntryDraft | void => {
   switch (action.type) {
+    case DRAFT_LOAD_REQUEST:
+      state.pendingLoad = action.payload.loadId;
+      break;
+
     case DRAFT_CREATE_FROM_ENTRY:
+      if (action.payload.loadId !== undefined && action.payload.loadId !== state.pendingLoad) {
+        // A load the user has moved on from, e.g. to a new entry.
+        return;
+      }
       return {
         ...initialState,
         entry: { ...action.payload.entry, newRecord: false },
@@ -155,7 +169,7 @@ const entryDraftReducer = produce((state: EntryDraft, action: AnyAction): EntryD
 
     case DRAFT_CREATE_FROM_LOCAL_BACKUP: {
       const backupEntry = state.localBackup?.entry ?? initialState.entry;
-      const { localBackup: _, ...rest } = state;
+      const { localBackup: _, pendingLoad: __, ...rest } = state;
       return {
         ...rest,
         entry: { ...backupEntry, newRecord: !backupEntry.path },

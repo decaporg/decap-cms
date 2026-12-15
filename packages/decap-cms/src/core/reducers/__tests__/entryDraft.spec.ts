@@ -42,6 +42,57 @@ describe('entryDraft reducer', () => {
     });
   });
 
+  // decaporg #8065: a load the user left before it answered must not take over
+  // the editor they moved on to, or saving there overwrites the old entry.
+  describe('DRAFT_CREATE_FROM_ENTRY after the user moved on', () => {
+    const otherEntry = { ...entry, slug: 'other', path: 'content/blog/other.md' };
+
+    function requestLoad(state) {
+      const action = actions.draftLoadRequested();
+      return [reducer(state, action), action.payload.loadId];
+    }
+
+    it('creates the draft from the load the editor is waiting for', () => {
+      const [waiting, loadId] = requestLoad(initialState);
+      const state = reducer(waiting, actions.createDraftFromEntry(entry, loadId));
+      expect(state.entry.slug).toBe('slug');
+      expect(state).not.toHaveProperty('pendingLoad');
+    });
+
+    it('keeps a new entry when the old entry answers late', () => {
+      const [waiting, loadId] = requestLoad(initialState);
+      const left = reducer(waiting, actions.discardDraft());
+      const newEntry = reducer(left, actions.emptyDraftCreated({ ...entry, slug: '' }));
+      expect(reducer(newEntry, actions.createDraftFromEntry(entry, loadId))).toBe(newEntry);
+    });
+
+    it('ignores a load the user left, even with no editor open', () => {
+      const [waiting, loadId] = requestLoad(initialState);
+      const left = reducer(waiting, actions.discardDraft());
+      expect(reducer(left, actions.createDraftFromEntry(entry, loadId))).toBe(left);
+    });
+
+    it('lets only the newest load create the draft, whichever answers first', () => {
+      const [first, oldLoad] = requestLoad(initialState);
+      const [waiting, newLoad] = requestLoad(reducer(first, actions.discardDraft()));
+
+      const newFirst = reducer(waiting, actions.createDraftFromEntry(otherEntry, newLoad));
+      expect(reducer(newFirst, actions.createDraftFromEntry(entry, oldLoad)).entry.slug).toBe('other');
+
+      const oldFirst = reducer(waiting, actions.createDraftFromEntry(entry, oldLoad));
+      expect(oldFirst).toBe(waiting);
+      expect(reducer(oldFirst, actions.createDraftFromEntry(otherEntry, newLoad)).entry.slug).toBe('other');
+    });
+
+    it('keeps a restored local backup when the entry answers late', () => {
+      const [waiting, loadId] = requestLoad(initialState);
+      const withBackup = { ...waiting, localBackup: { entry: { ...entry, data: { a: 1 } } } };
+      const restored = reducer(withBackup, { type: actions.DRAFT_CREATE_FROM_LOCAL_BACKUP });
+      expect(restored.entry.data).toEqual({ a: 1 });
+      expect(reducer(restored, actions.createDraftFromEntry(entry, loadId))).toBe(restored);
+    });
+  });
+
   describe('DRAFT_CREATE_EMPTY', () => {
     it('should create a new draft ', () => {
       const state = reducer(initialState, actions.emptyDraftCreated(entry));

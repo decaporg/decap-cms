@@ -52,30 +52,63 @@ describe('editorialWorkflow actions', () => {
 
       return store.dispatch(actions.loadUnpublishedEntry(collection, slug)).then(() => {
         const actions = store.getActions();
-        expect(actions).toHaveLength(4);
-        expect(actions[0]).toEqual({
+        expect(actions).toHaveLength(5);
+        const { loadId } = actions[0].payload;
+        expect(actions[0]).toEqual({ type: 'DRAFT_LOAD_REQUEST', payload: { loadId: expect.any(Number) } });
+        expect(actions[1]).toEqual({
           type: 'UNPUBLISHED_ENTRY_REQUEST',
           payload: {
             collection: 'posts',
             slug,
           },
         });
-        expect(actions[1]).toEqual(addAssets([assetProxy]));
-        expect(actions[2]).toEqual({
+        expect(actions[2]).toEqual(addAssets([assetProxy]));
+        expect(actions[3]).toEqual({
           type: 'UNPUBLISHED_ENTRY_SUCCESS',
           payload: {
             collection: 'posts',
             entry: { ...entry, mediaFiles: [{ file: { name: 'name' }, id: '1', draft: true }] },
           },
         });
-        expect(actions[3]).toEqual({
+        expect(actions[4]).toEqual({
           type: 'DRAFT_CREATE_FROM_ENTRY',
           payload: {
             entry,
+            loadId,
           },
         });
       });
     });
+  });
+
+  // decaporg #8079: the redirect continues the first load, so it must not outrank
+  // a backup that was restored in the meantime.
+  it('passes its load id on when the entry turns out to be published', async () => {
+    const notInWorkflow = Object.assign(new Error('content is not under editorial workflow'), {
+      name: 'EDITORIAL_WORKFLOW_ERROR',
+      notUnderEditorialWorkflow: true,
+    });
+    const entry = { collection: 'posts', slug: 'slug', data: {}, mediaFiles: [] };
+    vi.mocked(backendModule.currentBackend).mockReturnValue({
+      unpublishedEntry: vi.fn().mockRejectedValue(notInWorkflow),
+      getEntry: vi.fn().mockResolvedValue(entry),
+    } as never);
+    const store = mockStore({
+      config: {},
+      collections: { posts: { name: 'posts' } },
+      mediaLibrary: { isLoading: false },
+      editorialWorkflow: { pages: { ids: [] } },
+    });
+
+    await store.dispatch(actions.loadUnpublishedEntry(store.getState().collections.posts, 'slug'));
+    await vi.waitFor(() => {
+      expect(store.getActions().map(action => action.type)).toContain('DRAFT_CREATE_FROM_ENTRY');
+    });
+
+    const requests = store.getActions().filter(action => action.type === 'DRAFT_LOAD_REQUEST');
+    const draft = store.getActions().find(action => action.type === 'DRAFT_CREATE_FROM_ENTRY');
+    expect(requests).toHaveLength(1);
+    expect(draft.payload.loadId).toBe(requests[0].payload.loadId);
   });
 
   describe('persistUnpublishedEntry - missing required field notification (DCMS-2151)', () => {
@@ -168,7 +201,7 @@ describe('editorialWorkflow actions', () => {
 
       return store.dispatch(actions.publishUnpublishedEntry('posts', slug)).then(() => {
         const actions = store.getActions();
-        expect(actions).toHaveLength(8);
+        expect(actions).toHaveLength(9);
 
         expect(actions[0]).toEqual({
           type: 'UNPUBLISHED_ENTRY_PUBLISH_REQUEST',
@@ -199,30 +232,33 @@ describe('editorialWorkflow actions', () => {
           },
         });
 
-        expect(actions[4]).toEqual({
+        const { loadId } = actions[4].payload;
+        expect(actions[4]).toEqual({ type: 'DRAFT_LOAD_REQUEST', payload: { loadId: expect.any(Number) } });
+        expect(actions[5]).toEqual({
           type: 'MEDIA_LOAD_SUCCESS',
           payload: {
             files: [],
           },
         });
-        expect(actions[5]).toEqual({
+        expect(actions[6]).toEqual({
           type: 'ENTRY_REQUEST',
           payload: {
             slug,
             collection: 'posts',
           },
         });
-        expect(actions[6]).toEqual({
+        expect(actions[7]).toEqual({
           type: 'ENTRY_SUCCESS',
           payload: {
             entry,
             collection: 'posts',
           },
         });
-        expect(actions[7]).toEqual({
+        expect(actions[8]).toEqual({
           type: 'DRAFT_CREATE_FROM_ENTRY',
           payload: {
             entry,
+            loadId,
           },
         });
       });

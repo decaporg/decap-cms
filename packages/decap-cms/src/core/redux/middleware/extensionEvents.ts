@@ -65,10 +65,18 @@ function emitFor(action: AnyAction) {
 }
 
 export function createExtensionEventsMiddleware(): Middleware {
-  return () => next => (action: unknown) => {
+  return store => next => (action: unknown) => {
+    const draftBefore = store.getState()?.entryDraft;
     const result = next(action);
     if (isAction(action)) {
-      emitFor(action);
+      // A load the user has moved on from carries the id it was registered
+      // with, and the reducer ignores it (`draftLoadRequested`): no draft opened.
+      const ignored = action.type === DRAFT_CREATE_FROM_ENTRY
+        && action.payload?.loadId !== undefined
+        && store.getState()?.entryDraft === draftBefore;
+      if (!ignored) {
+        emitFor(action);
+      }
     }
     return result;
   };

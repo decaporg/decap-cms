@@ -22,6 +22,7 @@ import { EDITORIAL_WORKFLOW_ERROR } from '@/lib/util/index';
 import queryCore, { collectionTag, entryTag, UNPUBLISHED_TAG } from '@/lib/util/queryCore';
 import {
   createDraftFromEntry,
+  draftLoadRequested,
   entryDeleted,
   getMediaAssets,
   getSerializedEntry,
@@ -276,6 +277,9 @@ function unpublishedEntryPublishUnscheduled(collection: string, slug: string) {
 
 export function loadUnpublishedEntry(collection: Collection, slug: string) {
   return async (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {
+    // Before any await; see `draftLoadRequested`. A redirect to `loadEntry`
+    // passes this id on, so a backup restored meanwhile still wins.
+    const { loadId } = dispatch(draftLoadRequested()).payload;
     const state = getState();
     const backend = currentBackend(state.config);
     const entriesLoaded = get(state.editorialWorkflow, 'pages.ids', false);
@@ -308,7 +312,7 @@ export function loadUnpublishedEntry(collection: Collection, slug: string) {
       );
       dispatch(addAssets(assetProxies));
       dispatch(unpublishedEntryLoaded(collection, entry));
-      dispatch(createDraftFromEntry(entry));
+      dispatch(createDraftFromEntry(entry, loadId));
     } catch (error: unknown) {
       if (
         error instanceof Error
@@ -317,7 +321,7 @@ export function loadUnpublishedEntry(collection: Collection, slug: string) {
         && (error as Error & { notUnderEditorialWorkflow?: boolean }).notUnderEditorialWorkflow
       ) {
         dispatch(unpublishedEntryRedirected(collection, slug));
-        dispatch(loadEntry(collection, slug));
+        dispatch(loadEntry(collection, slug, loadId));
       } else {
         dispatch(
           addNotification({

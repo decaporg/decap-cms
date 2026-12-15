@@ -91,6 +91,7 @@ export const GROUP_ENTRIES_FAILURE = 'GROUP_ENTRIES_FAILURE';
 export const DRAFT_CREATE_FROM_ENTRY = 'DRAFT_CREATE_FROM_ENTRY';
 export const DRAFT_CREATE_EMPTY = 'DRAFT_CREATE_EMPTY';
 export const DRAFT_DISCARD = 'DRAFT_DISCARD';
+export const DRAFT_LOAD_REQUEST = 'DRAFT_LOAD_REQUEST';
 export const DRAFT_CHANGE_FIELD = 'DRAFT_CHANGE_FIELD';
 export const DRAFT_FIELDS_EXTERNALLY_CHANGED = 'DRAFT_FIELDS_EXTERNALLY_CHANGED';
 export const DRAFT_CLEAR_FIELD_HIGHLIGHTS = 'DRAFT_CLEAR_FIELD_HIGHLIGHTS';
@@ -364,6 +365,20 @@ export function emptyDraftCreated(entry: EntryValue) {
   };
 }
 
+let lastDraftLoadId = 0;
+
+/**
+ * A response to an entry load can arrive after the user has left that editor:
+ * opened the entry, pressed Back and clicked "New" or another entry. Applied
+ * then, it would put the old entry in the editor on screen, and saving would
+ * overwrite the old entry. So every load that ends in a draft registers itself
+ * first, and the draft is only created if no other load, and no other draft
+ * (discarded, empty, duplicated, restored from a backup), came after it.
+ */
+export function draftLoadRequested() {
+  return { type: DRAFT_LOAD_REQUEST, payload: { loadId: ++lastDraftLoadId } };
+}
+
 /**
  * Opens an entry for editing. Takes a complete entry on purpose: a projection
  * (a search hit carrying only indexed fields) would be saved back over the
@@ -372,10 +387,11 @@ export function emptyDraftCreated(entry: EntryValue) {
  */
 export function createDraftFromEntry(
   entry: CompleteEntryValue | (CmsEntry & { projected?: false }),
+  loadId?: number,
 ) {
   return {
     type: DRAFT_CREATE_FROM_ENTRY,
-    payload: { entry },
+    payload: loadId === undefined ? { entry } : { entry, loadId },
   };
 }
 
@@ -550,7 +566,12 @@ export function deleteLocalBackup(collection: Collection, slug: string) {
  * Exported Thunk Action Creators
  */
 
-export function loadEntry(collection: Collection, slug: string) {
+/**
+ * `continuedLoadId` is only for a load that continues another one, such as an
+ * editorial workflow entry that turns out to be published: it keeps the
+ * original's place, so whatever superseded the original supersedes it too.
+ */
+export function loadEntry(collection: Collection, slug: string, continuedLoadId?: number) {
   return async (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {
     const queryKey = `entry/${collection.name}/${slug}`;
     const entriesState = getState().entries;
@@ -563,10 +584,12 @@ export function loadEntry(collection: Collection, slug: string) {
       existing && !existing.error && !existing.isFetching && isCompleteEntry(existing)
       && queryCore.isFresh(queryKey)
     ) {
-      dispatch(createDraftFromEntry(existing));
+      dispatch(createDraftFromEntry(existing, continuedLoadId));
       return;
     }
 
+    // Before any await, so a draft the user moves on to meanwhile supersedes it.
+    const loadId = continuedLoadId ?? dispatch(draftLoadRequested()).payload.loadId;
     await waitForMediaLibraryToLoad(dispatch, getState());
     dispatch(entryLoading(collection, slug));
 
@@ -586,7 +609,7 @@ export function loadEntry(collection: Collection, slug: string) {
       // `''`, etc.) are left untouched by `createEmptyDraftData`.
       const backfilledEntry = withDefaultsBackfilled(collection, loadedEntry);
       dispatch(entryLoaded(collection, backfilledEntry));
-      dispatch(createDraftFromEntry(backfilledEntry));
+      dispatch(createDraftFromEntry(backfilledEntry, loadId));
     } catch (error: unknown) {
       dispatch(
         addNotification({

@@ -142,4 +142,26 @@ describe('extensionEvents middleware', () => {
 
     consoleError.mockRestore();
   });
+
+  it('reports a loaded draft only when it was opened, not when its load was superseded', () => {
+    const handler = listen('entryDraftOpen');
+    const entry = { slug: 'a' };
+    const action = { type: DRAFT_CREATE_FROM_ENTRY, payload: { entry, loadId: 1 } };
+
+    function dispatchWith(reduce: (draft: unknown) => unknown) {
+      let entryDraft: unknown = { entry: {} };
+      const store = { getState: () => ({ entryDraft }), dispatch: vi.fn() } as unknown as MiddlewareAPI<Dispatch>;
+      const next = (a: AnyAction) => {
+        entryDraft = reduce(entryDraft);
+        return a;
+      };
+      createExtensionEventsMiddleware()(store)(next as unknown as Dispatch)(action);
+    }
+
+    dispatchWith(draft => draft);
+    expect(handler).not.toHaveBeenCalled();
+
+    dispatchWith(() => ({ entry }));
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
 });
