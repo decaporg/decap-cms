@@ -86,8 +86,16 @@ const CardBody = styled.div<{ $hasImage?: boolean }>`
   }
 `;
 
-const CardImage = styled.div<{ $src: string }>`
-  background-image: url(${props => props.$src});
+// The image comes from entry content, so it must only ever be the url()
+// argument. Quoting it as a CSS string, with the characters that could end the
+// string or the line escaped, keeps `)` and `;` inside it, and setting it as an
+// inline style lets the browser parse it as a background-image value and
+// nothing else. Interpolating it into the emotion template did neither.
+export function cssUrl(value: string): string {
+  return `url("${value.replace(/["\\\n\r\f]/g, c => `\\${c.charCodeAt(0).toString(16)} `)}")`;
+}
+
+const CardImage = styled.div`
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -158,8 +166,12 @@ export default function EntryCard({
   const path = `/collections/${collection.name}/entries/${entry.slug}`;
   const entryData = entry.data as Record<string, unknown> | undefined;
   const imageField = inferredFields.imageField ?? '';
-  let image = imageField ? (entryData?.[imageField] as string | undefined) : undefined;
-  if (image) image = encodeURI(image);
+  // Passed to getAsset exactly as stored, like every other widget does. It used
+  // to be encodeURI'd here to keep spaces from breaking an unquoted url(), which
+  // `cssUrl` now handles; the encoding broke lookups of repository paths with
+  // spaces, and threw on a lone UTF-16 surrogate, taking the whole list down.
+  const imageValue = imageField ? entryData?.[imageField] : undefined;
+  const image = typeof imageValue === 'string' ? imageValue : undefined;
 
   const [resolvedImageUrl, setResolvedImageUrl] = useState<string | undefined>(undefined);
 
@@ -222,7 +234,9 @@ export default function EntryCard({
               </TitleIcons>
             </CardHeading>
           </CardBody>
-          {resolvedImageUrl ? <CardImage className="CardImage" $src={resolvedImageUrl} /> : null}
+          {resolvedImageUrl
+            ? <CardImage className="CardImage" style={{ backgroundImage: cssUrl(resolvedImageUrl) }} />
+            : null}
         </GridCardLink>
       </GridCard>
     );
