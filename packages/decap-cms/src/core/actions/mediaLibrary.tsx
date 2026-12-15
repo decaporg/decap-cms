@@ -376,7 +376,22 @@ export function persistMedia(file: File, opts: MediaOptions = {}) {
     const mediaProcessingConfig = getMediaProcessingConfig(state.config, field as any);
     if (mediaProcessingConfig) {
       if (shouldTransformImage(file, mediaProcessingConfig)) {
-        file = await transformImageFile(file, mediaProcessingConfig);
+        try {
+          file = await transformImageFile(file, mediaProcessingConfig);
+        } catch (error: unknown) {
+          // The browser could not process the image, for example because a Content
+          // Security Policy or a missing CORS header blocked the WebP encoder's
+          // WebAssembly. Upload the original rather than nothing, and tell the user,
+          // since processing may be there to keep files small.
+          console.error('Failed to process the image, uploading the original instead', error);
+          dispatch(
+            addNotification({
+              message: { key: 'ui.toast.onFailToProcessMedia', name: file.name },
+              type: 'warning',
+              dismissAfter: 8000,
+            }),
+          );
+        }
       }
     } else {
       const imageOptimizationConfig = selectImageOptimizationConfig(state.config, field);

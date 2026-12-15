@@ -455,6 +455,7 @@ const en = {
       onFailToPersist: 'Failed to persist entry: %{details}',
       onFailToDelete: 'Failed to delete entry: %{details}',
       onFailToUpdateStatus: 'Failed to update status: %{details}',
+      onFailToProcessMedia: "Couldn't optimize %{name}, so the original file was uploaded.",
       onFailToPersistLocalBackup: 'Failed to save local draft backup: %{details}',
       missingRequiredField:
         "Oops, you've missed a required field. Please complete before saving. |||| Oops, you've missed %{smart_count} required fields. Please complete before saving.",

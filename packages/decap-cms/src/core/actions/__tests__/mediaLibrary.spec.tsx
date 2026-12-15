@@ -394,6 +394,27 @@ describe('mediaLibrary', () => {
         );
       });
 
+      // decaporg #8111
+      it('uploads the original and warns when processing fails', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.mocked(libUtil.transformImageFile).mockRejectedValue(new Error('WebAssembly blocked'));
+        const store = storeWith({
+          media_processing: { enabled: true, format: { enabled: true, default: 'webp' } },
+        });
+
+        await store.dispatch(persistMedia(new File(['original'], 'kittens.jpg', { type: 'image/jpeg' })));
+
+        expect(backend.persistMedia).toHaveBeenCalledWith(
+          store.getState().config,
+          expect.objectContaining({ path: 'static/media/kittens.jpg' }),
+        );
+        const warnings = store.getActions().filter(action => action.payload?.type === 'warning');
+        expect(warnings.map(action => action.payload.message)).toEqual([
+          { key: 'ui.toast.onFailToProcessMedia', name: 'kittens.jpg' },
+        ]);
+        error.mockRestore();
+      });
+
       it('takes precedence over the deprecated image_optimization', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const store = storeWith({
