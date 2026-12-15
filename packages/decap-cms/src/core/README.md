@@ -1050,6 +1050,9 @@ editorial workflow, in any locale):
   an existing entry through its [`meta.path`](#collectionmetapath-folder-collections) field onto
   another entry's path is refused the same way.
 
+A new entry whose `meta.path` points at a taken `index_file` is refused under either policy, because
+an index file has no numbered name to move aside to.
+
 ### `collection.meta.path` (folder collections)
 
 ```yaml

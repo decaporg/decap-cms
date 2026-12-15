@@ -920,7 +920,10 @@ export class Backend {
         : slug;
     }
     let uniqueSlug = fitSlug();
-    if (selectRejectsSlugCollisions(collection)) {
+    // An index file has no numbered name to move aside to, so a taken one is
+    // refused whatever the collection's policy is.
+    const isIndexFile = Boolean(customPath && collection.meta?.path?.index_file);
+    if (isIndexFile || selectRejectsSlugCollisions(collection)) {
       await this.assertNoSlugCollision(collection, config, usedSlugs, uniqueSlug);
       return uniqueSlug;
     }
@@ -1756,7 +1759,11 @@ export class Backend {
         usedSlugs,
         customPath,
       );
-      const path = customPath || (selectEntryPath(collection, slug) as string);
+      // A slug numbered for a taken path moves the file with it, instead of
+      // writing over the entry that has that path.
+      const path = customPath && slug === slugFromCustomPath(collection, customPath)
+        ? customPath
+        : (selectEntryPath(collection, slug) as string);
       dataFile = {
         path,
         slug,

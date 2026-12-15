@@ -1011,12 +1011,29 @@ describe('Backend', () => {
         expect(savedFile().newPath).toBeUndefined();
       });
 
-      it('looks for an existing file at the path of a new entry', async () => {
+      it('refuses a new index file over an existing one', async () => {
         const { implementation, persist } = setup(['_pages/Guides/index.md']);
 
-        await persist({ data: { title: 'Test' }, meta: { path: 'Guides' }, newRecord: true });
+        await expect(
+          persist({ data: { title: 'Test' }, meta: { path: 'Guides' }, newRecord: true }),
+        ).rejects.toThrow('An entry already exists at "_pages/Guides/index.md"');
 
         expect(implementation.getEntry).toHaveBeenNthCalledWith(1, '_pages/Guides/index.md', false);
+        expect(implementation.persistEntry).not.toHaveBeenCalled();
+      });
+
+      it('moves a new entry named after a taken title aside instead of overwriting it', async () => {
+        vi.mocked(sanitizeSlug).mockReturnValue('intro');
+        vi.mocked(sanitizeChar).mockReturnValue('-');
+        const { persist, savedFile } = setup(['_pages/Guides/intro.md']);
+
+        const slug = await persist(
+          { data: { title: 'Intro' }, meta: { path: 'Guides' }, newRecord: true },
+          { meta: { path: { label: 'Path', widget: 'string' } } },
+        );
+
+        expect(slug).toBe('Guides/intro-1');
+        expect(savedFile().path).toBe('_pages/Guides/intro-1.md');
       });
 
       describe('moving an existing entry with slug_collision: reject', () => {
