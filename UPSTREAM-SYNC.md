@@ -45,7 +45,7 @@ Decisions (2026-11-11):
 - Deploy status (save toasts, Deploys page, header indicator, turbo-github deploy watcher): ported. turbo-gitlab has none, as upstream.
 - Dependency bumps from #8030/#8046/#8051: not taken this sync (v4's dependencies were cleaned separately).
 
-Dependency versions upstream flagged, for reference: v4's lockfile still has versions upstream's #8030/#8046/#8051 flagged: `smol-toml` 1.7.0 (direct dependency, the TOML codec; fixed in 1.9.0), `trim` 0.0.1 (via `remark-parse` 6, bundled; fixed in 0.0.3), `fast-uri` 3.1.8 (<3.1.9), `js-yaml` 4.3.0 (<4.3.2), `undici` 7.28.0 (jsdom, tests only), `brace-expansion` 5.0.7 (eslint, dev only), and `simple-git` 3.36.0 (dev server; upstream moved to 4 for a critical advisory with no 3.x fix).
+Dependency versions upstream flagged, for reference. Updated on 2026-12-16: `simple-git` 3.36.0 to 4.3.0 (dev server; critical advisory with no 3.x fix, `50553deda`), `smol-toml` 1.7.0 to 1.9.1 (the TOML codec, `755b476b1`) and `brace-expansion` 5.0.7 to 5.1.4 (eslint, dev only, with minimatch 11). Still in v4's lockfile: `trim` 0.0.1 (via `remark-parse` 6, bundled; fixed in 0.0.3), `fast-uri` 3.1.8 (<3.1.9), `js-yaml` 4.3.0 (<4.3.2) and `undici` 7.28.0 (jsdom, tests only).
 
 Deviations from upstream:
 
