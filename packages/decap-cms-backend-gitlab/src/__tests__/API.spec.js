@@ -237,17 +237,18 @@ describe('GitLab API', () => {
   });
 
   describe('getStatuses', () => {
-    test('should get preview statuses', async () => {
+    test("should get preview statuses for the branch's latest commit", async () => {
       const api = new API({ repo: 'repo' });
 
-      const mr = { sha: 'sha' };
       const statuses = [
         { name: 'deploy', status: 'success', target_url: 'deploy-url' },
         { name: 'build', status: 'pending' },
       ];
 
-      api.getBranchMergeRequest = jest.fn(() => Promise.resolve(mr));
-      api.getMergeRequestStatues = jest.fn(() => Promise.resolve(statuses));
+      // GitLab updates a merge request's sha a while after a push, so it is not read.
+      api.getBranchMergeRequest = jest.fn(() => Promise.resolve({ sha: 'stale-sha' }));
+      api.getBranch = jest.fn(() => Promise.resolve({ commit: { id: 'branch-sha' } }));
+      api.getCommitStatuses = jest.fn(() => Promise.resolve(statuses));
 
       const collectionName = 'posts';
       const slug = 'title';
@@ -256,11 +257,10 @@ describe('GitLab API', () => {
         { context: 'build', state: 'other' },
       ]);
 
-      expect(api.getBranchMergeRequest).toHaveBeenCalledTimes(1);
-      expect(api.getBranchMergeRequest).toHaveBeenCalledWith('cms/posts/title');
-
-      expect(api.getMergeRequestStatues).toHaveBeenCalledTimes(1);
-      expect(api.getMergeRequestStatues).toHaveBeenCalledWith(mr, 'cms/posts/title');
+      expect(api.getBranch).toHaveBeenCalledWith('cms/posts/title');
+      expect(api.getCommitStatuses).toHaveBeenCalledTimes(1);
+      expect(api.getCommitStatuses).toHaveBeenCalledWith('branch-sha', 'cms/posts/title');
+      expect(api.getBranchMergeRequest).not.toHaveBeenCalled();
     });
   });
 
