@@ -30,6 +30,8 @@ test.describe('media library', () => {
 
     // No other interaction: the field must pick the file up on its own.
     await expect(page.getByText('Choose different image', { exact: true })).toBeVisible();
-    await expect(page.locator('img[src$="moby-dick.jpg"]').first()).toBeAttached();
+    // The upload isn't on the site yet, so its public address would be a broken image.
+    const image = page.locator('img[src^="blob:"]').first();
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   });
 });

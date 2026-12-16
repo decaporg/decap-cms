@@ -25,8 +25,9 @@ test.describe('richtext image component', () => {
     await expect(page.getByText('Choose different image', { exact: true })).toBeVisible();
     await page.getByRole('textbox', { name: 'Alt Text' }).fill('A whale');
 
-    const previewImage = page.frameLocator('#preview-pane').locator('img[src$="moby-dick.jpg"]');
-    await expect(previewImage).toHaveAttribute('alt', 'A whale');
+    // The upload isn't on the site yet, so its public address would be a broken image.
+    const previewImage = page.frameLocator('#preview-pane').getByAltText('A whale');
+    await expect.poll(() => previewImage.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
     // Switch the body to markdown mode and check what the component wrote.
     const modeToggle = page.getByText('Markdown', { exact: true }).locator('xpath=..');
