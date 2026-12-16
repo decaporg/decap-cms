@@ -10,7 +10,7 @@ import {
   PlateElement,
   useEditorRef,
   useEditorSelection,
-  useEditorState,
+  useEditorSelector,
 } from 'platejs/react';
 
 import { useEditorContext } from '../../editorContext';
@@ -34,7 +34,6 @@ function InsertionPoint(props) {
 
 function ShortcodeElement(props) {
   const editor = useEditorRef();
-  const editorState = useEditorState();
   const { attributes, element, dataKey = 'shortcodeData', children } = props;
   const { editorControl: EditorControl, editorComponents } = useEditorContext();
   const plugin = editorComponents.get(element.data.shortcode);
@@ -43,15 +42,31 @@ function ShortcodeElement(props) {
   const field = fromJS(omit(plugin, fieldKeys));
   const [value, setValue] = useState(fromJS(element?.data[dataKey] ?? { id: '' }));
 
+  // The `path` prop only changes when this element changes, not when blocks
+  // before it are added or removed, so it can point at another node. Look the
+  // path up from the editor each time it is used instead (#8124).
+  function findCurrentPath() {
+    return editor.api.findPath(element);
+  }
+
   const selection = useEditorSelection();
-  const path = props.path ?? editor.api.findPath(element);
+  const path = findCurrentPath();
   const isSelected =
     selection && path && Range.isRange(selection) && Range.includes(selection, path);
-  const insertBefore = path[0] === 0;
-  const insertAfter =
-    path[0] === editorState.children.length - 1 || editor.isVoid(editorState.children[path[0] + 1]);
+  // Path and document must come from the same editor snapshot (#8124).
+  const { insertBefore, insertAfter } = useEditorSelector(
+    editor => {
+      const index = editor.api.findPath(element)?.[0];
+      const nextBlock = index === undefined ? undefined : editor.children[index + 1];
+      return { insertBefore: index === 0, insertAfter: !nextBlock || editor.isVoid(nextBlock) };
+    },
+    [element],
+    { equalityFn: (a, b) => a.insertBefore === b.insertBefore && a.insertAfter === b.insertAfter },
+  );
 
   function handleChange(fieldName, value, metadata) {
+    const at = findCurrentPath();
+    if (!at) return;
     const newProperties = {
       data: {
         ...element.data,
@@ -59,16 +74,16 @@ function ShortcodeElement(props) {
         metadata,
       },
     };
-    setNodes(editor, newProperties, {
-      at: path,
-    });
+    setNodes(editor, newProperties, { at });
     setValue(value);
   }
 
   function handleInsertBefore() {
+    const at = findCurrentPath();
+    if (!at) return;
     editor.tf.insertNodes(
       { type: ParagraphPlugin.key, children: [{ text: '' }] },
-      { at: path, select: true },
+      { at, select: true },
     );
   }
 
