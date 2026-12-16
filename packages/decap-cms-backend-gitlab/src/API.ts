@@ -23,6 +23,8 @@ import {
   parseContentKey,
   branchFromContentKey,
   requestWithBackoff,
+  withBackoff,
+  isPermanentAccessTokenError,
   readFileMetadata,
   throwOnConflictingBranches,
 } from 'decap-cms-lib-util';
@@ -54,6 +56,10 @@ export const API_NAME = 'GitLab';
 // Each path needs a separate lastCommit field. Keep the query within GitLab's
 // complexity budget even when the page contains more entries.
 const MAX_COMMITS_PER_QUERY = 8;
+
+function isRateLimited(error: Error & { networkError?: { statusCode?: number } }) {
+  return error.networkError?.statusCode === 429;
+}
 
 export interface Config {
   apiRoot?: string;
@@ -228,6 +234,7 @@ export default class API {
   requestFunction?: (req: ApiRequest) => Promise<Response>;
 
   graphQLClient?: ApolloClient<NormalizedCacheObject>;
+  private batchUnsupported = false;
 
   constructor(config: Config) {
     this.apiRoot = config.apiRoot || 'https://gitlab.com/api/v4';
@@ -489,6 +496,8 @@ export default class API {
   };
 
   readPageGraphQL = async (files: ImplementationFile[]): Promise<ImplementationEntry[]> => {
+    if (this.batchUnsupported) return [];
+
     type PageBlob = {
       path: string;
       oid: string;
@@ -503,10 +512,26 @@ export default class API {
 
     const readBatch = async (slice: ImplementationFile[]) => {
       const { query, variables } = queries.entryPage(slice.map(file => file.path));
-      const { data } = await this.graphQLClient!.query<{ project: { repository: Repository } }>({
-        query,
-        variables: { repo: this.repo, branch: this.branch, ...variables },
-      });
+      const { data, errors } = await withBackoff(
+        this,
+        () =>
+          this.graphQLClient!.query<{ project: { repository: Repository } }>({
+            query,
+            variables: { repo: this.repo, branch: this.branch, ...variables },
+          }),
+        isRateLimited,
+      );
+      if (errors?.length && !this.batchUnsupported) {
+        const messages = errors.map(error => error.message);
+        console.warn('GitLab GraphQL entry errors:', messages);
+        // Older GitLab schemas and query limits will reject the same query on every page.
+        this.batchUnsupported = errors.some(
+          ({ extensions, message }) =>
+            extensions?.code === 'undefinedField' ||
+            extensions?.code === 'GRAPHQL_VALIDATION_FAILED' ||
+            /complexity|doesn't exist on type|cannot query field/i.test(message),
+        );
+      }
       const repository = data?.project?.repository;
       if (!repository?.blobs?.nodes) return [];
 
@@ -536,10 +561,12 @@ export default class API {
     const results = await Promise.allSettled(requests);
     return results.flatMap(result => {
       if (result.status === 'fulfilled') return result.value;
-      // A server may not support this query. Don't multiply requests after
-      // GitLab has explicitly denied access or asked us to slow down.
-      const status = result.reason.networkError?.statusCode;
-      if (!status || [401, 403, 429].includes(status)) throw result.reason;
+      // REST may work even when the GraphQL endpoint is unreachable. Don't
+      // fan out after an auth failure or an exhausted rate-limit retry.
+      const error = result.reason.networkError;
+      if ([401, 403, 429].includes(error?.statusCode) || isPermanentAccessTokenError(error)) {
+        throw result.reason;
+      }
       return [];
     });
   };

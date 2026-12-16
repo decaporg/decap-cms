@@ -955,13 +955,14 @@ describe('gitlab backend', () => {
         .query(true)
         .reply(200, [edited, files[1]]);
       const response = pageResponse([edited]);
-      response.data.project.repository.blobs.nodes[0].rawBlob = 'Edited content';
+      const editedContent = mockRepo.files[edited.path].replace('# test', '# edited');
+      response.data.project.repository.blobs.nodes[0].rawBlob = editedContent;
       const read = jest.fn(() => [200, response]);
       nock('https://gitlab.com').post('/api/graphql').reply(read);
 
       const reopened = await backend.listEntries(collection);
       expect(read.mock.calls[0][1].variables).toEqual({ repo, branch: 'main', path0: edited.path });
-      expect(reopened.entries[0].raw).toBe('Edited content');
+      expect(reopened.entries[0].raw).toBe(editedContent);
       expect(reopened.entries[1]).toEqual(first.entries[1]);
     });
 
@@ -991,13 +992,89 @@ describe('gitlab backend', () => {
       ]);
     });
 
-    it('does not turn a rate limit into per-file requests', async () => {
-      interceptCollection(backend, collectionContentConfig);
-      nock('https://gitlab.com').post('/api/graphql').reply(429, { message: 'Too many requests' });
+    it('retries just the rate-limited batches', async () => {
+      const files = manyEntries.tree.slice(0, 17);
+      const attempts = [0, 0, 0];
+      backend.implementation.api.rateLimiter = Promise.resolve();
+      nock('https://gitlab.com')
+        .post('/api/graphql')
+        .times(5)
+        .reply((uri, { variables: { path0 } }) => {
+          const start = files.findIndex(file => file.path === path0);
+          const attempt = ++attempts[start / 8];
+          if (start !== 0 && attempt === 1) return [429, { message: 'Too many requests' }];
+          return [200, pageResponse(files.slice(start, start + 8))];
+        });
 
-      await expect(backend.listEntries(fromJS(collectionContentConfig))).rejects.toMatchObject({
-        networkError: { statusCode: 429 },
+      const entries = await backend.implementation.entriesByFiles(files);
+
+      expect(entries.map(entry => entry.data)).toEqual(
+        files.map(file => mockRepo.files[file.path]),
+      );
+      expect(attempts).toEqual([1, 2, 2]);
+    });
+
+    it('loads the page over REST when the GraphQL endpoint is unreachable', async () => {
+      const files = mockRepo.tree.content;
+      interceptCollection(backend, collectionContentConfig);
+      files.forEach(file => interceptFiles(backend, file.path));
+      nock('https://gitlab.com').post('/api/graphql').replyWithError('Failed to fetch');
+
+      const { entries } = await backend.listEntries(fromJS(collectionContentConfig));
+
+      expect(entries.map(entry => entry.raw)).toEqual(files.map(file => mockRepo.files[file.path]));
+    });
+
+    it.each([401, 403, 429])('does not fan out over REST after HTTP %i', async status => {
+      const { implementation } = backend;
+      implementation.api.rateLimiter = Promise.resolve();
+      const requests = nock('https://gitlab.com')
+        .post('/api/graphql')
+        .times(status === 429 ? 6 : 1)
+        .reply(status, { message: 'Denied' });
+      await expect(implementation.entriesByFiles(mockRepo.tree.content)).rejects.toMatchObject({
+        networkError: { statusCode: status },
       });
+      expect(requests.isDone()).toBe(true);
+    });
+
+    it('does not mistake a rejected token refresh for an unreachable endpoint', async () => {
+      nock('https://gitlab.com')
+        .post('/api/graphql')
+        .reply(401, { errors: [{ message: 'Invalid token' }] });
+      await expect(
+        backend.implementation.entriesByFiles(mockRepo.tree.content),
+      ).rejects.toMatchObject({
+        networkError: { permanent: true },
+      });
+    });
+
+    it.each([
+      {
+        message: "Field 'storedExternally' doesn't exist on type 'RepositoryBlob'",
+        extensions: { code: 'undefinedField' },
+      },
+      { message: 'Query has complexity of 280, which exceeds max complexity of 250' },
+    ])('warns once and skips unsupported batches on later pages: $message', async error => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { implementation } = backend;
+      const query = jest.spyOn(implementation.api.graphQLClient, 'query');
+      nock('https://gitlab.com')
+        .post('/api/graphql')
+        .reply(200, { errors: [error], data: null });
+      try {
+        for (const file of mockRepo.tree.content) {
+          interceptFiles(backend, file.path);
+          const [entry] = await implementation.entriesByFiles([file]);
+          expect(entry.data).toBe(mockRepo.files[file.path]);
+        }
+        expect(query).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('GitLab'), [error.message]);
+      } finally {
+        warn.mockRestore();
+        query.mockRestore();
+      }
     });
   });
 
