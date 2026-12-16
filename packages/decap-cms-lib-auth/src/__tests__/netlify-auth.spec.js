@@ -6,8 +6,10 @@ describe('NetlifyAuthenticator', () => {
   });
 
   it('should send the refresh token in the request body', async () => {
+    const credentials = { token: 'new-access-token', refresh_token: 'new-refresh-token' };
     global.fetch = jest.fn().mockResolvedValue({
-      json: async () => ({ token: 'new-access-token', refresh_token: 'new-refresh-token' }),
+      ok: true,
+      json: async () => credentials,
     });
     const authenticator = new NetlifyAuthenticator({
       base_url: 'https://api.example.com',
@@ -15,7 +17,9 @@ describe('NetlifyAuthenticator', () => {
     });
     const refreshToken = 'old refresh&token=secret';
 
-    await authenticator.refresh({ provider: 'bitbucket', refresh_token: refreshToken });
+    await expect(
+      authenticator.refresh({ provider: 'bitbucket', refresh_token: refreshToken }),
+    ).resolves.toEqual(credentials);
 
     expect(global.fetch).toHaveBeenCalledWith(
       'https://api.example.com/auth/refresh?provider=bitbucket&site_id=cms.example.com',
@@ -25,6 +29,33 @@ describe('NetlifyAuthenticator', () => {
         body: new URLSearchParams({ refresh_token: refreshToken }).toString(),
       },
     );
+  });
+
+  it('rejects a JSON error from the refresh endpoint', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      json: async () => ({ message: 'Service unavailable' }),
+    });
+    const authenticator = new NetlifyAuthenticator();
+
+    await expect(
+      authenticator.refresh({ provider: 'bitbucket', refresh_token: 'old-refresh-token' }),
+    ).rejects.toThrow('503');
+  });
+
+  it.each([
+    { error: 'invalid_grant' },
+    { token: 'new-access-token' },
+    { refresh_token: 'new-refresh-token' },
+    { token: 'new-access-token', refresh_token: ' ' },
+  ])('rejects a 200 refresh response with invalid credentials: %j', async body => {
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => body });
+    const authenticator = new NetlifyAuthenticator();
+
+    await expect(
+      authenticator.refresh({ provider: 'bitbucket', refresh_token: 'old-refresh-token' }),
+    ).rejects.toThrow('Invalid token refresh response');
   });
 
   describe('popup messages', () => {

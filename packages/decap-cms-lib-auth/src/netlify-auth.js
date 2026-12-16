@@ -40,6 +40,10 @@ function getOrigin(url) {
   }
 }
 
+function isToken(value) {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
 class Authenticator {
   constructor(config = {}) {
     this.site_id = config.site_id || null;
@@ -165,7 +169,17 @@ class Authenticator {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body,
-    }).then(res => res.json());
+    }).then(async res => {
+      if (!res.ok) {
+        throw new Error(`Failed to refresh token: ${res.status}`);
+      }
+
+      const data = await res.json();
+      if (data?.error || !isToken(data?.token) || !isToken(data?.refresh_token)) {
+        throw new Error('Invalid token refresh response');
+      }
+      return data;
+    });
 
     // Return a promise if a callback wasn't provided
     if (!cb) {
