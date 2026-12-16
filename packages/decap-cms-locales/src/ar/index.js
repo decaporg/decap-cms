@@ -20,8 +20,8 @@ const ar = {
     header: {
       content: 'المحتوى',
       workflow: 'سير العمل',
-      deploys: 'عمليات النشر',
-      deploysDeployed: 'تم النشر',
+      deploys: 'عمليات الإطلاق',
+      deploysDeployed: 'تم الإطلاق',
       deploysPublishing: 'جارٍ النشر…',
       deploysBuilding: 'جارٍ البناء',
       deploysFailed: 'فشل البناء',
@@ -55,8 +55,8 @@ const ar = {
       newButtonAriaLabel: 'إنشاء مدخل من نوع %{collectionLabel}',
       ascending: 'تصاعدي',
       descending: 'تنازلي',
-      searchResults: 'نتائج البحث عن “%{searchTerm}”',
-      searchResultsInCollection: 'نتائج البحث عن “%{searchTerm}” في %{collection}',
+      searchResults: 'نتائج البحث عن «%{searchTerm}»',
+      searchResultsInCollection: 'نتائج البحث عن «%{searchTerm}» في %{collection}',
       filterBy: 'تصفية حسب',
       groupBy: 'تجميع حسب',
     },
@@ -100,8 +100,8 @@ const ar = {
         rangeCountExact: 'يجب أن يحتوي حقل %{fieldLabel} على عدد دقيق من العناصر: %{count}.',
         rangeMin: 'يجب ألا يقل عدد عناصر حقل %{fieldLabel} عن %{minCount}.',
         rangeMax: 'يجب ألا يزيد عدد عناصر حقل %{fieldLabel} على %{maxCount}.',
-        invalidPath: `المسار “%{path}” غير صالح`,
-        pathExists: `المسار “%{path}” موجود بالفعل`,
+        invalidPath: `المسار «%{path}» غير صالح`,
+        pathExists: `المسار «%{path}» موجود بالفعل`,
       },
       i18n: {
         writingInLocale: 'الكتابة باللغة %{locale}',
@@ -113,7 +113,7 @@ const ar = {
     editor: {
       onLeavePage: 'هل أنت متأكد من مغادرة هذه الصفحة؟',
       onUpdatingWithUnsavedChanges: 'لديك تغييرات غير محفوظة، يرجى الحفظ قبل تحديث الحالة.',
-      onPublishingNotReady: 'يرجى تغيير الحالة إلى “جاهز” قبل النشر.',
+      onPublishingNotReady: 'يرجى تغيير الحالة إلى «جاهز» قبل النشر.',
       onPublishingWithUnsavedChanges: 'لديك تغييرات غير محفوظة، يرجى الحفظ قبل النشر.',
       onPublishing: 'هل أنت متأكد من نشر هذا المدخل؟',
       onUnpublishing: 'هل أنت متأكد من إلغاء نشر هذا المدخل؟',
@@ -163,7 +163,7 @@ const ar = {
       saving: 'جارٍ الحفظ...',
       save: 'حفظ',
       statusInfoTooltipDraft:
-        'حالة المدخل “مسودة”. لإنهائه وإرساله للمراجعة، غيّر الحالة إلى “قيد المراجعة”',
+        'حالة المدخل «مسودة». لإنهائه وإرساله للمراجعة، غيّر الحالة إلى «قيد المراجعة»',
       statusInfoTooltipInReview:
         'المدخل قيد المراجعة، ولا يلزم أي إجراء آخر. مع ذلك يمكنك إجراء تعديلات إضافية أثناء المراجعة.',
       deleting: 'جارٍ الحذف...',
@@ -223,10 +223,10 @@ const ar = {
         removeAll: 'حذف كل الملفات',
       },
       unknownControl: {
-        noControl: 'لا يوجد عنصر تحكم للأداة “%{widget}”.',
+        noControl: 'لا يوجد عنصر تحكم للأداة «%{widget}».',
       },
       unknownPreview: {
-        noPreview: 'لا توجد معاينة للأداة “%{widget}”.',
+        noPreview: 'لا توجد معاينة للأداة «%{widget}».',
       },
       headingOptions: {
         headingOne: 'العنوان 1',
@@ -304,24 +304,24 @@ const ar = {
       account: 'قائمة خيارات الحساب',
     },
     deploys: {
-      heading: 'عمليات النشر',
+      heading: 'عمليات الإطلاق',
       refresh: 'تحديث',
       refreshing: 'جارٍ التحديث…',
       viewSite: 'عرض الموقع',
       summaryPublishing: 'جارٍ نشر التغييرات (%{count}) — بانتظار اكتمال بناء موقعك.',
       summaryBuilding: 'جارٍ بناء موقعك.',
-      summaryLive: 'آخر تغيير لك أصبح مباشراً. تم النشر في %{time}.',
+      summaryLive: 'آخر تغيير لك أصبح مباشراً. تم الإطلاق في %{time}.',
       summaryFailed: 'فشل آخر بناء. آخر تغيير لك لم يظهر على الموقع بعد.',
-      summaryUnknown: 'لم يتم الإبلاغ عن أي عملية نشر لهذا الموقع بعد.',
-      loadError: 'تعذّر تحميل عمليات النشر: %{details}',
-      multipleTargets: 'يتم الإبلاغ عن عمليات النشر من أكثر من مصدر: %{targets}.',
+      summaryUnknown: 'لم يتم الإبلاغ عن أي عملية إطلاق لهذا الموقع بعد.',
+      loadError: 'تعذّر تحميل عمليات الإطلاق: %{details}',
+      multipleTargets: 'يتم الإبلاغ عن عمليات الإطلاق من أكثر من مصدر: %{targets}.',
       emptyConfigured:
-        'لا يوجد شيء مسجل بعد. إذا كان موقعك يُنشر على Netlify، فأضف خطاف النشر (webhook) في لوحة Decap Turbo الخاصة بك، فـ Netlify لا يُبلغ مزوّد Git عن عمليات النشر للفروع أو الإنتاج. المنصات الأخرى تُبلغ تلقائياً.',
-      emptyUnknown: 'جارٍ تحميل عمليات النشر…',
+        'لا يوجد شيء مسجل بعد. إذا كان موقعك يُطلَق على Netlify، فأضف خطاف الإطلاق (webhook) في لوحة Decap Turbo الخاصة بك، فـ Netlify لا يُبلغ مزوّد Git عن عمليات الإطلاق للفروع أو الإنتاج. المنصات الأخرى تُبلغ تلقائياً.',
+      emptyUnknown: 'جارٍ تحميل عمليات الإطلاق…',
       liveOnBranchHint:
         'النسخة الحالية من هذا الفرع، متاحة على عنوان الفرع نفسه، وليست الموقع المنشور.',
       stalledHint:
-        'كان هذا البناء ما يزال يعمل عندما أبلغت المنصة عنه آخر مرة، ولم يُسجَّل أي تحديث بعد ذلك. معاينة النشر التي حُذف فرعها أثناء البناء تنتهي بهذه الحالة.',
+        'كان هذا البناء ما يزال يعمل عندما أبلغت المنصة عنه آخر مرة، ولم يُسجَّل أي تحديث بعد ذلك. معاينة الإطلاق التي حُذف فرعها أثناء البناء تنتهي بهذه الحالة.',
       columnState: 'الحالة',
       columnEntry: 'المدخل المحفوظ',
       columnWhere: 'نُشر إلى',
@@ -332,7 +332,7 @@ const ar = {
         pending: 'في الانتظار',
         building: 'جارٍ البناء',
         live: 'مباشر',
-        deployed: 'تم النشر',
+        deployed: 'تم الإطلاق',
         failed: 'فشل',
         canceled: 'تم استبداله',
         stalled: 'غير معروف',
@@ -348,7 +348,7 @@ const ar = {
       missingRequiredField: 'عفواً، نسيت حقلاً مطلوباً. يرجى إكماله قبل الحفظ.',
       entrySaved: 'تم حفظ المدخل',
       entryPublishing: 'تم الحفظ · جارٍ النشر…',
-      entryLive: 'تغييرك على “%{entry}” أصبح مباشراً',
+      entryLive: 'تغييرك على «%{entry}» أصبح مباشراً',
       entriesLive: 'أصبحت التغييرات مباشرة على الموقع (%{count})',
       entryDeployFailed: 'فشل بناء موقعك',
       viewSite: 'عرض',
@@ -381,7 +381,7 @@ const ar = {
       newPost: 'مدخل جديد',
       description:
         'لا توجد مدخلات تنتظر المراجعة. الجاهز للنشر: %{readyCount}. |||| مدخل واحد ينتظر المراجعة. الجاهز للنشر: %{readyCount}. |||| مدخلان ينتظران المراجعة. الجاهز للنشر: %{readyCount}. |||| %{smart_count} مدخلات تنتظر المراجعة. الجاهز للنشر: %{readyCount}. |||| %{smart_count} مدخلاً ينتظر المراجعة. الجاهز للنشر: %{readyCount}. |||| %{smart_count} مدخل ينتظر المراجعة. الجاهز للنشر: %{readyCount}.',
-      dateFormat: 'MMMM D',
+      dateFormat: 'D MMMM',
     },
     workflowCard: {
       lastChange: '%{date} بواسطة %{author}',
@@ -395,7 +395,7 @@ const ar = {
     workflowList: {
       onDeleteEntry: 'هل أنت متأكد من حذف هذا المدخل؟',
       onPublishingNotReadyEntry:
-        'يمكن نشر العناصر ذات الحالة “جاهز” فقط. يرجى سحب البطاقة إلى عمود “جاهز” لتفعيل النشر.',
+        'يمكن نشر العناصر ذات الحالة «جاهز» فقط. يرجى سحب البطاقة إلى عمود «جاهز» لتفعيل النشر.',
       onPublishEntry: 'هل أنت متأكد من نشر هذا المدخل؟',
       draftHeader: 'المسودات',
       inReviewHeader: 'قيد المراجعة',
