@@ -3,6 +3,7 @@ import unionBy from 'lodash/unionBy';
 import sortBy from 'lodash/sortBy';
 
 import { basename } from './path';
+import { getFileKey, getFileMetadataKey } from './API';
 
 import type { Semaphore } from 'semaphore';
 import type Cursor from './Cursor';
@@ -382,8 +383,47 @@ export async function entriesByFiles(
   readFile: ReadFile,
   readFileMetadata: ReadFileMetadata,
   apiName: string,
+  batch?: { localForage: LocalForage; read: CustomFetchFunc },
 ) {
-  return fetchFiles(files, readFile, readFileMetadata, apiName);
+  if (!batch || !files.every(file => file.id)) {
+    return fetchFiles(files, readFile, readFileMetadata, apiName);
+  }
+
+  const entries = new Map<string, ImplementationEntry>();
+  const { localForage } = batch;
+  const uncached = await Promise.all(
+    files.map(async file => {
+      const [data, metadata] = await Promise.all([
+        localForage.getItem<string>(getFileKey(file.id!, true)),
+        localForage.getItem<FileMetadata>(getFileMetadataKey(file.id!)),
+      ]).catch(() => [null, null] as const);
+      if (data != null && metadata) {
+        entries.set(file.path, { file: { ...file, ...metadata }, data });
+      }
+      return data == null && metadata == null;
+    }),
+  );
+  const missing = files.filter((_, index) => uncached[index]);
+  if (missing.length) {
+    const loaded = await batch.read(missing);
+    // A full browser cache must not discard entries we already downloaded.
+    await Promise.allSettled(
+      loaded.flatMap(entry => {
+        const { id, path, author, updatedOn } = entry.file;
+        entries.set(path, entry);
+        return [
+          localForage.setItem(getFileKey(id!, true), entry.data),
+          localForage.setItem(getFileMetadataKey(id!), { author, updatedOn }),
+        ];
+      }),
+    );
+  }
+
+  // The ordinary readers fill partial cache hits and any gaps in the batch.
+  const remaining = files.filter(file => !entries.has(file.path));
+  const fallback = await fetchFiles(remaining, readFile, readFileMetadata, apiName);
+  fallback.forEach(entry => entries.set(entry.file.path, entry));
+  return files.flatMap(file => entries.get(file.path) ?? []);
 }
 
 export async function unpublishedEntries(listEntriesKeys: () => Promise<string[]>) {

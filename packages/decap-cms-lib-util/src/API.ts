@@ -256,13 +256,17 @@ export async function getDefaultBranchName(configs: {
   return defaultBranchName;
 }
 
+export function getFileKey(id: string, isText: boolean) {
+  return isText ? `gh.${id}` : `gh.${id}.blob`;
+}
+
 export async function readFile(
   id: string | null | undefined,
   fetchContent: () => Promise<string | Blob>,
   localForage: LocalForage,
   isText: boolean,
 ) {
-  const key = id ? (isText ? `gh.${id}` : `gh.${id}.blob`) : null;
+  const key = id ? getFileKey(id, isText) : null;
   const cached = key ? await localForage.getItem<string | Blob>(key) : null;
   if (cached) {
     return cached;
@@ -280,7 +284,7 @@ export type FileMetadata = {
   updatedOn: string;
 };
 
-function getFileMetadataKey(id: string) {
+export function getFileMetadataKey(id: string) {
   return `gh.${id}.meta`;
 }
 

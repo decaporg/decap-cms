@@ -45,10 +45,15 @@ import type {
   AssetProxy,
   PersistOptions,
   FetchError,
+  ImplementationEntry,
   ImplementationFile,
 } from 'decap-cms-lib-util';
 
 export const API_NAME = 'GitLab';
+
+// Each path needs a separate lastCommit field. Keep the query within GitLab's
+// complexity budget even when the page contains more entries.
+const MAX_COMMITS_PER_QUERY = 8;
 
 export interface Config {
   apiRoot?: string;
@@ -483,6 +488,62 @@ export default class API {
     return files;
   };
 
+  readPageGraphQL = async (files: ImplementationFile[]): Promise<ImplementationEntry[]> => {
+    type PageBlob = {
+      path: string;
+      oid: string;
+      rawBlob: string | null;
+      storedExternally: boolean;
+    };
+    type Commit = { authorName: string; authorEmail: string; authoredDate: string };
+    type Repository = {
+      blobs: { nodes: PageBlob[] };
+      [tree: `tree${number}`]: { lastCommit: Commit | null };
+    };
+
+    const readBatch = async (slice: ImplementationFile[]) => {
+      const { query, variables } = queries.entryPage(slice.map(file => file.path));
+      const { data } = await this.graphQLClient!.query<{ project: { repository: Repository } }>({
+        query,
+        variables: { repo: this.repo, branch: this.branch, ...variables },
+      });
+      const repository = data?.project?.repository;
+      if (!repository?.blobs?.nodes) return [];
+
+      // GitLab can omit blobs or return them in a different order. The tree may
+      // also have changed since we listed it. Leave incomplete pairs to REST.
+      return slice.flatMap((file, index) => {
+        const blob = repository.blobs.nodes.find(node => node?.path === file.path);
+        const commit = repository[`tree${index}`]?.lastCommit;
+        if (
+          blob?.rawBlob == null ||
+          blob.storedExternally ||
+          blob.oid !== file.id ||
+          !commit?.authoredDate
+        ) {
+          return [];
+        }
+
+        const author = commit.authorName || commit.authorEmail;
+        // Summary templates see the REST timestamp, including milliseconds.
+        const updatedOn = commit.authoredDate.replace(/(:\d\d)(Z|[+-]\d\d:\d\d)$/, '$1.000$2');
+        return [{ file: { ...file, author, updatedOn }, data: blob.rawBlob }];
+      });
+    };
+
+    const requests: Promise<ImplementationEntry[]>[] = [];
+    batch(files, MAX_COMMITS_PER_QUERY, slice => requests.push(readBatch(slice)));
+    const results = await Promise.allSettled(requests);
+    return results.flatMap(result => {
+      if (result.status === 'fulfilled') return result.value;
+      // A server may not support this query. Don't multiply requests after
+      // GitLab has explicitly denied access or asked us to slow down.
+      const status = result.reason.networkError?.statusCode;
+      if (!status || [401, 403, 429].includes(status)) throw result.reason;
+      return [];
+    });
+  };
+
   readFilesGraphQL = async (files: ImplementationFile[]) => {
     const paths = files.map(({ path }) => path);
 
@@ -521,7 +582,7 @@ export default class API {
     };
 
     const commitPromises: Promise<ApolloQueryResult<CommitResult>>[] = [];
-    batch(paths, 8, slice => {
+    batch(paths, MAX_COMMITS_PER_QUERY, slice => {
       commitPromises.push(
         this.graphQLClient!.query({
           query: queries.lastCommits(slice),
