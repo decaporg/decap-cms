@@ -60,7 +60,7 @@ describe('Api', () => {
         buildRequest: jest.fn(req => req),
         requestFunction: jest.fn().mockResolvedValueOnce(limited).mockResolvedValueOnce(ok),
         // An existing limiter skips the real pause, so the retry runs at once.
-        rateLimiter: { acquire: jest.fn().mockResolvedValue(undefined), release: jest.fn() },
+        rateLimiter: Promise.resolve(),
       };
 
       await expect(api.requestWithBackoff(instance, { url: '/pulls' })).resolves.toBe(ok);
@@ -79,6 +79,34 @@ describe('Api', () => {
       expect(instance.rateLimiter).toBeUndefined();
     });
 
+    it('resumes all waiting requests when the same rate-limit window ends', async () => {
+      function flush() {
+        return new Promise(resolve => jest.requireActual('timers').setImmediate(resolve));
+      }
+
+      jest.useFakeTimers();
+      try {
+        const limited = forbidden({ message: 'API rate limit exceeded' });
+        const reset = Math.floor(Date.now() / 1000) + 2;
+        limited.headers.set('X-RateLimit-Reset', String(reset));
+        const ok = { status: 200 };
+        const instance = createApi(ok);
+        instance.requestFunction.mockResolvedValueOnce(limited);
+        const first = api.requestWithBackoff(instance, '/first');
+        await flush();
+
+        const next = api.requestWithBackoff(instance, '/next');
+        jest.advanceTimersByTime(1999);
+        await flush();
+        expect(instance.requestFunction).toHaveBeenCalledTimes(1);
+        jest.advanceTimersByTime(1);
+        await expect(Promise.all([first, next])).resolves.toEqual([ok, ok]);
+        expect(instance.rateLimiter).toBeUndefined();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('still retries an access token error that is not permanent', async () => {
       // git-gateway wraps any failure to get a token, network errors included
       const ok = { status: 200, ok: true, headers: new Headers() };
@@ -88,7 +116,7 @@ describe('Api', () => {
           .fn()
           .mockRejectedValueOnce(new AccessTokenError('Failed getting access token'))
           .mockResolvedValueOnce(ok),
-        rateLimiter: { acquire: jest.fn().mockResolvedValue(undefined), release: jest.fn() },
+        rateLimiter: Promise.resolve(),
       };
 
       await expect(api.requestWithBackoff(instance, { url: '/pulls' })).resolves.toBe(ok);
