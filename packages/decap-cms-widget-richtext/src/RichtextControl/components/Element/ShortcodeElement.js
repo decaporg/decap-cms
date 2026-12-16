@@ -53,15 +53,18 @@ function ShortcodeElement(props) {
   const path = findCurrentPath();
   const isSelected =
     selection && path && Range.isRange(selection) && Range.includes(selection, path);
-  // Path and document must come from the same editor snapshot (#8124).
-  const { insertBefore, insertAfter } = useEditorSelector(
+  // Each selector reads the path and the document from the same editor snapshot (#8124).
+  const insertBefore = useEditorSelector(
+    editor => editor.api.findPath(element)?.[0] === 0,
+    [element],
+  );
+  const insertAfter = useEditorSelector(
     editor => {
       const index = editor.api.findPath(element)?.[0];
       const nextBlock = index === undefined ? undefined : editor.children[index + 1];
-      return { insertBefore: index === 0, insertAfter: !nextBlock || editor.isVoid(nextBlock) };
+      return !nextBlock || editor.isVoid(nextBlock);
     },
     [element],
-    { equalityFn: (a, b) => a.insertBefore === b.insertBefore && a.insertAfter === b.insertAfter },
   );
 
   function handleChange(fieldName, value, metadata) {
