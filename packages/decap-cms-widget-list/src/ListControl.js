@@ -315,7 +315,28 @@ export default class ListControl extends Component {
   };
 
   singleDefault = () => {
-    return this.props.field.getIn(['field', 'default'], null);
+    return this.fieldDefault(this.props.field.get('field'));
+  };
+
+  /**
+   * The `default` from the field's config, or else the default of its widget, such as
+   * `false` for the boolean widget. An explicit `default: null` keeps the field empty.
+   */
+  fieldDefault = field => {
+    if (field.has('default')) {
+      return field.get('default');
+    }
+    const widgetName = field.get('widget');
+    const widgetDefault = this.props.resolveWidget?.(widgetName)?.default;
+    if (typeof widgetDefault !== 'function') {
+      return widgetDefault ?? null;
+    }
+    try {
+      return widgetDefault(field) ?? null;
+    } catch (error) {
+      console.error(`The default of widget "${widgetName}" failed:`, error);
+      return null;
+    }
   };
 
   multipleDefault = fields => {
@@ -335,30 +356,40 @@ export default class ListControl extends Component {
   };
 
   getFieldsDefault = (fields, initialValue = {}) => {
-    return fields.reduce((acc, item) => {
+    return this.getFieldsDefaults(fields, initialValue).value;
+  };
+
+  // Also reports whether any value came from a `default` in the config, not from a widget.
+  getFieldsDefaults = (fields, initialValue = {}) => {
+    let fromConfig = false;
+    const value = fields.reduce((acc, item) => {
       const subfields = item.get('field') || item.get('fields');
       const object = item.get('widget') == 'object';
       const name = item.get('name');
-      const defaultValue = item.get('default', null);
 
-      if (List.isList(subfields) && object) {
-        const subDefaultValue = this.getFieldsDefault(subfields);
-        !isEmpty(subDefaultValue) && (acc[name] = subDefaultValue);
+      if (object && (List.isList(subfields) || Map.isMap(subfields))) {
+        const sub = this.getFieldsDefaults(List.isList(subfields) ? subfields : [subfields]);
+        // Widget defaults alone fill in a required object, but not an optional one.
+        if (sub.fromConfig) {
+          acc[name] = sub.value;
+          fromConfig = true;
+        } else if (item.get('required', true) !== false && !isEmpty(sub.value)) {
+          acc[name] = sub.value;
+        }
         return acc;
       }
 
-      if (Map.isMap(subfields) && object) {
-        const subDefaultValue = this.getFieldsDefault([subfields]);
-        !isEmpty(subDefaultValue) && (acc[name] = subDefaultValue);
-        return acc;
+      if (item.get('default', null) !== null) {
+        fromConfig = true;
       }
-
+      const defaultValue = this.fieldDefault(item);
       if (defaultValue !== null) {
         acc[name] = defaultValue;
       }
 
       return acc;
     }, initialValue);
+    return { value, fromConfig };
   };
 
   addItem = parsedValue => {

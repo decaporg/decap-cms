@@ -361,6 +361,65 @@ describe('entries', () => {
         }
         registerWidget({ name: 'boolean', controlComponent, default: false });
         registerWidget({ name: 'counter', controlComponent, default: field => field.get('min') });
+        registerWidget({
+          name: 'broken',
+          controlComponent,
+          default: () => {
+            throw new Error('broken');
+          },
+        });
+        registerWidget('toggle', 'boolean');
+      });
+
+      it('should keep a field empty when its default is explicitly null', () => {
+        const fields = fromJS([{ name: 'published', widget: 'boolean', default: null }]);
+        expect(createEmptyDraftData(fields)).toEqual({});
+      });
+
+      it('should leave a field empty when its widget default throws', () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        const fields = fromJS([
+          { name: 'other', widget: 'broken' },
+          { name: 'published', widget: 'boolean' },
+        ]);
+        expect(createEmptyDraftData(fields)).toEqual({ published: false });
+        expect(console.error).toHaveBeenCalledTimes(1);
+        console.error.mockRestore();
+      });
+
+      it('should use the default of the widget an alias reuses the control of', () => {
+        const fields = fromJS([{ name: 'published', widget: 'toggle' }]);
+        expect(createEmptyDraftData(fields)).toEqual({ published: false });
+      });
+
+      it('should not add an optional object for widget defaults alone', () => {
+        const fields = fromJS([
+          {
+            name: 'seo',
+            widget: 'object',
+            required: false,
+            fields: [
+              { name: 'title', widget: 'string' },
+              { name: 'noindex', widget: 'boolean' },
+            ],
+          },
+        ]);
+        expect(createEmptyDraftData(fields)).toEqual({});
+      });
+
+      it('should fill in an optional object that has field defaults', () => {
+        const fields = fromJS([
+          {
+            name: 'seo',
+            widget: 'object',
+            required: false,
+            fields: [
+              { name: 'title', widget: 'string', default: 'Title' },
+              { name: 'noindex', widget: 'boolean' },
+            ],
+          },
+        ]);
+        expect(createEmptyDraftData(fields)).toEqual({ seo: { title: 'Title', noindex: false } });
       });
 
       it('should use the widget default when the field has no default', () => {

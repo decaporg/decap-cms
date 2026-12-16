@@ -107,9 +107,16 @@ export function registerWidget(name, control, preview, schema = {}) {
     });
   } else if (typeof name === 'string') {
     // A registered widget control can be reused by a new widget, allowing
-    // multiple copies with different previews.
-    const newControl = typeof control === 'string' ? registry.widgets[control].control : control;
-    registry.widgets[name] = { control: newControl, preview, schema };
+    // multiple copies with different previews. The copy keeps the default value
+    // the control was written for.
+    const base = typeof control === 'string' ? registry.widgets[control] : undefined;
+    const newControl = base ? base.control : control;
+    registry.widgets[name] = {
+      control: newControl,
+      preview,
+      schema,
+      ...(base && 'default' in base && { default: base.default }),
+    };
   } else if (typeof name === 'object') {
     const {
       name: widgetName,

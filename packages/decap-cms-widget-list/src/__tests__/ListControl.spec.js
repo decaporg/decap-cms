@@ -909,4 +909,68 @@ describe('ListControl', () => {
       expect(props.onChange).toHaveBeenLastCalledWith(fromJS(['tag one']));
     });
   });
+
+  describe('widget defaults', () => {
+    const widgets = {
+      boolean: { default: false },
+      counter: { default: field => field.get('min') },
+      broken: {
+        default: () => {
+          throw new Error('broken');
+        },
+      },
+    };
+    function resolveWidget(name) {
+      return widgets[name] || {};
+    }
+
+    it('should fill in new items with widget defaults', () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      const field = fromJS({
+        name: 'list',
+        label: 'List',
+        fields: [
+          { name: 'url', widget: 'string' },
+          { name: 'external', widget: 'boolean' },
+          { name: 'featured', widget: 'boolean', default: true },
+          { name: 'hidden', widget: 'boolean', default: null },
+          { name: 'count', widget: 'counter', min: 3 },
+          { name: 'other', widget: 'broken' },
+          { name: 'options', widget: 'object', fields: [{ name: 'a', widget: 'boolean' }] },
+          {
+            name: 'extra',
+            widget: 'object',
+            required: false,
+            fields: [{ name: 'b', widget: 'boolean' }],
+          },
+        ],
+      });
+      const { getByText } = render(
+        <ListControl {...props} resolveWidget={resolveWidget} field={field} value={fromJS([])} />,
+      );
+
+      fireEvent.click(getByText('editor.editorWidgets.list.add'));
+
+      expect(props.onChange).toHaveBeenCalledWith(
+        fromJS([{ external: false, featured: true, count: 3, options: { a: false } }]),
+      );
+      expect(console.error).toHaveBeenCalledTimes(1);
+      console.error.mockRestore();
+    });
+
+    it('should use the widget default for a new item of a single field list', () => {
+      const field = fromJS({
+        name: 'list',
+        label: 'List',
+        field: { name: 'flag', widget: 'boolean' },
+      });
+      const { getByText } = render(
+        <ListControl {...props} resolveWidget={resolveWidget} field={field} value={fromJS([])} />,
+      );
+
+      fireEvent.click(getByText('editor.editorWidgets.list.add'));
+
+      expect(props.onChange).toHaveBeenCalledWith(fromJS([false]));
+    });
+  });
 });
