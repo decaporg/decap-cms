@@ -39,4 +39,24 @@ describe('tomlFormatter', () => {
       ['image = "media/image.png"', 'title = "TOML"'].join('\n'),
     );
   });
+
+  // smol-toml 1.9 returns tables without a prototype. Code elsewhere checks
+  // `value.constructor === Object` or turns values into text, which throws on them.
+  it('reads tables as ordinary objects', () => {
+    const data = tomlFormatter.fromFile('title = "T"\n[table]\na = 1\n[[list]]\nb = [{ c = 2 }]') as any;
+
+    for (const value of [data, data.table, data.list[0], data.list[0].b[0]]) {
+      expect(Object.getPrototypeOf(value)).toBe(Object.prototype);
+    }
+    expect(data).toEqual({ title: 'T', table: { a: 1 }, list: [{ b: [{ c: 2 }] }] });
+    expect(`${data.table}`).toBe('[object Object]');
+  });
+
+  it('keeps a key named like a prototype property as an ordinary key', () => {
+    const data = tomlFormatter.fromFile('constructor = "x"\n[__proto__]\nb = 1') as any;
+
+    expect(Object.keys(data)).toEqual(['constructor', '__proto__']);
+    expect(Object.getPrototypeOf(data)).toBe(Object.prototype);
+    expect(({} as any).b).toBeUndefined();
+  });
 });

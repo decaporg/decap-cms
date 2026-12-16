@@ -136,7 +136,7 @@ catalog:
   'rollup-plugin-visualizer': '^7.0.1'
   'sanitize-html': '^2.17.6'
   'simple-git': '^4.3.0'
-  'smol-toml': '^1.7.0'
+  'smol-toml': '^1.9.1'
   'storybook': '^10.5.2'
   'tsc-alias': '^1.9.1'
   # typescript-eslint 8.x hard-caps support at TS <6.1.0 (its estree crashes on

@@ -280,7 +280,7 @@ catalogs:
       specifier: ^4.3.0
       version: 4.3.0
     smol-toml:
-      specifier: ^1.7.0
+      specifier: ^1.9.1
       version: 1.9.1
     storybook:
       specifier: ^10.5.2

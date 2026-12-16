@@ -38,9 +38,24 @@ function prepare(value: unknown, sortedKeys: string[]): unknown {
   return value;
 }
 
+// smol-toml 1.9 returns tables without a prototype. The rest of the CMS
+// expects ordinary objects (`value.constructor === Object`, turning a value into
+// text), so the tables are copied into ones. `Object.fromEntries` defines keys
+// such as `__proto__` as ordinary keys, as `JSON.parse` does. Dates and other
+// values that have a prototype are kept as they are.
+function toOrdinaryObjects(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(toOrdinaryObjects);
+  }
+  if (value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === null) {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, toOrdinaryObjects(item)]));
+  }
+  return value;
+}
+
 export const tomlFormatter: CmsFormatterFunctions = {
   fromFile(content: string) {
-    return parse(content);
+    return toOrdinaryObjects(parse(content));
   },
 
   toFile(data: object, sortedKeys: string[] = []) {
