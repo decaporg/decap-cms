@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { registerExtensions } from '@/app/extensions';
 import { getWidget } from '@/core/lib/registry';
+import { getEditorComponent } from '@/widgets/richtext/editorComponents';
 
 describe('app extensions', () => {
   it('registers the map widget by default', () => {
@@ -15,5 +16,13 @@ describe('app extensions', () => {
     expect(getWidget('map')).toBeDefined();
     // Sanity check that registration otherwise ran.
     expect(getWidget('string')).toBeDefined();
+  });
+
+  it('registers the Code Block editor component, as decaporg does', () => {
+    registerExtensions();
+
+    // Without it the rich text editor still offers "Code Block", but inserts a
+    // stand-in that has nothing to edit.
+    expect(getEditorComponent('code-block')).toMatchObject({ widget: 'code', type: 'code-block' });
   });
 });

@@ -86,6 +86,7 @@ export const registerExtensions = once(function registerExtensions(): void {
   // The default "Image" editor component, so richtext fields can insert
   // images out of the box, as in upstream Decap.
   registerEditorComponent(imageEditorComponent);
+  registerEditorComponent({ id: 'code-block', label: 'Code Block', widget: 'code', type: 'code-block' });
 
   // Entry codecs (whole-entry-file encodings) are registerable too; bare
   // consumers register only what their collections use. The markdown codec
