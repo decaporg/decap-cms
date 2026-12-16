@@ -78,9 +78,6 @@ catalogs:
     '@emotion/styled':
       specifier: ^11.11.0
       version: 11.14.1
-    '@hapi/joi':
-      specifier: ^17.0.2
-      version: 17.1.1
     '@iarna/toml':
       specifier: 2.2.5
       version: 2.2.5
@@ -135,9 +132,6 @@ catalogs:
     '@types/express':
       specifier: ^4.17.15
       version: 4.17.20
-    '@types/hapi__joi':
-      specifier: 17.1.8
-      version: 17.1.8
     '@types/history':
       specifier: ^4.7.8
       version: 4.7.11
@@ -432,6 +426,9 @@ catalogs:
     jest-mock:
       specifier: ^27.0.0
       version: 27.5.1
+    joi:
+      specifier: ^17.13.9
+      version: 17.13.9
     js-base64:
       specifier: ^3.9.6
       version: 3.9.6
@@ -765,6 +762,13 @@ catalogs:
     zod:
       specifier: ^4.6.6
       version: 4.6.7
+  peer:
+    react:
+      specifier: ^18.0.0 || ^19.0.0
+      version: 19.2.0
+    react-dom:
+      specifier: ^18.0.0 || ^19.0.0
+      version: 19.2.0
 
 overrides:
   clean-stack: 5.2.0
@@ -1176,9 +1180,6 @@ importers:
 
   packages/decap:
     dependencies:
-      '@hapi/joi':
-        specifier: 'catalog:'
-        version: 17.1.1
       '@modelcontextprotocol/sdk':
         specifier: 'catalog:'
         version: 1.32.2(supports-color@8.1.1)(zod@4.6.7)
@@ -1194,6 +1195,9 @@ importers:
       express:
         specifier: 'catalog:'
         version: 4.22.3
+      joi:
+        specifier: 'catalog:'
+        version: 17.13.9
       morgan:
         specifier: 'catalog:'
         version: 1.12.1
@@ -1216,9 +1220,6 @@ importers:
       '@types/express':
         specifier: 'catalog:'
         version: 4.17.20
-      '@types/hapi__joi':
-        specifier: 'catalog:'
-        version: 17.1.8
       '@types/morgan':
         specifier: 'catalog:'
         version: 1.9.10
@@ -4192,23 +4193,8 @@ packages:
     resolution: {integrity: sha512-GmzA9ckNokPypTg10pgpeHNQe7ph+iIKKmhKu3Ob9ANkswreCx7R3cKmY781K8QK3AqVL3xVh9A42JvIAbkkSA==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
-  '@hapi/address@4.1.0':
-    resolution: {integrity: sha512-SkszZf13HVgGmChdHo/PxchnSaCJ6cetVqLzyciudzZRT0jcOouIF/Q93mgjw8cce+D+4F4C1Z/WrfFN+O3VHQ==}
-    deprecated: Moved to 'npm install @sideway/address'
-
-  '@hapi/formula@2.0.0':
-    resolution: {integrity: sha512-V87P8fv7PI0LH7LiVi8Lkf3x+KCO7pQozXRssAHNXXL9L1K+uyu4XypLXwxqVDKgyQai6qj3/KteNlrqDx4W5A==}
-    deprecated: Moved to 'npm install @sideway/formula'
-
   '@hapi/hoek@9.3.0':
     resolution: {integrity: sha512-/c6rf4UJlmHlC9b5BaNvzAcFv7HZ2QHaV0D4/HNlBdvFnvQq8RI4kYdhyPCl7Xj+oWvTWQ8ujhqS53LIgAe6KQ==}
-
-  '@hapi/joi@17.1.1':
-    resolution: {integrity: sha512-p4DKeZAoeZW4g3u7ZeRo+vCDuSDgSvtsB/NpfjXEHTUjSeINAi/RrVOWiVQ1isaoLzMvFEhe8n5065mQq1AdQg==}
-    deprecated: Switch to 'npm install joi'
-
-  '@hapi/pinpoint@2.0.1':
-    resolution: {integrity: sha512-EKQmr16tM8s16vTT3cA5L0kZZcTMU5DUOZTuvpnY738m+jyP3JIUj+Mm1xc1rsLkGBQ/gVnfKYPwOmPg1tUR4Q==}
 
   '@hapi/topo@5.1.0':
     resolution: {integrity: sha512-foQZKJig7Ob0BMAYBfcJk8d77QtOe7Wo4ox7ff1lQYoNNAb6jwcY1ncdoy2e9wQZzvNy7ODZCYJkK8kzmcAnAg==}
@@ -5410,9 +5396,6 @@ packages:
 
   '@types/graceful-fs@4.1.8':
     resolution: {integrity: sha512-NhRH7YzWq8WiNKVavKPBmtLYZHxNY19Hh+az28O/phfp68CF45pMFud+ZzJ8ewnxnC5smIdF3dqFeiSUQ5I+pw==}
-
-  '@types/hapi__joi@17.1.8':
-    resolution: {integrity: sha512-omVytnOAiAfzGUOQArujJr3heWxPrDHW7MF1ieqix1ngoGdhtJmSSDFVM+ZAOa7UmhlGJtltdgUAT03mfDu6kg==}
 
   '@types/hast@2.3.10':
     resolution: {integrity: sha512-McWspRw8xx8J9HurkVBfYj0xKoE25tOFlHGdx4MJ5xORQrMGZNqJhVQWaIbm6Oyla5kYOXtDiopzKRJzEOkwJw==}
@@ -9258,6 +9241,9 @@ packages:
 
   joi@17.13.8:
     resolution: {integrity: sha512-iPKOGmiRw1jxf/JOPwxmCcUQAOdF359mdzYiP2DJ+TMX0YK2zjK3D+zYOaGjpumWxOFF/l2xVWjRVK5bGSLdEw==}
+
+  joi@17.13.9:
+    resolution: {integrity: sha512-llFCT2rVtfwgBCaIqxtjim+iHqrgss4ONiGSYiiGH9jnjWq90ppSRffqmqKvwpa8W+YfILyQV6XyGcegXX2T4g==}
 
   jose@6.2.12:
     resolution: {integrity: sha512-9NiFmJEex0sy2Dk58j2UGBSHgUs2ypF9eZSu4L6vjOX3Dp96Sw1F3uL+H+D1sx02jZZdzUT0HgvCy59CuvXcWw==}
@@ -13205,18 +13191,6 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.22.0:
-    resolution: {integrity: sha512-Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
   ws@8.23.2:
     resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
     engines: {node: '>=10.0.0'}
@@ -14801,23 +14775,7 @@ snapshots:
 
   '@gar/promise-retry@1.0.3': {}
 
-  '@hapi/address@4.1.0':
-    dependencies:
-      '@hapi/hoek': 9.3.0
-
-  '@hapi/formula@2.0.0': {}
-
   '@hapi/hoek@9.3.0': {}
-
-  '@hapi/joi@17.1.1':
-    dependencies:
-      '@hapi/address': 4.1.0
-      '@hapi/formula': 2.0.0
-      '@hapi/hoek': 9.3.0
-      '@hapi/pinpoint': 2.0.1
-      '@hapi/topo': 5.1.0
-
-  '@hapi/pinpoint@2.0.1': {}
 
   '@hapi/topo@5.1.0':
     dependencies:
@@ -16326,8 +16284,6 @@ snapshots:
   '@types/graceful-fs@4.1.8':
     dependencies:
       '@types/node': 25.0.3
-
-  '@types/hapi__joi@17.1.8': {}
 
   '@types/hast@2.3.10':
     dependencies:
@@ -21256,6 +21212,14 @@ snapshots:
       '@sideway/formula': 3.0.1
       '@sideway/pinpoint': 2.0.0
 
+  joi@17.13.9:
+    dependencies:
+      '@hapi/hoek': 9.3.0
+      '@hapi/topo': 5.1.0
+      '@sideway/address': 4.1.5
+      '@sideway/formula': 3.0.1
+      '@sideway/pinpoint': 2.0.0
+
   jose@6.2.12: {}
 
   jotai-optics@0.4.0(jotai@2.8.4(@types/react@19.2.2)(react@19.2.0))(optics-ts@2.4.1):
@@ -24668,8 +24632,8 @@ snapshots:
       esbuild: 0.25.11
       esbuild-register: 3.6.0(esbuild@0.25.11)
       recast: 0.23.11
-      semver: 7.8.5
-      ws: 8.22.0(bufferutil@4.0.8)(utf-8-validate@5.0.10)
+      semver: 7.8.6
+      ws: 8.23.2(bufferutil@4.0.8)(utf-8-validate@5.0.10)
     optionalDependencies:
       prettier: 2.8.8
     transitivePeerDependencies:
@@ -25993,11 +25957,6 @@ snapshots:
       signal-exit: 4.1.0
 
   ws@7.5.15(bufferutil@4.0.8)(utf-8-validate@5.0.10):
-    optionalDependencies:
-      bufferutil: 4.0.8
-      utf-8-validate: 5.0.10
-
-  ws@8.22.0(bufferutil@4.0.8)(utf-8-validate@5.0.10):
     optionalDependencies:
       bufferutil: 4.0.8
       utf-8-validate: 5.0.10

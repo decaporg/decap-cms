@@ -39,12 +39,12 @@
     "type-check": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@hapi/joi": "catalog:",
     "@modelcontextprotocol/sdk": "catalog:",
     "async-mutex": "catalog:",
     "cors": "catalog:",
     "dotenv": "catalog:",
     "express": "catalog:",
+    "joi": "catalog:",
     "morgan": "catalog:",
     "simple-git": "catalog:",
     "what-the-diff": "catalog:",
@@ -54,7 +54,6 @@
   "devDependencies": {
     "@types/cors": "catalog:",
     "@types/express": "catalog:",
-    "@types/hapi__joi": "catalog:",
     "@types/morgan": "catalog:",
     "@types/node": "catalog:",
     "decap-cms-lib-util": "workspace:*",
