@@ -425,6 +425,51 @@ describe('Backend', () => {
     });
   });
 
+  describe('getDeployPreview', () => {
+    const pending = { url: 'https://preview.example', status: 'other' };
+    const ready = { url: 'https://preview.example', status: 'success' };
+
+    function poll(answers, maxAttempts, interval = 0) {
+      const getDeployPreview = jest.fn();
+      answers.forEach(answer => getDeployPreview.mockResolvedValueOnce(answer));
+      const implementation = { getDeployPreview, init: () => implementation };
+      const backend = new Backend(implementation, { config: { slug: {} }, backendName: 'github' });
+      const collection = fromJS({ name: 'posts' });
+      const entry = fromJS({ slug: 'my-post', data: {} });
+      const result = backend.getDeployPreview(collection, 'my-post', entry, {
+        maxAttempts,
+        interval,
+      });
+      return { result, getDeployPreview };
+    }
+
+    it('polls past a pending deploy until it succeeds', async () => {
+      const { result, getDeployPreview } = poll([null, pending, ready, ready], 10);
+      await expect(result).resolves.toEqual({ url: ready.url, status: 'SUCCESS' });
+      expect(getDeployPreview).toHaveBeenCalledTimes(3);
+    });
+
+    it('keeps the last status found and polls on until attempts run out', async () => {
+      const { result, getDeployPreview } = poll([pending], 6);
+      await expect(result).resolves.toEqual({ url: pending.url, status: 'OTHER' });
+      expect(getDeployPreview).toHaveBeenCalledTimes(6);
+    });
+
+    it('gives up after four attempts that find nothing', async () => {
+      const { result, getDeployPreview } = poll([], 10);
+      await expect(result).resolves.toBeUndefined();
+      expect(getDeployPreview).toHaveBeenCalledTimes(4);
+    });
+
+    it('doubles the wait between attempts, up to eight intervals', async () => {
+      const timer = jest.spyOn(global, 'setTimeout').mockImplementation(callback => callback());
+      await poll([pending], 6, 5000).result;
+      const waits = timer.mock.calls.map(([, wait]) => wait);
+      timer.mockRestore();
+      expect(waits).toEqual([5000, 10000, 20000, 40000, 40000]);
+    });
+  });
+
   describe('persistEntry', () => {
     it('should update the draft with the new entry returned by preSave event', async () => {
       const implementation = {

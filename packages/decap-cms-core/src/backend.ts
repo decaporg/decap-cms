@@ -1421,19 +1421,28 @@ export class Backend {
     }
 
     /**
-     * Poll for the deploy preview URL (defaults to 1 attempt, so no polling by
-     * default).
+     * Poll until the deploy succeeds (defaults to 1 attempt, so no polling by default).
+     * A host reports a deploy as soon as its build starts, so a pending one is kept
+     * and polled past; when attempts run out, the last status found is returned.
+     * The wait doubles from `interval` up to 8 × `interval` (5, 10, 20, 40, 40 s…).
      */
-    let deployPreview,
-      count = 0;
-    while (!deployPreview && count < maxAttempts) {
+    let deployPreview;
+    for (let count = 0; count < maxAttempts; count++) {
+      if (count > 0) {
+        const wait = interval * Math.min(2 ** (count - 1), 8);
+        await new Promise(resolve => setTimeout(resolve, wait));
+      }
       if (signal?.aborted) {
         return;
       }
-      count++;
-      deployPreview = await this.implementation.getDeployPreview(collection.get('name'), slug);
-      if (!deployPreview) {
-        await new Promise(resolve => setTimeout(() => resolve(undefined), interval));
+      deployPreview =
+        (await this.implementation.getDeployPreview(collection.get('name'), slug)) || deployPreview;
+      if (deployPreview?.status?.toUpperCase() === 'SUCCESS') {
+        break;
+      }
+      // Nothing reported after four attempts (~35 s): most likely no preview builds.
+      if (!deployPreview && count >= 3) {
+        break;
       }
     }
 

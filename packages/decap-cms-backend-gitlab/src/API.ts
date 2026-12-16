@@ -1012,9 +1012,9 @@ export default class API {
     await this.deleteBranch(branch);
   }
 
-  async getMergeRequestStatues(mergeRequest: GitLabMergeRequest, branch: string) {
+  async getCommitStatuses(sha: string, branch: string) {
     const statuses: GitLabCommitStatus[] = await this.requestJSON({
-      url: `${this.repoURL}/repository/commits/${mergeRequest.sha}/statuses`,
+      url: `${this.repoURL}/repository/commits/${sha}/statuses`,
       params: {
         ref: branch,
       },
@@ -1025,8 +1025,10 @@ export default class API {
   async getStatuses(collectionName: string, slug: string) {
     const contentKey = generateContentKey(collectionName, slug);
     const branch = branchFromContentKey(contentKey);
-    const mergeRequest = await this.getBranchMergeRequest(branch);
-    const statuses: GitLabCommitStatus[] = await this.getMergeRequestStatues(mergeRequest, branch);
+    // The branch, not the merge request: GitLab updates a merge request's sha a while after a
+    // push, and until then its statuses are the previous commit's, deploy preview included.
+    const { commit } = await this.getBranch(branch);
+    const statuses = await this.getCommitStatuses(commit.id, branch);
     return statuses.map(({ name, status, target_url }) => ({
       context: name,
       state: status === GitLabCommitStatuses.Success ? PreviewState.Success : PreviewState.Other,
