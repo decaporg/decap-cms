@@ -27,9 +27,10 @@ export default class ObjectControl extends Component {
 
   processControlRef = ref => {
     if (!ref) return;
+    // Keep child refs here only. Passing them up to the parent's controlRef would
+    // let a nested field replace this object's own Widget there (#8116).
     const name = ref.props.field.get('name');
     this.childRefs[name] = ref;
-    this.props.controlRef?.(ref);
   };
 
   static propTypes = {
@@ -40,7 +41,6 @@ export default class ObjectControl extends Component {
     forID: PropTypes.string,
     classNameWrapper: PropTypes.string.isRequired,
     forList: PropTypes.bool,
-    controlRef: PropTypes.func,
     editorControl: PropTypes.elementType.isRequired,
     resolveWidget: PropTypes.func.isRequired,
     clearFieldErrors: PropTypes.func.isRequired,
