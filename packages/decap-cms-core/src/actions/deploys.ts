@@ -88,6 +88,10 @@ export function loadDeployPreview(
       }
       return dispatch(deployPreviewError(collectionName, slug));
     } catch (error) {
+      // Cancelled: a newer lookup owns this entry's state, so its failure is not worth showing.
+      if (opts?.signal?.aborted) {
+        return;
+      }
       console.error(error);
       dispatch(
         addNotification({
