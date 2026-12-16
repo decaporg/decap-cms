@@ -357,9 +357,6 @@ catalogs:
     express:
       specifier: ^4.18.2
       version: 4.22.3
-    file-loader:
-      specifier: ^6.2.0
-      version: 6.2.0
     fs-extra:
       specifier: ^10.0.0
       version: 10.1.0
@@ -687,9 +684,6 @@ catalogs:
     svg-inline-loader:
       specifier: ^0.8.0
       version: 0.8.2
-    svgo-loader:
-      specifier: ^3.0.3
-      version: 3.0.3
     tinycolor2:
       specifier: ^1.4.1
       version: 1.6.0
@@ -1271,12 +1265,6 @@ importers:
       decap-cms-media-library-uploadcare:
         specifier: workspace:*
         version: link:../decap-cms-media-library-uploadcare
-      file-loader:
-        specifier: 'catalog:'
-        version: 6.2.0(webpack@5.112.2(@swc/core@1.7.11)(esbuild@0.25.11)(postcss@8.5.35)(webpack-cli@5.1.4))
-      svgo-loader:
-        specifier: 'catalog:'
-        version: 3.0.3
     devDependencies:
       react:
         specifier: 'catalog:'
@@ -7938,12 +7926,6 @@ packages:
     resolution: {integrity: sha512-7Gps/XWymbLk2QLYK4NzpMOrYjMhdIxXuIvy2QBsLE6ljuodKvdkWs/cpyJJ3CVIVpH0Oi1Hvg1ovbMzLdFBBg==}
     engines: {node: ^10.12.0 || >=12.0.0}
 
-  file-loader@6.2.0:
-    resolution: {integrity: sha512-qo3glqyTa61Ytg4u73GultjHGjdRyig3tG6lPtyX/jOEJvHif9uB0/OCI2Kif6ctF3caQTW2G5gym21oAsI4pw==}
-    engines: {node: '>= 10.13.0'}
-    peerDependencies:
-      webpack: ^4.0.0 || ^5.0.0
-
   fill-range@4.0.0:
     resolution: {integrity: sha512-VcpLTWqWDiTerugjj8e3+esbg+skS3M9e54UuR3iCeIDMXCLTsAH8hTSzDQU/X6/6t3eYkOKoZSef2PlU6U1XQ==}
     engines: {node: '>=0.10.0'}
@@ -11601,10 +11583,6 @@ packages:
     resolution: {integrity: sha512-SHiNtMOUGWBQJwzISiVYKu82GiV4QYGePp3odlY1tuKO7gPtphAT5R/py0fA6xtbgLL/RvtJZnU9b8s0F1q0Xg==}
     engines: {node: '>= 8.9.0'}
 
-  schema-utils@3.3.0:
-    resolution: {integrity: sha512-pN/yOAvcC+5rQ5nERGuwrjLlYvLTbCibnZ1I7B1LaiAz9BRBlE9GMgE/eqV30P7aJQUf7Ddimy/RsbYO/GrVGg==}
-    engines: {node: '>= 10.13.0'}
-
   schema-utils@4.3.3:
     resolution: {integrity: sha512-eflK8wEtyOE6+hsaRVPxvUKYCpRgzLqDTb8krvAsRIwOGlHoSgYLgBXoubGgLd2fT41/OUYdb48v4k4WWHQurA==}
     engines: {node: '>= 10.13.0'}
@@ -12249,9 +12227,6 @@ packages:
 
   svg-tags@1.0.0:
     resolution: {integrity: sha512-ovssysQTa+luh7A5Weu3Rta6FJlFBBbInjOh722LIt6klpU2/HtdUbszju/G4devcvk8PGt7FCLv5wftu3THUA==}
-
-  svgo-loader@3.0.3:
-    resolution: {integrity: sha512-6YdWYge3h0aCb8xHvPhGP4hofIU1OWfZm0I8bteab7hddeRN4fl3aIkN8Z/ZB/ji9QrMOd6C8wT8F1p31GUwuQ==}
 
   svgo@2.8.4:
     resolution: {integrity: sha512-2GJ4h3rl13qYTdwllaK6QlL8tG+UrM8626V2Ylcd/yBUv2Y/EwLsYisVV6UDCRmlk+C74G8nMpxJCk0RWPdDCw==}
@@ -19550,12 +19525,6 @@ snapshots:
     dependencies:
       flat-cache: 3.1.1
 
-  file-loader@6.2.0(webpack@5.112.2(@swc/core@1.7.11)(esbuild@0.25.11)(postcss@8.5.35)(webpack-cli@5.1.4)):
-    dependencies:
-      loader-utils: 2.0.4
-      schema-utils: 3.3.0
-      webpack: 5.112.2(@swc/core@1.7.11)(esbuild@0.25.11)(postcss@8.5.35)(webpack-cli@5.1.4)
-
   fill-range@4.0.0:
     dependencies:
       extend-shallow: 2.0.1
@@ -24053,12 +24022,6 @@ snapshots:
       ajv: 6.15.0
       ajv-keywords: 3.5.2(ajv@6.15.0)
 
-  schema-utils@3.3.0:
-    dependencies:
-      '@types/json-schema': 7.0.15
-      ajv: 6.15.0
-      ajv-keywords: 3.5.2(ajv@6.15.0)
-
   schema-utils@4.3.3:
     dependencies:
       '@types/json-schema': 7.0.15
@@ -24914,11 +24877,6 @@ snapshots:
       simple-html-tokenizer: 0.1.1
 
   svg-tags@1.0.0: {}
-
-  svgo-loader@3.0.3:
-    dependencies:
-      loader-utils: 2.0.4
-      svgo: 2.8.4
 
   svgo@2.8.4:
     dependencies:

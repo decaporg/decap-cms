@@ -123,7 +123,6 @@ catalog:
   eslint-plugin-unicorn: ^41.0.1
   execa: ^5.0.0
   express: ^4.18.2
-  file-loader: ^6.2.0
   fs-extra: ^10.0.0
   fuzzy: ^0.1.1
   gitlab: ^14.1.1
@@ -236,7 +235,6 @@ catalog:
   stylelint-config-styled-components: ^0.1.1
   stylelint-processor-styled-components: ^1.10.0
   svg-inline-loader: ^0.8.0
-  svgo-loader: ^3.0.3
   tinycolor2: ^1.4.1
   to-string-loader: ^1.1.5
   tomlify-j0.4: ^3.0.0-alpha.0
