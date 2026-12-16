@@ -1,4 +1,5 @@
 import { Map } from 'immutable';
+import escapeRegExp from 'lodash/escapeRegExp';
 import get from 'lodash/get';
 import trimEnd from 'lodash/trimEnd';
 import truncate from 'lodash/truncate';
@@ -250,7 +251,12 @@ export function addFileTemplateFields(entryPath: string, fields: Map<string, str
 
   const extension = extname(entryPath);
   const filename = basename(entryPath, extension);
-  const dirnameExcludingFolder = dirname(entryPath).replace(new RegExp(`^(/?)${folder}/?`), '$1');
+  // Strip the folder only as whole path segments, so `content/posts` does not
+  // match the start of `content/posts-archive`.
+  const folderPrefix = trimEnd(folder, '/');
+  const dirnameExcludingFolder = folderPrefix
+    ? dirname(entryPath).replace(new RegExp(`^(/?)${escapeRegExp(folderPrefix)}(?:/|$)`), '$1')
+    : dirname(entryPath);
   fields = fields.withMutations(map => {
     map.set('dirname', dirnameExcludingFolder);
     map.set('filename', filename);
