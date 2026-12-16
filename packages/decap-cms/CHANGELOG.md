@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.20.0](https://github.com/decaporg/decap-cms/compare/decap-cms@3.19.0...decap-cms@3.20.0) (2026-12-16)
+
+
+### Bug Fixes
+
+* **deps:** clear published-package security advisories before the next release ([#8131](https://github.com/decaporg/decap-cms/issues/8131)) ([7d0fb3a](https://github.com/decaporg/decap-cms/commit/7d0fb3a5bb804817f9bc8e5490e002e7b9a69558))
+
+
+### Features
+
+* **core:** let widgets set a default value for new entries ([#8119](https://github.com/decaporg/decap-cms/issues/8119)) ([e35fcdd](https://github.com/decaporg/decap-cms/commit/e35fcddadae7bcd43d77d5a5551d406e8e800e5d)), closes [#1424](https://github.com/decaporg/decap-cms/issues/1424) [#1424](https://github.com/decaporg/decap-cms/issues/1424)
+
+
+
+
+
 # [3.19.0](https://github.com/decaporg/decap-cms/compare/decap-cms@3.18.0...decap-cms@3.19.0) (2026-12-03)
 
 ### Features
