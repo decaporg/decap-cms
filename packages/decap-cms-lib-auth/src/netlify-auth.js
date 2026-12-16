@@ -170,15 +170,23 @@ class Authenticator {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body,
     }).then(async res => {
-      if (!res.ok) {
-        throw new Error(`Failed to refresh token: ${res.status}`);
+      const data = await res.json().catch(() => null);
+      const detail = [data?.error_description, data?.message, data?.error].find(isToken);
+      function fail(message) {
+        const error = new Error(detail ? `${message}: ${detail}` : message);
+        // Lets callers tell a rejected refresh token (4xx) from an outage (5xx)
+        error.status = res.status;
+        throw error;
       }
 
-      const data = await res.json();
-      if (data?.error || !isToken(data?.token) || !isToken(data?.refresh_token)) {
-        throw new Error('Invalid token refresh response');
+      if (!res.ok) {
+        fail(`Failed to refresh token: ${res.status}`);
       }
-      return data;
+      if (data?.error || !isToken(data?.token)) {
+        fail('Invalid token refresh response');
+      }
+      // A provider that doesn't rotate refresh tokens leaves the current one valid
+      return isToken(data.refresh_token) ? data : { ...data, refresh_token };
     });
 
     // Return a promise if a callback wasn't provided
