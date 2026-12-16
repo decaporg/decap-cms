@@ -785,52 +785,6 @@ overrides:
 importers:
 
   .:
-    dependencies:
-      ajv:
-        specifier: 'catalog:'
-        version: 8.20.0
-      ajv-errors:
-        specifier: 'catalog:'
-        version: 3.0.0(ajv@8.20.0)
-      ajv-keywords:
-        specifier: 'catalog:'
-        version: 5.1.0(ajv@8.20.0)
-      browserify:
-        specifier: 'catalog:'
-        version: 17.0.1
-      buffer:
-        specifier: 'catalog:'
-        version: 6.0.3
-      emotion:
-        specifier: 'catalog:'
-        version: 11.0.0
-      eslint-config-prettier:
-        specifier: 'catalog:'
-        version: 8.10.0(eslint@8.57.1(supports-color@8.1.1))
-      eslint-plugin-babel:
-        specifier: 'catalog:'
-        version: 5.3.1(eslint@8.57.1(supports-color@8.1.1))
-      globby:
-        specifier: 'catalog:'
-        version: 12.2.0
-      imports-loader:
-        specifier: 'catalog:'
-        version: 4.0.1(webpack@5.112.2)
-      lodash-es:
-        specifier: 'catalog:'
-        version: 4.18.1
-      node-polyfill-webpack-plugin:
-        specifier: 'catalog:'
-        version: 4.1.0(webpack@5.112.2)
-      process:
-        specifier: 'catalog:'
-        version: 0.11.10
-      stream-browserify:
-        specifier: 'catalog:'
-        version: 3.0.0
-      yaml:
-        specifier: 'catalog:'
-        version: 1.10.3
     devDependencies:
       '@babel/cli':
         specifier: 'catalog:'
@@ -952,6 +906,15 @@ importers:
       '@typescript-eslint/parser':
         specifier: 'catalog:'
         version: 5.62.0(eslint@8.57.1(supports-color@8.1.1))(supports-color@8.1.1)(typescript@4.9.5)
+      ajv:
+        specifier: 'catalog:'
+        version: 8.20.0
+      ajv-errors:
+        specifier: 'catalog:'
+        version: 3.0.0(ajv@8.20.0)
+      ajv-keywords:
+        specifier: 'catalog:'
+        version: 5.1.0(ajv@8.20.0)
       all-contributors-cli:
         specifier: 'catalog:'
         version: 6.26.1(encoding@0.1.13)
@@ -994,6 +957,12 @@ importers:
       babel-plugin-transform-inline-environment-variables:
         specifier: 'catalog:'
         version: 0.4.4
+      browserify:
+        specifier: 'catalog:'
+        version: 17.0.1
+      buffer:
+        specifier: 'catalog:'
+        version: 6.0.3
       cache-me-outside:
         specifier: 'catalog:'
         version: 0.0.10
@@ -1021,12 +990,21 @@ importers:
       dotenv:
         specifier: 'catalog:'
         version: 16.4.7
+      emotion:
+        specifier: 'catalog:'
+        version: 11.0.0
       eslint:
         specifier: 'catalog:'
         version: 8.57.1(supports-color@8.1.1)
+      eslint-config-prettier:
+        specifier: 'catalog:'
+        version: 8.10.0(eslint@8.57.1(supports-color@8.1.1))
       eslint-import-resolver-exports:
         specifier: 'catalog:'
         version: 1.0.0-beta.5(eslint-plugin-import@2.32.0(@typescript-eslint/parser@5.62.0(eslint@8.57.1(supports-color@8.1.1))(supports-color@8.1.1)(typescript@4.9.5))(eslint@8.57.1(supports-color@8.1.1))(supports-color@8.1.1))(eslint@8.57.1(supports-color@8.1.1))
+      eslint-plugin-babel:
+        specifier: 'catalog:'
+        version: 5.3.1(eslint@8.57.1(supports-color@8.1.1))
       eslint-plugin-cypress:
         specifier: 'catalog:'
         version: 2.15.2(eslint@8.57.1(supports-color@8.1.1))
@@ -1054,12 +1032,18 @@ importers:
       gitlab:
         specifier: 'catalog:'
         version: 14.2.2(encoding@0.1.13)
+      globby:
+        specifier: 'catalog:'
+        version: 12.2.0
       http-server:
         specifier: 'catalog:'
         version: 14.1.1(debug@4.3.4)(supports-color@8.1.1)
       husky:
         specifier: 'catalog:'
         version: 7.0.4
+      imports-loader:
+        specifier: 'catalog:'
+        version: 4.0.1(webpack@5.112.2)
       jest:
         specifier: 'catalog:'
         version: 27.5.1(bufferutil@4.0.8)(ts-node@10.9.1(@swc/core@1.7.11)(@types/node@25.0.3)(typescript@4.9.5))(utf-8-validate@5.0.10)
@@ -1081,6 +1065,9 @@ importers:
       lodash:
         specifier: 'catalog:'
         version: 4.18.1
+      lodash-es:
+        specifier: 'catalog:'
+        version: 4.18.1
       mockserver-client:
         specifier: 'catalog:'
         version: 5.15.0
@@ -1096,6 +1083,9 @@ importers:
       node-fetch:
         specifier: 'catalog:'
         version: 2.7.0(encoding@0.1.13)
+      node-polyfill-webpack-plugin:
+        specifier: 'catalog:'
+        version: 4.1.0(webpack@5.112.2)
       npm:
         specifier: 'catalog:'
         version: 9.9.2
@@ -1117,6 +1107,9 @@ importers:
       prettier:
         specifier: 'catalog:'
         version: 2.8.8
+      process:
+        specifier: 'catalog:'
+        version: 0.11.10
       react:
         specifier: 'catalog:'
         version: 19.2.0
@@ -1135,6 +1128,9 @@ importers:
       start-server-and-test:
         specifier: 'catalog:'
         version: 1.15.5
+      stream-browserify:
+        specifier: 'catalog:'
+        version: 3.0.0
       style-loader:
         specifier: 'catalog:'
         version: 3.3.4(webpack@5.112.2)
@@ -1171,6 +1167,9 @@ importers:
       webpack-dev-server:
         specifier: 'catalog:'
         version: 6.1.0(bufferutil@4.0.8)(supports-color@8.1.1)(utf-8-validate@5.0.10)(webpack-cli@5.1.4)(webpack@5.112.2)
+      yaml:
+        specifier: 'catalog:'
+        version: 1.10.3
 
   packages/decap:
     dependencies:
