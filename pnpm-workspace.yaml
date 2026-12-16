@@ -114,7 +114,7 @@ catalog:
   'lexical': '^0.48.0'
   'lodash-es': '^4.18.1'
   'lucide-react': '^1.25.0'
-  'minimatch': '^10.2.5'
+  'minimatch': '^11.0.13'
   'nock': '^14.0.16'
   'ol': '^10.9.0'
   'prettier': '^3.9.5'
