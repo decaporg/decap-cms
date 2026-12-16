@@ -774,6 +774,23 @@ describe('formatters', () => {
       ).toBe('https://www.example.com/portfolio/drawing/i-am-the-slug');
     });
 
+    it('should compile dirname template value when the folder has regex characters', () => {
+      expect(
+        previewUrlFormatter(
+          'https://www.example.com',
+          Map({
+            folder: 'app/(blog)/posts',
+            preview_path: 'blog/{{dirname}}',
+            nested: { depth: 100 },
+            meta: { path: { widget: 'string', label: 'Path', index_file: 'index' } },
+          }),
+          'backendSlug',
+          Map({ data: Map({}), path: 'app/(blog)/posts/drawing/i-am-the-slug/index.md' }),
+          slugConfig,
+        ),
+      ).toBe('https://www.example.com/blog/drawing/i-am-the-slug');
+    });
+
     it('should log error and ignore preview_path when date is missing', () => {
       jest.spyOn(console, 'error').mockImplementation(() => {});
       expect(
@@ -1093,6 +1110,30 @@ describe('formatters', () => {
       });
       const collection = fromJS({
         folder: '_portfolio',
+        nested: { depth: 100 },
+        meta: { path: { widget: 'string', label: 'Path', index_file: 'index' } },
+        fields: [{ name: 'date', widget: 'date' }],
+      });
+
+      expect(
+        folderFormatter(
+          '{{dirname}}',
+          entry,
+          collection,
+          'static/images',
+          'media_folder',
+          slugConfig,
+        ),
+      ).toBe('drawing/i-am-the-slug');
+    });
+
+    it('should compile dirname template value when the folder has regex characters', () => {
+      const entry = fromJS({
+        path: 'docs/c++/drawing/i-am-the-slug/index.md',
+        data: { category: 'Hosting And Deployment' },
+      });
+      const collection = fromJS({
+        folder: 'docs/c++',
         nested: { depth: 100 },
         meta: { path: { widget: 'string', label: 'Path', index_file: 'index' } },
         fields: [{ name: 'date', widget: 'date' }],

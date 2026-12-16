@@ -262,5 +262,25 @@ describe('stringTemplate', () => {
         addFileTemplateFields('docs/c++/sub/post.md', fromJS({}), 'docs/c++').get('dirname'),
       ).toBe('sub');
     });
+
+    it('should only strip the folder as whole path segments', () => {
+      expect(
+        addFileTemplateFields('content/posts-archive/post.md', fromJS({}), 'content/posts').get(
+          'dirname',
+        ),
+      ).toBe('content/posts-archive');
+      expect(
+        addFileTemplateFields('content/posts/post.md', fromJS({}), 'content/posts').get('dirname'),
+      ).toBe('');
+      expect(
+        addFileTemplateFields('content/posts/sub/post.md', fromJS({}), 'content/posts/').get(
+          'dirname',
+        ),
+      ).toBe('sub');
+    });
+
+    it('should leave the dirname unchanged without a folder', () => {
+      expect(addFileTemplateFields('/foo/post.md', fromJS({})).get('dirname')).toBe('/foo');
+    });
   });
 });
