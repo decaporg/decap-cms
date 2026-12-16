@@ -3,10 +3,6 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## [3.9.1](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-aws-cognito-github-proxy@3.9.0...decap-cms-backend-aws-cognito-github-proxy@3.9.1) (2026-12-16)
-
-**Note:** Version bump only for package decap-cms-backend-aws-cognito-github-proxy
-
 # [3.9.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-aws-cognito-github-proxy@3.8.0...decap-cms-backend-aws-cognito-github-proxy@3.9.0) (2026-12-03)
 
 ### Features

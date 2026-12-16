@@ -3,16 +3,6 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-# [3.11.0](https://github.com/decaporg/decap-cms/compare/decap-cms-locales@3.10.0...decap-cms-locales@3.11.0) (2026-12-16)
-
-### Bug Fixes
-
-- **locales:** fix Korean typos and translate the workflow card's author line ([#8128](https://github.com/decaporg/decap-cms/issues/8128)) ([7df2b18](https://github.com/decaporg/decap-cms/commit/7df2b18f8c433e272ce5a2e150faca82ab53fdb8))
-
-### Features
-
-- **locales:** add Arabic (ar) locale ([#8115](https://github.com/decaporg/decap-cms/issues/8115)) ([dc5f310](https://github.com/decaporg/decap-cms/commit/dc5f3104a97daac543b52fe8ec8530f27785b96a))
-
 # [3.10.0](https://github.com/decaporg/decap-cms/compare/decap-cms-locales@3.9.0...decap-cms-locales@3.10.0) (2026-12-03)
 
 ### Bug Fixes

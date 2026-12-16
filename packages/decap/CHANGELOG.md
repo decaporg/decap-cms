@@ -3,12 +3,6 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## [0.2.1](https://github.com/decaporg/decap-cms/compare/@decap/cli@0.2.0...@decap/cli@0.2.1) (2026-12-16)
-
-### Bug Fixes
-
-- **deps:** clear published-package security advisories before the next release ([#8131](https://github.com/decaporg/decap-cms/issues/8131)) ([7d0fb3a](https://github.com/decaporg/decap-cms/commit/7d0fb3a5bb804817f9bc8e5490e002e7b9a69558))
-
 # [0.2.0](https://github.com/decaporg/decap-cms/compare/@decap/cli@0.1.3...@decap/cli@0.2.0) (2026-12-03)
 
 ### Bug Fixes
