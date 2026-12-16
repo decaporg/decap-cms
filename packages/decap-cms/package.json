@@ -28,9 +28,7 @@
     "decap-cms-app": "workspace:*",
     "decap-cms-media-library-cloudinary": "workspace:*",
     "decap-cms-media-library-s3": "workspace:*",
-    "decap-cms-media-library-uploadcare": "workspace:*",
-    "file-loader": "catalog:",
-    "svgo-loader": "catalog:"
+    "decap-cms-media-library-uploadcare": "workspace:*"
   },
   "devDependencies": {
     "react": "catalog:",
