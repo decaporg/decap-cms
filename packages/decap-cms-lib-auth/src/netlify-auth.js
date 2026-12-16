@@ -40,6 +40,10 @@ function getOrigin(url) {
   }
 }
 
+function isToken(value) {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
 class Authenticator {
   constructor(config = {}) {
     this.site_id = config.site_id || null;
@@ -165,7 +169,25 @@ class Authenticator {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body,
-    }).then(res => res.json());
+    }).then(async res => {
+      const data = await res.json().catch(() => null);
+      const detail = [data?.error_description, data?.message, data?.error].find(isToken);
+      function fail(message) {
+        const error = new Error(detail ? `${message}: ${detail}` : message);
+        // Lets callers tell a rejected refresh token (4xx) from an outage (5xx)
+        error.status = res.status;
+        throw error;
+      }
+
+      if (!res.ok) {
+        fail(`Failed to refresh token: ${res.status}`);
+      }
+      if (data?.error || !isToken(data?.token)) {
+        fail('Invalid token refresh response');
+      }
+      // A provider that doesn't rotate refresh tokens leaves the current one valid
+      return isToken(data.refresh_token) ? data : { ...data, refresh_token };
+    });
 
     // Return a promise if a callback wasn't provided
     if (!cb) {

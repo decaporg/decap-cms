@@ -62,6 +62,13 @@ type BitbucketStatusComponent = {
 
 const { fetchWithTimeout: fetch } = unsentRequest;
 
+// The refresh endpoint answered, but turned the refresh token down. Network
+// errors, 5xx and 429 are worth retrying; anything else will fail again.
+function isPermanentRefreshFailure(error: unknown) {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === 'number' && status < 500 && status !== 429;
+}
+
 // Implementation wrapper class
 export default class BitbucketBackend implements Implementation {
   lock: AsyncLock;
@@ -313,7 +320,19 @@ export default class BitbucketBackend implements Implementation {
     if (response.status === 401) {
       const json = await response.json().catch(() => null);
       if (json && json.type === 'error' && /^access token expired/i.test(json.error.message)) {
-        const newToken = await this.getRefreshedAccessToken();
+        let newToken: string;
+        try {
+          newToken = await this.getRefreshedAccessToken();
+        } catch (error) {
+          if (!isPermanentRefreshFailure(error)) {
+            throw error;
+          }
+          // Retrying can't fix a rejected refresh token, and requestWithBackoff
+          // would retry a thrown error five times, so return the 401 instead.
+          console.error(error);
+          response.json = () => Promise.resolve(json);
+          return response;
+        }
         const reqWithNewToken = unsentRequest.withHeaders(
           {
             Authorization: `Bearer ${newToken}`,
