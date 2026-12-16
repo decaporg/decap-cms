@@ -58,14 +58,23 @@ Not yet checked against a real backend: `b759e3b85` (GitLab MR sha on publish), 
 
 ## Third sync (2026-12-15): `61ceb6e06..a5a7624e1`
 
-43 commits, almost all bug fixes. 30 are ported. Each code port comes with tests.
+43 commits, almost all bug fixes. 32 are ported. Each code port comes with tests.
+
+Decisions (2026-12-16):
+
+- Plate 53 (#8047) and minimatch 11 (#8083): taken, at their latest versions. `slate` is no longer a direct dependency: Plate pins an exact version, so a range of our own would end up shipping a second copy.
+- React 18 next to 19 (#8093): not taken, v4 requires React 19.
 
 Needs a decision:
 
-- Dependencies and React 18: Plate 53 (#8047), minimatch 11 (#8083), the refreshed ranges in #8086, and React 18 next to 19 (#8093). All of them change `package.json` files.
 - `context7.json` (#8092): needs rules for the v4 install.
+- The refreshed dependency ranges in #8086.
 
-Open, found on the way: publishing from the Workflow board loads the published entry into the editor's draft. If another entry was opened in the meantime, that one's editor can end up showing the published entry. Upstream has the same.
+Found on the way and fixed, all also in upstream unless noted:
+
+- Publishing from the Workflow board, saving a new entry and unpublishing loaded the entry into the editor when they finished, also when another entry was open by then (`f4b2565e7`).
+- The rich text editor's line break didn't render its children, which slate-react reports as an error since Plate 53, and the caret got stuck on it (`a1b5fec48`).
+- The Code Block editor component wasn't registered on v4, so "Code Block" inserted a block with nothing to edit (`7664753a2`). Not in upstream.
 
 Not checked against a real backend: the GitLab and Bitbucket token and default branch fixes (#8076, #8077), the GitLab board (#8100) and forks on GitHub (#8103).
 
@@ -380,8 +389,8 @@ Not checked against a real backend: the GitLab and Bitbucket token and default b
 | `5afea43e7` | 2026-11-18 | [#8072](https://github.com/decaporg/decap-cms/pull/8072) | fix(core): resolve i18n locale paths relative to the collection folder (#8072) | done | c7342610d | collections at the repository root keep working, which upstream's version breaks |
 | `ae9b74e97` | 2026-11-18 | [#8060](https://github.com/decaporg/decap-cms/pull/8060) | fix(core): keep config field order when writing JSON files (#8060) | done | feddbafd5 |  |
 | `bf6fca1cf` | 2026-11-18 | [#8084](https://github.com/decaporg/decap-cms/pull/8084) | fix(core): skip config schema validation when eval is forbidden (#8084) | n/a |  | v4 validates with its own interpreter (jsonSchemaValidator), no eval |
-| `58f8239ec` | 2026-11-18 | [#8047](https://github.com/decaporg/decap-cms/pull/8047) | fix(widget-richtext): upgrade Plate to 53 (#8047) | ask |  | Plate 49 to 53 and slate 0.118 to 0.146: package.json change, needs a decision |
-| `203958fdd` | 2026-11-18 | [#8083](https://github.com/decaporg/decap-cms/pull/8083) | chore(deps): bump minimatch from 7.4.9 to 11.0.1 (#8083) | ask |  | minimatch 10 to 11: package.json change, needs a decision |
+| `58f8239ec` | 2026-11-18 | [#8047](https://github.com/decaporg/decap-cms/pull/8047) | fix(widget-richtext): upgrade Plate to 53 (#8047) | done | a1b5fec48 | platejs 53.5.8; GHSA-qrfj-mgw8-j9c6. Upstream's selection guard only fits text fields, CodeMirror 6 needs the events |
+| `203958fdd` | 2026-11-18 | [#8083](https://github.com/decaporg/decap-cms/pull/8083) | chore(deps): bump minimatch from 7.4.9 to 11.0.1 (#8083) | done | 270a59d0f | 11.0.13 |
 | `c18246ab0` | 2026-11-18 | [#8079](https://github.com/decaporg/decap-cms/pull/8079) | fix(core): ignore entry loads the user has already left (#8079) | done | cae52f716 | also keeps the entryDraftOpen extension event quiet for a dropped load |
 | `a80a56c4a` | 2026-11-18 | [#8064](https://github.com/decaporg/decap-cms/pull/8064) | fix(core): update editor controls after filling in from another locale (#8064) | done | c92c8b354 | also for registered locale actions |
 | `1284fd001` | 2026-11-18 | [#8085](https://github.com/decaporg/decap-cms/pull/8085) | docs: fix dead expert services link in README (#8085) | done | 9fe0109cc |  |
@@ -392,7 +401,7 @@ Not checked against a real backend: the GitLab and Bitbucket token and default b
 | `85b028e20` | 2026-12-02 | [#8102](https://github.com/decaporg/decap-cms/pull/8102) | fix(core): open the first collection when its name has special characters (#8102) | n/a |  | v4's router encodes names and does not compile paths as patterns |
 | `ffc6c4575` | 2026-12-02 | [#8103](https://github.com/decaporg/decap-cms/pull/8103) | fix(backend-github): use the fork GitHub returns in open authoring (#8103) | done | 609686d51 |  |
 | `e5feaa752` | 2026-12-02 | [#8092](https://github.com/decaporg/decap-cms/pull/8092) | docs: fix React 19 script-tag install, normalize package metadata, add AGENTS.md and context7.json (#8092) | ask |  | v4 has its own AGENTS.md and install docs; context7.json describes the v3 install and needs a v4 version |
-| `7437a6332` | 2026-12-02 | [#8093](https://github.com/decaporg/decap-cms/pull/8093) | feat: support React 18 and 19 (#8093) | ask |  | v4 requires React 19; supporting 18 too changes the peer range and CI |
+| `7437a6332` | 2026-12-02 | [#8093](https://github.com/decaporg/decap-cms/pull/8093) | feat: support React 18 and 19 (#8093) | skip |  | v4 requires React 19 |
 | `4fafeb185` | 2026-12-02 | [#8089](https://github.com/decaporg/decap-cms/pull/8089) | fix(core): search all text fields in search all (#8089) | done | 9a203d7c6 | also in the collection search box and for quoted phrases; search_fields still limits it |
 | `209180e28` | 2026-12-02 | [#8090](https://github.com/decaporg/decap-cms/pull/8090) | fix(core): keep preview scrollable after resizing the editor panes (#8090) | done | 7476404c1 |  |
 | `19c9d4d5b` | 2026-12-02 | [#8095](https://github.com/decaporg/decap-cms/pull/8095) | fix(markdown): keep spaces for line breaks in pasted html (#8095) | n/a |  | v4 pastes through rehype, which already collapses line breaks (upstream's cases checked) |
