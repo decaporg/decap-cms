@@ -2,7 +2,7 @@ jest.mock('decap-cms-core/src/backend');
 import { fromJS } from 'immutable';
 import { oneLine, stripIndent } from 'common-tags';
 import nock from 'nock';
-import { Cursor } from 'decap-cms-lib-util';
+import { Cursor, requestWithBackoff } from 'decap-cms-lib-util';
 
 import Gitlab from '../implementation';
 import AuthenticationPage from '../AuthenticationPage';
@@ -515,6 +515,37 @@ describe('gitlab backend', () => {
       expect(authStore.retrieve()).toEqual(
         expect.objectContaining({ token: 'NEW_TOKEN', refresh_token: 'NEW_REFRESH_TOKEN' }),
       );
+    });
+
+    it('fails at once, without retrying, when the token endpoint rejects the refresh token', async () => {
+      backend = resolveBackend(pkceConfig);
+      interceptAuth(backend);
+      await backend.authenticate(pkceCredentials);
+
+      const api = mockApi(backend);
+      api
+        .get('/user')
+        .matchHeader('authorization', 'Bearer EXPIRED_TOKEN')
+        .reply(401, unauthorizedTokenResponse);
+      const tokenApi = nock('https://gitlab.com')
+        .post('/oauth/token')
+        .reply(400, { error: 'invalid_grant', error_description: 'The refresh token is invalid' });
+      const instance = {
+        buildRequest: req => req,
+        requestFunction: backend.implementation.apiRequestFunction,
+      };
+
+      await expect(
+        requestWithBackoff(instance, { url: `${backend.implementation.apiRoot}/user` }),
+      ).rejects.toMatchObject({
+        name: 'ACCESS_TOKEN_ERROR',
+        permanent: true,
+        message: 'Failed to refresh access token: The refresh token is invalid',
+      });
+      expect(api.isDone()).toBe(true);
+      expect(tokenApi.isDone()).toBe(true);
+      expect(instance.rateLimiter).toBeUndefined();
+      expect(authStore.retrieve()).toEqual(expect.objectContaining(pkceCredentials));
     });
 
     it.each(restInvalidTokenResponses)(

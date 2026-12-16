@@ -24,6 +24,7 @@ import {
   localForage,
   allEntriesByFolder,
   AccessTokenError,
+  refreshTokenError,
   branchFromContentKey,
 } from 'decap-cms-lib-util';
 import { NetlifyAuthenticator } from 'decap-cms-lib-auth';
@@ -257,7 +258,9 @@ export default class BitbucketBackend implements Implementation {
 
   getRefreshedAccessToken() {
     if (this.authType === 'implicit') {
-      throw new AccessTokenError(`Can't refresh access token when using implicit auth`);
+      throw new AccessTokenError(`Can't refresh access token when using implicit auth`, {
+        permanent: true,
+      });
     }
     if (this.refreshedTokenPromise) {
       return this.refreshedTokenPromise;
@@ -282,6 +285,10 @@ export default class BitbucketBackend implements Implementation {
 
         this.updateUserCredentials({ token, refresh_token });
         return token;
+      })
+      .catch(error => {
+        // Not retried when the refresh token was turned down, as that fails again
+        throw refreshTokenError(error);
       })
       .finally(() => {
         this.refreshedTokenPromise = undefined;

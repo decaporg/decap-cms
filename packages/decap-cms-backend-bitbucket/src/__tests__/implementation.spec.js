@@ -1,3 +1,5 @@
+import { requestWithBackoff } from 'decap-cms-lib-util';
+
 import BitbucketBackend from '../implementation';
 
 const BITBUCKET = 'https://api.bitbucket.org/2.0';
@@ -199,5 +201,39 @@ describe('bitbucket backend implementation', () => {
         refresh_token: 'NEW_REFRESH_TOKEN',
       });
     });
+
+    it('fails at once, without retrying, when the refresh token is rejected', async () => {
+      const refreshError = Object.assign(new Error('Failed to refresh token: 400'), {
+        status: 400,
+      });
+      refresh.mockRejectedValue(refreshError);
+      global.fetch.mockResolvedValue(jsonResponse(expiredTokenResponse, 401));
+
+      backend.api = { rateLimiter: undefined, buildRequest: req => req };
+      backend.api.requestFunction = backend.apiRequestFunction;
+
+      await expect(requestWithBackoff(backend.api, `${BITBUCKET}/user`)).rejects.toMatchObject({
+        name: 'ACCESS_TOKEN_ERROR',
+        permanent: true,
+        message: 'Failed to refresh access token: Failed to refresh token: 400',
+      });
+      expect(refresh).toHaveBeenCalledTimes(1);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      expect(updateUserCredentials).not.toHaveBeenCalled();
+      expect(backend.api.rateLimiter).toBeUndefined();
+    });
+
+    it.each([503, 429])(
+      'rethrows a refresh failure with status %i so it is retried',
+      async status => {
+        const refreshError = Object.assign(new Error(`Failed to refresh token: ${status}`), {
+          status,
+        });
+        refresh.mockRejectedValue(refreshError);
+        global.fetch.mockResolvedValue(jsonResponse(expiredTokenResponse, 401));
+
+        await expect(backend.apiRequestFunction(`${BITBUCKET}/user`)).rejects.toBe(refreshError);
+      },
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { asyncLock } from './asyncLock';
 import unsentRequest from './unsentRequest';
 import APIError from './APIError';
+import { isPermanentAccessTokenError } from './AccessTokenError';
 
 import type { AsyncLock } from './asyncLock';
 
@@ -95,7 +96,7 @@ export async function requestWithBackoff(
     }
     return response;
   } catch (err) {
-    if (attempt > 5 || err.message === "Can't refresh access token when using implicit auth") {
+    if (attempt > 5 || isPermanentAccessTokenError(err)) {
       throw err;
     } else {
       if (!api.rateLimiter) {
