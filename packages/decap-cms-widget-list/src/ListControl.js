@@ -5,7 +5,6 @@ import styled from '@emotion/styled';
 import { css, ClassNames } from '@emotion/react';
 import { List, Map, fromJS } from 'immutable';
 import partial from 'lodash/partial';
-import isEmpty from 'lodash/isEmpty';
 import memoize from 'lodash/memoize';
 import uniqueId from 'lodash/uniqueId';
 import DecapCmsWidgetObject from 'decap-cms-widget-object';
@@ -27,7 +26,7 @@ import {
   lengths,
   FieldLabel,
 } from 'decap-cms-ui-default';
-import { stringTemplate, validations } from 'decap-cms-lib-widgets';
+import { fieldDefaults, stringTemplate, validations } from 'decap-cms-lib-widgets';
 
 import {
   TYPES_KEY,
@@ -313,12 +312,15 @@ export default class ListControl extends Component {
     this.addItem(parsedValue);
   };
 
+  // Resolves a widget for the shared default helpers, which need one even in tests.
+  resolveWidget = name => this.props.resolveWidget?.(name);
+
   singleDefault = () => {
-    return this.props.field.getIn(['field', 'default'], null);
+    return fieldDefaults.getFieldDefault(this.props.field.get('field'), this.resolveWidget);
   };
 
   multipleDefault = fields => {
-    return this.getFieldsDefault(fields);
+    return fieldDefaults.getFieldsDefaults(fields, this.resolveWidget).data;
   };
 
   handleAddType = (type, typeKey) => {
@@ -330,34 +332,10 @@ export default class ListControl extends Component {
     const selectedType = this.props.field.get(TYPES_KEY).find(f => f.get('name') === type);
     const fields = selectedType.get('fields') || [selectedType.get('field')];
 
-    return this.getFieldsDefault(fields, { [typeKey]: type });
-  };
-
-  getFieldsDefault = (fields, initialValue = {}) => {
-    return fields.reduce((acc, item) => {
-      const subfields = item.get('field') || item.get('fields');
-      const object = item.get('widget') == 'object';
-      const name = item.get('name');
-      const defaultValue = item.get('default', null);
-
-      if (List.isList(subfields) && object) {
-        const subDefaultValue = this.getFieldsDefault(subfields);
-        !isEmpty(subDefaultValue) && (acc[name] = subDefaultValue);
-        return acc;
-      }
-
-      if (Map.isMap(subfields) && object) {
-        const subDefaultValue = this.getFieldsDefault([subfields]);
-        !isEmpty(subDefaultValue) && (acc[name] = subDefaultValue);
-        return acc;
-      }
-
-      if (defaultValue !== null) {
-        acc[name] = defaultValue;
-      }
-
-      return acc;
-    }, initialValue);
+    return {
+      [typeKey]: type,
+      ...fieldDefaults.getFieldsDefaults(fields, this.resolveWidget).data,
+    };
   };
 
   addItem = parsedValue => {

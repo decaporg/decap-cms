@@ -1,6 +1,6 @@
-import { fromJS, List, Map, Set } from 'immutable';
-import isEqual from 'lodash/isEqual';
+import { fromJS, List, Set } from 'immutable';
 import { Cursor } from 'decap-cms-lib-util';
+import { fieldDefaults } from 'decap-cms-lib-widgets';
 
 import { selectCollectionEntriesCursor } from '../reducers/cursors';
 import {
@@ -15,6 +15,7 @@ import { selectIntegration, selectPublishedSlugs } from '../reducers';
 import { getIntegrationProvider } from '../integrations';
 import { currentBackend, safeEntryLabel } from '../backend';
 import { serializeValues } from '../lib/serializeEntryValues';
+import { resolveWidget } from '../lib/registry';
 import { createEntry } from '../valueObjects/Entry';
 import { createAssetProxy } from '../valueObjects/AssetProxy';
 import ValidationErrorTypes from '../constants/validationErrorTypes';
@@ -31,6 +32,7 @@ import { addNotification } from './notifications';
 import { notifyEntrySaved } from './deployStatus';
 import { FILES } from '../constants/collectionTypes';
 
+import type { Map } from 'immutable';
 import type { ImplementationMediaFile, Note, IssueChange } from 'decap-cms-lib-util';
 import type { AnyAction } from 'redux';
 import type { ThunkDispatch } from 'redux-thunk';
@@ -893,55 +895,13 @@ export function createEmptyDraftData(
   fields: EntryFields,
   skipField: (field: EntryField) => boolean = () => false,
 ) {
-  return fields.reduce(
-    (
-      reduction: DraftEntryData | string | undefined | boolean | List<unknown>,
-      value: EntryField | undefined | boolean,
-    ) => {
-      const acc = reduction as DraftEntryData;
-      const item = value as EntryField;
-
-      if (skipField(item)) {
-        return acc;
-      }
-
-      const subfields = item.get('field') || item.get('fields');
-      const list = item.get('widget') == 'list';
-      const name = item.get('name');
-      const defaultValue = item.get('default', null);
-
-      function isEmptyDefaultValue(val: unknown) {
-        return [[{}], {}].some(e => isEqual(val, e));
-      }
-
-      const hasSubfields = List.isList(subfields) || Map.isMap(subfields);
-      if (hasSubfields) {
-        if (list && List.isList(defaultValue)) {
-          acc[name] = defaultValue;
-        } else {
-          const asList = List.isList(subfields)
-            ? (subfields as EntryFields)
-            : List([subfields as EntryField]);
-
-          const subDefaultValue = list
-            ? [createEmptyDraftData(asList, skipField)]
-            : createEmptyDraftData(asList, skipField);
-
-          if (!isEmptyDefaultValue(subDefaultValue)) {
-            acc[name] = subDefaultValue;
-          }
-        }
-        return acc;
-      }
-
-      if (defaultValue !== null) {
-        acc[name] = defaultValue;
-      }
-
-      return acc;
-    },
-    {} as DraftEntryData,
+  // Core types fields as records; the shared helper reads them as plain maps.
+  const { data } = fieldDefaults.getFieldsDefaults(
+    fields as unknown as List<Map<string, unknown>>,
+    resolveWidget,
+    field => skipField(field as unknown as EntryField),
   );
+  return data as DraftEntryData;
 }
 
 function createEmptyDraftI18nData(collection: Collection, dataFields: EntryFields) {
