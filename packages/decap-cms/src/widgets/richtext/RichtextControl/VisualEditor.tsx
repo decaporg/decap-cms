@@ -3,7 +3,7 @@ import { BoldPlugin, CodePlugin, HeadingPlugin, ItalicPlugin, StrikethroughPlugi
 import { LinkPlugin } from '@platejs/link/react';
 import { KEYS } from 'platejs';
 import { ParagraphPlugin, Plate, PlateLeaf, usePlateEditor } from 'platejs/react';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { fonts, lengths, zIndex } from '@/ui/default/index';
 import { markdownToSlate, slateToMarkdown } from '@/widgets/richtext/serializers/index';
@@ -27,6 +27,7 @@ import ImagePlugin from './plugins/ImagePlugin';
 import ListPlugin from './plugins/ListPlugin';
 import ShortcodePlugin from './plugins/ShortcodePlugin';
 import { TableCellPlugin, TablePlugin, TableRowPlugin } from './plugins/TablePlugin';
+import { useFieldSelectionGuard } from './useFieldSelectionGuard';
 import withProps from './withProps';
 
 import type { CmsWidgetTranslate } from '@/lib/util/index';
@@ -153,6 +154,14 @@ export default function VisualEditor(props: VisualEditorProps) {
         blockquote: BlockquoteElement,
         image: withProps(ImageElement, { getAsset, field }),
       },
+      // Backspace at the start of a heading merges it into the block before it,
+      // as everywhere else. Plate 53 turns it into a paragraph by default.
+      plugins: Object.fromEntries(
+        [KEYS.h1, KEYS.h2, KEYS.h3, KEYS.h4, KEYS.h5, KEYS.h6].map(key => [
+          key,
+          { rules: { delete: { start: 'default' } } },
+        ]),
+      ),
     },
     plugins: [
       ParagraphPlugin,
@@ -242,6 +251,8 @@ export default function VisualEditor(props: VisualEditorProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingFocus]);
+
+  useFieldSelectionGuard(useCallback(() => editor.api.toDOMNode(editor), [editor]));
 
   return (
     <ClassNames>

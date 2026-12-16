@@ -1,9 +1,9 @@
 import { css } from '@emotion/react';
 import styled from '@emotion/styled';
 import { omit } from 'lodash-es';
+import { RangeApi } from 'platejs';
 import { ParagraphPlugin, PlateElement, useEditorRef, useEditorSelection, useEditorState } from 'platejs/react';
 import React, { useState } from 'react';
-import { Range } from 'slate';
 
 import { zIndex } from '@/ui/default/index';
 import { useEditorContext } from '@/widgets/richtext/RichtextControl/editorContext';
@@ -56,9 +56,11 @@ export default function ShortcodeElement(props: ShortcodeElementProps) {
   );
 
   const selection = useEditorSelection();
-  const path = editor.api.findPath(element);
-  const isSelected = !!selection && !!path && Range.isRange(selection)
-    && Range.includes(selection, path);
+  // The prop stays right while this element re-renders after its own `setNodes`,
+  // where `findPath` finds nothing for the replaced node.
+  const path = props.path ?? editor.api.findPath(element);
+  const isSelected = !!selection && !!path && RangeApi.isRange(selection)
+    && RangeApi.includes(selection, path);
   const insertBefore = path?.[0] === 0;
   const insertAfter = path !== undefined
     && (path[0] === editorState.children.length - 1

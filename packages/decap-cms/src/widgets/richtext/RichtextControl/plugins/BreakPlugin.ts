@@ -8,6 +8,8 @@ const BreakPlugin = createPlatePlugin({
     isElement: true,
     isInline: true,
     isVoid: true,
+    // The caret moves past a break. Stopping on it would drop what is typed there.
+    isSelectable: false,
     component: BreakElement,
   },
   handlers: {
