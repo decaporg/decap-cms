@@ -6,6 +6,7 @@ import { css, ClassNames } from '@emotion/react';
 import { List, Map, fromJS } from 'immutable';
 import partial from 'lodash/partial';
 import isEmpty from 'lodash/isEmpty';
+import memoize from 'lodash/memoize';
 import uniqueId from 'lodash/uniqueId';
 import DecapCmsWidgetObject from 'decap-cms-widget-object';
 import {
@@ -255,10 +256,18 @@ export default class ListControl extends Component {
 
   uniqueFieldId = uniqueId(`${this.props.field.get('name')}-field-`);
   /**
+   * Old comment:
+   *
    * Always update so that each nested widget has the option to update. This is
    * required because ControlHOC provides a default `shouldComponentUpdate`
    * which only updates if the value changes, but every widget must be allowed
    * to override this.
+   *
+   * New comment:
+   *
+   * Each Widget is wrapped with EditorControl which already tries to update every time.
+   * Is there a specific reason we need to always rerender the list?
+   * This seems overkill.
    */
   shouldComponentUpdate() {
     return true;
@@ -266,15 +275,12 @@ export default class ListControl extends Component {
 
   handleChange = e => {
     const { onChange } = this.props;
-    const oldValue = this.state.value;
-    const newValue = e.target.value.trim();
+    const inputValue = e.target.value;
+    const newValue = inputValue.trim();
     const listValue = newValue ? newValue.split(',') : [];
-    if (newValue.match(/,$/) && oldValue.match(/, $/)) {
-      listValue.pop();
-    }
 
-    const parsedValue = this.valueToString(listValue);
-    this.setState({ value: parsedValue });
+    // Keep the text as typed so spaces can be entered; it is normalized on blur.
+    this.setState({ value: inputValue });
     onChange(List(listValue.map(val => val.trim())));
   };
 
@@ -283,12 +289,19 @@ export default class ListControl extends Component {
   };
 
   handleBlur = e => {
+    const { value, onChange, setInactiveStyle } = this.props;
     const listValue = e.target.value
       .split(',')
       .map(el => el.trim())
       .filter(el => el);
     this.setState({ value: this.valueToString(listValue) });
-    this.props.setInactiveStyle();
+    // A trailing or doubled comma stores an empty item while typing. Drop it so
+    // the saved list matches the normalized text. Only write when there is one,
+    // so focusing and leaving the field doesn't mark the entry as changed.
+    if (List.isList(value) && value.includes('')) {
+      onChange(value.filter(item => item !== ''));
+    }
+    setInactiveStyle();
   };
 
   handleAdd = e => {
@@ -418,15 +431,18 @@ export default class ListControl extends Component {
    */
   getObjectValue = idx => this.props.value.get(idx) || Map();
 
-  handleChangeFor(index) {
-    const key = this.state.keys[index];
-
+  /**
+   * Memoized on the item's key rather than its position, so each item keeps a
+   * stable `onChangeObject` reference across renders and reorders.
+   */
+  handleChangeFor = memoize(key => {
     return (f, newValue, newMetadata) => {
       const { value, metadata, onChange, field } = this.props;
 
       // Resolve the item's position when the change fires rather than when this
-      // handler was created. If an item has been removed or moved in between,
-      // `index` now points at a different item, or past the end of the list.
+      // handler was created. If the item has been removed or moved in between,
+      // its old position now points at a different item, or past the end of the
+      // list.
       const currentIndex = this.state.keys.indexOf(key);
 
       if (currentIndex === -1) {
@@ -446,7 +462,7 @@ export default class ListControl extends Component {
       };
       onChange(value.set(currentIndex, newObjectValue), parsedMetadata);
     };
-  }
+  });
 
   handleRemove = (index, event) => {
     event.preventDefault();
@@ -465,7 +481,7 @@ export default class ListControl extends Component {
     const collectionName = field.get('name');
     const isSingleField = this.getValueType() === valueTypes.SINGLE;
 
-    const metadataRemovePath = isSingleField ? value.get(index) : value.get(index).valueSeq();
+    const metadataRemovePath = isSingleField ? [value.get(index)] : value.get(index).valueSeq();
     const parsedMetadata =
       metadata && !metadata.isEmpty()
         ? { [collectionName]: metadata.removeIn(metadataRemovePath) }
@@ -641,6 +657,11 @@ export default class ListControl extends Component {
     }
   }
 
+  getStableParentIds = memoize(
+    (parentIds, forID, key) => [...parentIds, forID, key],
+    (parentIds, forID, key) => JSON.stringify([...parentIds, forID, key]),
+  );
+
   // eslint-disable-next-line react/display-name
   renderItem = (item, index) => {
     const {
@@ -669,6 +690,17 @@ export default class ListControl extends Component {
         return this.renderErroneousTypedItem(index, item);
       }
     }
+
+    // A list with a single non-object `field` stores that widget's value
+    // directly (see `handleChangeFor`), so key it by the field name before
+    // handing it to ObjectControl. Otherwise a map value, such as the code
+    // widget's `{ code, lang }`, would be looked up by the field name and the
+    // widget would get nothing.
+    const singleField = field.get('field');
+    const objectValue =
+      this.getValueType() === valueTypes.SINGLE && singleField.get('widget') !== 'object'
+        ? Map({ [singleField.get('name')]: item })
+        : item;
 
     return (
       <SortableListItem
@@ -709,9 +741,9 @@ export default class ListControl extends Component {
                   ${styleStrings.collapsedObjectControl};
                 `]: collapsed,
               })}
-              value={item}
+              value={objectValue}
               field={field}
-              onChangeObject={this.handleChangeFor(index)}
+              onChangeObject={this.handleChangeFor(key)}
               editorControl={editorControl}
               resolveWidget={resolveWidget}
               metadata={metadata}
@@ -725,7 +757,7 @@ export default class ListControl extends Component {
               collapsed={collapsed}
               data-testid={`object-control-${key}`}
               hasError={hasError}
-              parentIds={[...parentIds, forID, key]}
+              parentIds={this.getStableParentIds(parentIds, forID, key)}
             />
           )}
         </ClassNames>
@@ -736,16 +768,19 @@ export default class ListControl extends Component {
   renderErroneousTypedItem(index, item) {
     const field = this.props.field;
     const errorMessage = getErrorMessageForTypedFieldAndValue(field, item);
-    const key = `item-${index}`;
+    const key = this.state.keys[index];
     return (
       <SortableListItem
         css={[styles.listControlItem, styles.listControlItemCollapsed]}
         index={index}
         key={key}
+        id={key}
       >
         <StyledListItemTopBar
           onCollapseToggle={null}
-          onRemove={partial(this.handleRemove, index, key)}
+          onRemove={partial(this.handleRemove, index)}
+          allowRemove={field.get('allow_remove', true)}
+          allowReorder={field.get('allow_reorder', true)}
           dragHandle={DragHandle}
           id={key}
         />

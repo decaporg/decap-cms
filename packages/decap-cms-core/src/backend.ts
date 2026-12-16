@@ -2,10 +2,10 @@ import attempt from 'lodash/attempt';
 import flatten from 'lodash/flatten';
 import isError from 'lodash/isError';
 import uniq from 'lodash/uniq';
-import trim from 'lodash/trim';
 import sortBy from 'lodash/sortBy';
 import get from 'lodash/get';
 import set from 'lodash/set';
+import escapeRegExp from 'lodash/escapeRegExp';
 import { List, fromJS, Set } from 'immutable';
 import * as fuzzy from 'fuzzy';
 import {
@@ -17,7 +17,7 @@ import {
   asyncLock,
   EDITORIAL_WORKFLOW_ERROR,
 } from 'decap-cms-lib-util';
-import { basename, join, extname, dirname } from 'path';
+import { extname, dirname } from 'path';
 import { stringTemplate } from 'decap-cms-lib-widgets';
 
 import { resolveFormat } from './formats/formats';
@@ -35,11 +35,20 @@ import {
   selectMediaFolders,
   selectFieldsComments,
   selectHasMetaPath,
+  selectRejectsSlugCollisions,
+  selectEntryCollectionTitle,
 } from './reducers/collections';
 import { createEntry } from './valueObjects/Entry';
 import { sanitizeChar } from './lib/urlHelper';
-import { getBackend, invokeEvent } from './lib/registry';
-import { commitMessageFormatter, slugFormatter, previewUrlFormatter } from './lib/formatters';
+import { getBackend, getEditorApi, invokeEvent, registerFieldAction } from './lib/registry';
+import {
+  commitMessageFormatter,
+  getSlugFormatter,
+  previewUrlFormatter,
+  slugByteBudget,
+  truncateSlug,
+  utf8ByteLength,
+} from './lib/formatters';
 import { status } from './constants/publishModes';
 import { FOLDER, FILES } from './constants/collectionTypes';
 import { selectCustomPath } from './reducers/entryDraft';
@@ -48,6 +57,7 @@ import {
   getI18nFiles,
   hasI18n,
   getFilePaths,
+  getI18nFilesToDelete,
   getI18nEntry,
   groupEntries,
   getI18nDataFiles,
@@ -235,6 +245,18 @@ export function mergeExpandedEntries(entries: (EntryValue & { field: string })[]
   return Object.values(merged);
 }
 
+const MIN_FIELD_SEARCH_LENGTH = 2;
+
+function containsTerm(value: unknown, pattern: RegExp): boolean {
+  if (typeof value === 'string' || typeof value === 'number') {
+    return pattern.test(String(value));
+  }
+  if (value && typeof value === 'object') {
+    return Object.values(value).some(item => containsTerm(item, pattern));
+  }
+  return false;
+}
+
 function sortByScore(a: fuzzy.FilterResult<EntryValue>, b: fuzzy.FilterResult<EntryValue>) {
   if (a.score > b.score) return -1;
   if (a.score < b.score) return 1;
@@ -242,10 +264,7 @@ function sortByScore(a: fuzzy.FilterResult<EntryValue>, b: fuzzy.FilterResult<En
 }
 
 export function slugFromCustomPath(collection: Collection, customPath: string) {
-  const folderPath = collection.get('folder', '') as string;
-  const entryPath = customPath.toLowerCase().replace(folderPath.toLowerCase(), '');
-  const slug = join(dirname(trim(entryPath, '/')), basename(entryPath, extname(customPath)));
-  return slug;
+  return selectEntrySlug(collection, customPath) as string;
 }
 
 interface AuthStore {
@@ -292,7 +311,22 @@ interface PersistArgs {
 interface ImplementationInitOptions {
   useWorkflow: boolean;
   updateUserCredentials: (credentials: Credentials) => void;
+  retrieveUserCredentials: () => Credentials | null;
   initialWorkflowStatus: string;
+  /** A session gone for good mid-session: core logs out and shows `message` once. */
+  onSessionInvalid: (message: string) => void;
+}
+
+type SessionInvalidListener = (message: string) => void;
+// An array, not a Set: `Set` in this module is Immutable's.
+let sessionInvalidListeners: SessionInvalidListener[] = [];
+
+/** The backend is built outside React and Redux, so the app subscribes here. */
+export function subscribeToSessionInvalid(listener: SessionInvalidListener) {
+  sessionInvalidListeners.push(listener);
+  return () => {
+    sessionInvalidListeners = sessionInvalidListeners.filter(l => l !== listener);
+  };
 }
 
 type Implementation = BackendImplementation & {
@@ -318,6 +352,21 @@ function prepareMetaPath(path: string, collection: Collection) {
   return dir.slice(collection.get('folder')!.length + 1) || '/';
 }
 
+// Whether a moved entry takes the rest of its folder along: the backends then
+// move every file in the folder the entry leaves. That is the legacy nested
+// layout (`subfolders`, on by default), where an entry's folder holds the
+// entry and its media. An entry directly in the collection folder shares that
+// folder with every other entry, so moving it must not move the collection.
+function movesEntryFolder(collection: Collection, path: string) {
+  const nested = collection.get('nested');
+  if (!nested || nested.get('subfolders') === false) {
+    return false;
+  }
+  const folder = collection.get('folder') || '';
+  const dir = dirname(path);
+  return dir !== '.' && dir !== folder;
+}
+
 function collectionDepth(collection: Collection) {
   let depth;
   depth =
@@ -330,33 +379,79 @@ function collectionDepth(collection: Collection) {
   return depth;
 }
 
-function i18nRulestring(ruleString: string, { defaultLocale, structure }: I18nInfo): string {
+function i18nRulestring(
+  collection: Collection,
+  { defaultLocale, structure }: I18nInfo,
+  locale: string = defaultLocale,
+): string {
   if (structure === I18N_STRUCTURE.MULTIPLE_FOLDERS) {
-    return `${defaultLocale}\\/${ruleString}`;
+    return collectionRuleString(collection, `${locale}/`);
   }
 
+  const ruleString = collectionRuleString(collection);
   if (structure === I18N_STRUCTURE.MULTIPLE_FILES) {
-    return `${ruleString}\\.${defaultLocale}\\..*`;
+    return `${ruleString}\\.${locale}\\..*`;
   }
 
   return ruleString;
 }
 
+function collectionRuleString(collection: Collection, localeFolder = ''): string {
+  const path = collection.get('path', '');
+  if (!path && !localeFolder) {
+    return '';
+  }
+  return `${escapeRegExp(collection.get('folder'))}/${localeFolder}${path}`.replace(
+    /{{.*}}/gm,
+    '(.*)',
+  );
+}
+
 function collectionRegex(collection: Collection): RegExp | undefined {
-  let ruleString = '';
-
-  if (collection.get('path')) {
-    ruleString = `${collection.get('folder')}/${collection.get('path')}`.replace(
-      /{{.*}}/gm,
-      '(.*)',
-    );
-  }
-
-  if (hasI18n(collection)) {
-    ruleString = i18nRulestring(ruleString, getI18nInfo(collection) as I18nInfo);
-  }
+  const ruleString = hasI18n(collection)
+    ? i18nRulestring(collection, getI18nInfo(collection) as I18nInfo)
+    : collectionRuleString(collection);
 
   return ruleString ? new RegExp(ruleString) : undefined;
+}
+
+/**
+ * The same selector as `collectionRegex`, for the i18n locales it leaves out,
+ * so a caching backend can warm them for the editor. Built from the same rule
+ * string so the two cannot drift; undefined when there is nothing extra.
+ */
+function localeSiblingRegex(collection: Collection): RegExp | undefined {
+  if (!hasI18n(collection)) {
+    return undefined;
+  }
+
+  const i18n = getI18nInfo(collection) as I18nInfo;
+  const { structure, defaultLocale, locales } = i18n;
+
+  if (structure === I18N_STRUCTURE.SINGLE_FILE) {
+    return undefined;
+  }
+
+  const siblings = (locales || []).filter(locale => locale !== defaultLocale);
+  if (siblings.length === 0) {
+    return undefined;
+  }
+
+  const ruleString = i18nRulestring(
+    collection,
+    i18n,
+    `(?:${siblings.map(escapeRegExp).join('|')})`,
+  );
+
+  return ruleString ? new RegExp(ruleString) : undefined;
+}
+
+export function safeEntryLabel(collection: Collection, entry: EntryMap) {
+  try {
+    return selectEntryCollectionTitle(collection, entry);
+  } catch {
+    return undefined;
+  }
 }
 
 export class Backend {
@@ -374,7 +469,10 @@ export class Backend {
     this.implementation = implementation.init(this.config, {
       useWorkflow: selectUseWorkflow(this.config),
       updateUserCredentials: this.updateUserCredentials,
+      retrieveUserCredentials: this.retrieveUserCredentials,
       initialWorkflowStatus: status.first(),
+      onSessionInvalid: (message: string) =>
+        sessionInvalidListeners.forEach(listener => listener(message)),
     });
     this.backendName = backendName;
     this.authStore = authStore;
@@ -382,6 +480,17 @@ export class Backend {
       throw new Error('Cannot instantiate a Backend with no implementation');
     }
     this.backupSync = asyncLock();
+
+    // Optional, duck-typed: a backend that works with the open entry (the
+    // Decap Turbo editor bridge) receives the editor API and the field-action
+    // registry here, so it needs no dependency on decap-cms-core.
+    const editor = getEditorApi();
+    const attachable = this.implementation as Implementation & {
+      attachEditor?: (options: { editor: unknown; registerFieldAction: unknown }) => void;
+    };
+    if (editor && typeof attachable.attachEditor === 'function') {
+      attachable.attachEditor({ editor, registerFieldAction });
+    }
   }
 
   async status() {
@@ -434,6 +543,12 @@ export class Backend {
     }
   };
 
+  /** The stored user as it is now: another tab may have rotated single-use tokens. */
+  retrieveUserCredentials = (): Credentials | null => {
+    const storedUser = this.authStore?.retrieve();
+    return storedUser && storedUser.backendName === this.backendName ? storedUser : null;
+  };
+
   authComponent() {
     return this.implementation.authComponent();
   }
@@ -477,14 +592,52 @@ export class Backend {
 
     if (unpublishedEntry) return unpublishedEntry;
 
-    const publishedEntry = await this.implementation
-      .getEntry(path)
-      .then(({ data }) => data)
-      .catch(() => {
-        return Promise.resolve(false);
-      });
+    // A translation may exist even when the default locale does not.
+    const paths = hasI18n(collection)
+      ? getFilePaths(collection, selectFolderEntryExtension(collection), path, slug)
+      : [path];
+    for (const filePath of paths) {
+      const publishedEntry = await this.implementation
+        .getEntry(filePath)
+        .then(result => result?.data)
+        .catch((error: Error & { status?: number }) => {
+          // An unknown read error must not turn a taken slug into an apparent miss.
+          if (error?.status === 404) return false;
+          throw error;
+        });
+      if (publishedEntry) return publishedEntry;
+    }
 
-    return publishedEntry;
+    return false;
+  }
+
+  async slugExists(
+    collection: Collection,
+    config: CmsConfig,
+    usedSlugs: List<string>,
+    slug: string,
+  ) {
+    return (
+      usedSlugs.includes(slug) ||
+      this.entryExist(
+        collection,
+        selectEntryPath(collection, slug) as string,
+        slug,
+        selectUseWorkflow(config),
+      )
+    );
+  }
+
+  async assertNoSlugCollision(
+    collection: Collection,
+    config: CmsConfig,
+    usedSlugs: List<string>,
+    slug: string,
+  ) {
+    if (await this.slugExists(collection, config, usedSlugs, slug)) {
+      const path = selectEntryPath(collection, slug) as string;
+      throw new Error(`An entry already exists at "${path}". Change the entry identifier or path.`);
+    }
   }
 
   async generateUniqueSlug(
@@ -495,26 +648,34 @@ export class Backend {
     customPath: string | undefined,
   ) {
     const slugConfig = config.slug;
-    let slug: string;
+    let formatSlug: (suffix?: string) => string;
+    // Capped in bytes, not characters: refs are limited to 255 bytes. Not for a
+    // custom path, which must keep matching the path the editor typed.
+    let maxBytes = Infinity;
     if (customPath) {
-      slug = slugFromCustomPath(collection, customPath);
+      const slug = slugFromCustomPath(collection, customPath);
+      formatSlug = (suffix = '') => `${slug}${suffix}`;
     } else {
-      slug = slugFormatter(collection, entryData, slugConfig);
+      maxBytes = slugByteBudget(collection, config);
+      formatSlug = getSlugFormatter(collection, entryData, slugConfig);
     }
-    let i = 1;
-    let uniqueSlug = slug;
+    // Over the cap, the slug in front of the suffix gives way, so the suffix stays distinct
+    function fitSlug(suffix = '') {
+      const slug = formatSlug(suffix);
+      return utf8ByteLength(slug) > maxBytes
+        ? `${truncateSlug(slug, maxBytes - utf8ByteLength(suffix), slugConfig)}${suffix}`
+        : slug;
+    }
+    let uniqueSlug = fitSlug();
+    const isIndexFile = Boolean(customPath && collection.getIn(['meta', 'path', 'index_file']));
+    if (isIndexFile || selectRejectsSlugCollisions(collection)) {
+      await this.assertNoSlugCollision(collection, config, usedSlugs, uniqueSlug);
+      return uniqueSlug;
+    }
 
-    // Check for duplicate slug in loaded entities store first before repo
-    while (
-      usedSlugs.includes(uniqueSlug) ||
-      (await this.entryExist(
-        collection,
-        selectEntryPath(collection, uniqueSlug) as string,
-        uniqueSlug,
-        selectUseWorkflow(config),
-      ))
-    ) {
-      uniqueSlug = `${slug}${sanitizeChar(' ', slugConfig)}${i++}`;
+    let i = 1;
+    while (await this.slugExists(collection, config, usedSlugs, uniqueSlug)) {
+      uniqueSlug = fitSlug(`${sanitizeChar(' ', slugConfig)}${i++}`);
     }
     return uniqueSlug;
   }
@@ -632,9 +793,14 @@ export class Backend {
     return [];
   }
 
-  async addNote(collection: string, slug: string, note: Omit<Note, 'id'>): Promise<Note> {
+  async addNote(
+    collection: string,
+    slug: string,
+    note: Omit<Note, 'id'>,
+    entryTitle?: string,
+  ): Promise<Note> {
     if (typeof this.implementation.addNote === 'function') {
-      return this.implementation.addNote(collection, slug, note);
+      return this.implementation.addNote(collection, slug, note, entryTitle);
     }
 
     throw new Error(`Backend '${this.backendName}' does not support adding notes`);
@@ -727,7 +893,7 @@ export class Backend {
   // repeats the process. Once there is no available "next" action, it
   // returns all the collected entries. Used to retrieve all entries
   // for local searches and queries.
-  async listAllEntries(collection: Collection) {
+  async listAllEntries(collection: Collection, searchTerm?: string) {
     if (collection.get('folder') && this.implementation.allEntriesByFolder) {
       const depth = collectionDepth(collection);
       const extension = selectFolderEntryExtension(collection);
@@ -737,6 +903,9 @@ export class Backend {
           extension,
           depth,
           collectionRegex(collection),
+          searchTerm,
+          // The locales this listing leaves out, for a caching backend to warm.
+          localeSiblingRegex(collection),
         )
         .then(entries => this.processEntries(entries, collection));
     }
@@ -757,6 +926,7 @@ export class Backend {
     // collection, load it, search, and call onCollectionResults with
     // its results.
     const errors: Error[] = [];
+    const searchesEntryBody = this.implementation.searchesEntryBody === true;
     const collectionEntriesRequests = collections
       .map(async collection => {
         const summary = collection.get('summary', '') as string;
@@ -785,21 +955,50 @@ export class Backend {
               return elem;
             }),
           ];
+          // fuzzy.filter is subsequence matching, so a long body matches almost
+          // any short term. A backend that already matched the body
+          // server-side opts in so this pass does not drop its hits.
+          if (searchesEntryBody) {
+            searchFields.push('body');
+          }
         }
         const filteredSearchFields = searchFields.filter(Boolean) as string[];
-        const collectionEntries = await this.listAllEntries(collection);
-        return fuzzy.filter(searchTerm, collectionEntries, {
-          extract: extractSearchFields(uniq(filteredSearchFields)),
-        });
+        const collectionEntries = await this.listAllEntries(collection, searchTerm);
+        const matches = fuzzy
+          .filter(searchTerm, collectionEntries, {
+            extract: extractSearchFields(uniq(filteredSearchFields)),
+          })
+          .filter(({ score }) => score > 5);
+
+        // The fields above drive the ranking, but a term can sit in any other
+        // field, including the body and values inside lists and objects. Those
+        // entries are found by a plain substring match and listed after the
+        // ranked ones. Unlike fuzzy matching, a substring match doesn't hit a
+        // long body just because it contains the term's letters in order.
+        // A single character would match nearly every entry, so it skips this
+        // pass and is matched against the fields above only.
+        const term = searchTerm.trim();
+        const matched = new WeakSet(matches.map(m => m.original));
+        const pattern = new RegExp(escapeRegExp(term), 'i');
+        const fieldMatches =
+          [...term].length < MIN_FIELD_SEARCH_LENGTH
+            ? []
+            : collectionEntries.filter(
+                entry => !matched.has(entry) && containsTerm(entry.data, pattern),
+              );
+        return { matches, fieldMatches };
       })
       .map(p =>
         p.catch(err => {
           errors.push(err);
-          return [] as fuzzy.FilterResult<EntryValue>[];
+          return {
+            matches: [] as fuzzy.FilterResult<EntryValue>[],
+            fieldMatches: [] as EntryValue[],
+          };
         }),
       );
 
-    const entries = await Promise.all(collectionEntriesRequests).then(arrays => flatten(arrays));
+    const results = await Promise.all(collectionEntriesRequests);
 
     if (errors.length > 0) {
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -807,11 +1006,10 @@ export class Backend {
       throw new Error({ message: 'Errors occurred while searching entries locally!', errors });
     }
 
-    const hits = entries
-      .filter(({ score }: fuzzy.FilterResult<EntryValue>) => score > 5)
+    const hits = flatten(results.map(r => r.matches))
       .sort(sortByScore)
       .map((f: fuzzy.FilterResult<EntryValue>) => f.original);
-    return { entries: hits };
+    return { entries: [...hits, ...flatten(results.map(r => r.fieldMatches))] };
   }
 
   async query(
@@ -1106,12 +1304,32 @@ export class Backend {
     }
   }
 
+  /**
+   * The content keys of every entry under editorial workflow: the one call
+   * that lists the workflow branches, without hydrating each draft.
+   */
+  async unpublishedContentKeys(): Promise<string[]> {
+    return this.implementation.unpublishedEntries!();
+  }
+
   async unpublishedEntries(collections: Collections) {
     const ids = await this.implementation.unpublishedEntries!();
     const entries = (
       await Promise.all(
         ids.map(async id => {
-          const entryData = await this.implementation.unpublishedEntry({ id });
+          let entryData;
+          try {
+            entryData = await this.implementation.unpublishedEntry({ id });
+          } catch (error) {
+            // A branch that matched the backend's listing but has no editorial
+            // entry behind it (e.g. a hand-made branch or a closed MR) must not
+            // take the whole board down with it.
+            if (error.name === EDITORIAL_WORKFLOW_ERROR && error.notUnderEditorialWorkflow) {
+              console.warn(`Skipping unpublished entry '${id}': ${error.message}`);
+              return null;
+            }
+            throw error;
+          }
           const collectionName = entryData.collection;
           const collection = collections.find(c => c.get('name') === collectionName);
           if (!collection) {
@@ -1283,7 +1501,10 @@ export class Backend {
         usedSlugs,
         customPath,
       );
-      const path = customPath || (selectEntryPath(collection, slug) as string);
+      const path =
+        customPath && slug === slugFromCustomPath(collection, customPath)
+          ? customPath
+          : (selectEntryPath(collection, slug) as string);
       dataFile = {
         path,
         slug,
@@ -1294,12 +1515,21 @@ export class Backend {
     } else {
       const slug = entryDraft.getIn(['entry', 'slug']);
       const path = entryDraft.getIn(['entry', 'path']);
+      const newPath = customPath === path ? undefined : customPath;
+      if (newPath && selectRejectsSlugCollisions(collection)) {
+        await this.assertNoSlugCollision(
+          collection,
+          config,
+          usedSlugs,
+          slugFromCustomPath(collection, newPath),
+        );
+      }
       dataFile = {
         path,
         // for workflow entries we refresh the slug on publish
         slug: customPath && !useWorkflow ? slugFromCustomPath(collection, customPath) : slug,
         raw: this.entryToRaw(collection, entryDraft.get('entry')),
-        newPath: customPath === path ? undefined : customPath,
+        newPath,
       };
     }
 
@@ -1335,7 +1565,7 @@ export class Backend {
     );
 
     const collectionName = collection.get('name');
-    const hasSubfolders = collection.get('nested')?.get('subfolders') !== false;
+    const hasSubfolders = movesEntryFolder(collection, path);
 
     const updatedOptions = { unpublished, status };
     const opts = {
@@ -1344,6 +1574,10 @@ export class Backend {
       collectionName,
       useWorkflow,
       hasSubfolders,
+      // The entry's title, for backends that record deploys. Guarded: a preSave
+      // handler may have reshaped the data, and a throw here would cost the save.
+      entryLabel: safeEntryLabel(collection, entryDraft.get('entry')),
+      entryPath: path,
       ...updatedOptions,
     };
 
@@ -1415,6 +1649,20 @@ export class Backend {
     return this.implementation.persistMedia(file, options);
   }
 
+  /**
+   * Whether a locale file exists, for deleteEntry. GitHub resolves a missing
+   * file as empty content, so the content is checked; a non-404 failure counts
+   * as "exists", since skipping a real file would orphan a translation.
+   */
+  private async i18nFileExists(path: string) {
+    try {
+      const { data } = await this.implementation.getEntry(path);
+      return !!data;
+    } catch (error) {
+      return (error as { status?: number })?.status !== 404;
+    }
+  }
+
   async deleteEntry(state: State, collection: Collection, slug: string) {
     const config = state.config;
     const path = selectEntryPath(collection, slug) as string;
@@ -1443,7 +1691,12 @@ export class Backend {
     await this.invokePreUnpublishEvent(entry);
     let paths = [path];
     if (hasI18n(collection)) {
-      paths = getFilePaths(collection, extension, path, slug);
+      // Only the locales that exist: deleting a missing path fails the commit.
+      const files = getI18nFilesToDelete(collection, extension, path, slug, entry);
+      const exists = await Promise.all(
+        files.map(file => file.known || this.i18nFileExists(file.path)),
+      );
+      paths = files.filter((_, i) => exists[i]).map(file => file.path);
     }
     await this.implementation.deleteFiles(paths, commitMessage);
 

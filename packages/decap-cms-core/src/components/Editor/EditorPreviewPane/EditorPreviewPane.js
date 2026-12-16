@@ -63,6 +63,11 @@ export class PreviewPane extends Component {
     );
   };
 
+  getCustomPreviewTemplate() {
+    const { collection, entry } = this.props;
+    return getPreviewTemplate(selectTemplateName(collection, entry.get('slug')));
+  }
+
   inferredFields = {};
 
   inferFields() {
@@ -121,7 +126,9 @@ export class PreviewPane extends Component {
     } else if (
       value &&
       labelledWidgets.indexOf(field.get('widget')) !== -1 &&
-      value.toString().length < 50
+      // Custom preview templates call widgetFor too; only the default preview
+      // gets labels, so they never show up inside a site's own layout.
+      !this.getCustomPreviewTemplate()
     ) {
       value = (
         <div>
@@ -245,8 +252,7 @@ export class PreviewPane extends Component {
       return null;
     }
 
-    const previewComponent =
-      getPreviewTemplate(selectTemplateName(collection, entry.get('slug'))) || EditorPreview;
+    const previewComponent = this.getCustomPreviewTemplate() || EditorPreview;
 
     this.inferFields();
 
@@ -316,12 +322,13 @@ PreviewPane.propTypes = {
 
 function mapStateToProps(state) {
   const isLoadingAsset = selectIsLoadingAsset(state.medias);
-  return { isLoadingAsset, config: state.config, state };
+  return { isLoadingAsset, config: state.config, state, medias: state.medias };
 }
 
 function mapDispatchToProps(dispatch) {
   return {
-    boundGetAsset: (collection, entry) => boundGetAsset(dispatch, collection, entry),
+    boundGetAsset: (collection, entry, medias) =>
+      boundGetAsset(dispatch, collection, entry, medias),
   };
 }
 
@@ -330,7 +337,7 @@ function mergeProps(stateProps, dispatchProps, ownProps) {
     ...stateProps,
     ...dispatchProps,
     ...ownProps,
-    getAsset: dispatchProps.boundGetAsset(ownProps.collection, ownProps.entry),
+    getAsset: dispatchProps.boundGetAsset(ownProps.collection, ownProps.entry, stateProps.medias),
   };
 }
 

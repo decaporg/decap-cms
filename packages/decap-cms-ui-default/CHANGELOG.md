@@ -3,6 +3,32 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.11.0](https://github.com/decaporg/decap-cms/compare/decap-cms-ui-default@3.10.0...decap-cms-ui-default@3.11.0) (2026-12-03)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
+# [3.10.0](https://github.com/decaporg/decap-cms/compare/decap-cms-ui-default@3.9.4...decap-cms-ui-default@3.10.0) (2026-11-18)
+
+### Bug Fixes
+
+- **ui-default:** keep the toggle in sync with its active prop ([#8059](https://github.com/decaporg/decap-cms/issues/8059)) ([95c793a](https://github.com/decaporg/decap-cms/commit/95c793a46b0b12ecd22158f47ae13b8543f38454)), closes [#7086](https://github.com/decaporg/decap-cms/issues/7086)
+
+## [3.9.4](https://github.com/decaporg/decap-cms/compare/decap-cms-ui-default@3.9.3...decap-cms-ui-default@3.9.4) (2026-10-14)
+
+### Performance Improvements
+
+- drop duplicate and unused code from the decap-cms bundle ([#8032](https://github.com/decaporg/decap-cms/issues/8032)) ([f051103](https://github.com/decaporg/decap-cms/commit/f05110384a14d27fd76d358dc1850d11254355b9))
+
+## [3.9.3](https://github.com/decaporg/decap-cms/compare/decap-cms-ui-default@3.9.3-beta.0...decap-cms-ui-default@3.9.3) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-ui-default
+
+## [3.9.3-beta.0](https://github.com/decaporg/decap-cms/compare/decap-cms-ui-default@3.9.2...decap-cms-ui-default@3.9.3-beta.0) (2026-09-10)
+
+**Note:** Version bump only for package decap-cms-ui-default
+
 ## [3.9.2](https://github.com/decaporg/decap-cms/compare/decap-cms-ui-default@3.9.1...decap-cms-ui-default@3.9.2) (2026-09-10)
 
 **Note:** Version bump only for package decap-cms-ui-default

@@ -15,6 +15,10 @@ jest.mock('../lib/registry');
 jest.mock('decap-cms-lib-util');
 jest.mock('../lib/urlHelper');
 
+function notFound() {
+  return Promise.reject(Object.assign(new Error('Not Found'), { status: 404 }));
+}
+
 describe('Backend', () => {
   describe('filterEntries', () => {
     let backend;
@@ -778,7 +782,67 @@ describe('Backend', () => {
     });
   });
 
+  describe('unpublishedEntries', () => {
+    function notUnderWorkflow() {
+      return Promise.reject(
+        Object.assign(new Error('content is not under editorial workflow'), {
+          name: 'EDITORIAL_WORKFLOW_ERROR',
+          notUnderEditorialWorkflow: true,
+        }),
+      );
+    }
+
+    function backendWith(unpublishedEntry) {
+      const implementation = {
+        init: jest.fn(() => implementation),
+        unpublishedEntries: jest.fn().mockResolvedValue(['posts/stray', 'posts/draft']),
+        unpublishedEntry,
+      };
+      const backend = new Backend(implementation, { config: {}, backendName: 'gitlab' });
+      backend.processUnpublishedEntry = jest.fn((collection, entryData) =>
+        Promise.resolve({ slug: entryData.slug }),
+      );
+      return backend;
+    }
+
+    const collections = fromJS([{ name: 'posts' }]);
+
+    it('skips an entry that is not under editorial workflow instead of failing the board', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const backend = backendWith(
+        jest.fn(({ id }) =>
+          id === 'posts/stray'
+            ? notUnderWorkflow()
+            : Promise.resolve({ collection: 'posts', slug: 'draft' }),
+        ),
+      );
+
+      await expect(backend.unpublishedEntries(collections)).resolves.toEqual({
+        pagination: 0,
+        entries: [{ slug: 'draft' }],
+      });
+    });
+
+    it('still fails on any other error', async () => {
+      const error = new Error('Network down');
+      const backend = backendWith(jest.fn().mockRejectedValue(error));
+
+      await expect(backend.unpublishedEntries(collections)).rejects.toBe(error);
+    });
+  });
+
   describe('generateUniqueSlug', () => {
+    function postsCollection(overrides) {
+      return fromJS({
+        name: 'posts',
+        fields: [{ name: 'title' }],
+        type: FOLDER,
+        folder: 'posts',
+        slug: '{{slug}}',
+        ...overrides,
+      });
+    }
+
     beforeEach(() => {
       jest.resetAllMocks();
     });
@@ -851,6 +915,395 @@ describe('Backend', () => {
       await expect(backend.generateUniqueSlug(collection, entry, Map({}), [])).resolves.toBe(
         'sub_dir/some-post-title-1',
       );
+    });
+
+    it('should probe the localised path for multiple_files i18n collections', async () => {
+      const { sanitizeSlug, sanitizeChar } = require('../lib/urlHelper');
+      sanitizeSlug.mockReturnValue('some-post-title');
+      sanitizeChar.mockReturnValue('-');
+
+      const implementation = {
+        init: jest.fn(() => implementation),
+        // Only the localised file exists, which is the real shape on disk.
+        getEntry: jest.fn(p =>
+          p === 'posts/some-post-title.en.md' ? Promise.resolve({ data: 'data' }) : notFound(),
+        ),
+      };
+
+      const collection = fromJS({
+        name: 'posts',
+        fields: [{ name: 'title' }],
+        type: FOLDER,
+        folder: 'posts',
+        slug: '{{slug}}',
+        i18n: { structure: 'multiple_files', locales: ['en', 'de'], default_locale: 'en' },
+      });
+
+      const backend = new Backend(implementation, { config: {}, backendName: 'github' });
+
+      // Probing the unlocalised 'posts/some-post-title.md' would miss, and the
+      // caller would reuse the slug and overwrite the existing entry.
+      await expect(
+        backend.generateUniqueSlug(collection, Map({ title: 'some post title' }), Map({}), []),
+      ).resolves.toBe('some-post-title-1');
+
+      expect(implementation.getEntry).toHaveBeenCalledWith('posts/some-post-title.en.md');
+    });
+
+    describe('length', () => {
+      const encoder = new (require('util').TextEncoder)();
+      const longVietnamese = 'hướng-dẫn-chăm-sóc-da-mặt-cho-làn-da-nhạy-cảm-'.repeat(20) + 'end';
+      const collection = fromJS({
+        name: 'posts',
+        fields: [{ name: 'title' }],
+        type: FOLDER,
+        folder: 'posts',
+        slug: '{{slug}}',
+      });
+
+      function bytes(str) {
+        return encoder.encode(str).length;
+      }
+
+      it('caps a newly generated slug so its workflow branch is a valid ref', async () => {
+        const { sanitizeSlug } = require('../lib/urlHelper');
+        sanitizeSlug.mockReturnValue(longVietnamese);
+        const implementation = { init: jest.fn(() => implementation), getEntry: notFound };
+        const backend = new Backend(implementation, { config: {}, backendName: 'github' });
+
+        const slug = await backend.generateUniqueSlug(
+          collection,
+          Map({ title: 'unused, sanitizeSlug is mocked' }),
+          { slug: { encoding: 'unicode', sanitize_replacement: '-' } },
+          [],
+        );
+
+        expect(bytes(slug)).toBeLessThanOrEqual(200);
+        expect(bytes(`refs/heads/cms/posts/${slug}`)).toBeLessThanOrEqual(255);
+        expect(slug).not.toMatch(/-$/);
+        expect(longVietnamese.startsWith(slug)).toBe(true);
+      });
+
+      it('keeps the uniqueness suffix within the cap', async () => {
+        const { sanitizeSlug, sanitizeChar } = require('../lib/urlHelper');
+        sanitizeSlug.mockReturnValue('a'.repeat(300));
+        sanitizeChar.mockReturnValue('-');
+        const implementation = { init: jest.fn(() => implementation), getEntry: notFound };
+        const backend = new Backend(implementation, { config: {}, backendName: 'github' });
+        const taken = 'a'.repeat(200);
+
+        const slug = await backend.generateUniqueSlug(
+          collection,
+          Map({ title: 'unused' }),
+          { slug: { sanitize_replacement: '-' } },
+          [taken],
+        );
+
+        expect(slug).toBe(`${'a'.repeat(198)}-1`);
+      });
+
+      it('leaves a slug from a custom path alone', async () => {
+        const implementation = { init: jest.fn(() => implementation), getEntry: notFound };
+        const backend = new Backend(implementation, { config: {}, backendName: 'github' });
+        const customPath = `posts/${'d'.repeat(250)}/index.md`;
+
+        const slug = await backend.generateUniqueSlug(
+          collection.set('nested', fromJS({ depth: 10 })),
+          Map({ title: 'unused' }),
+          {},
+          [],
+          customPath,
+        );
+
+        expect(slug).toBe(`${'d'.repeat(250)}/index`);
+      });
+    });
+
+    it('should fail the save when it cannot tell whether the entry exists', async () => {
+      const { sanitizeSlug, sanitizeChar } = require('../lib/urlHelper');
+      sanitizeSlug.mockReturnValue('some-post-title');
+      sanitizeChar.mockReturnValue('-');
+
+      const implementation = {
+        init: jest.fn(() => implementation),
+        // Not a 404 — the answer is unknown, not "absent".
+        getEntry: jest
+          .fn()
+          .mockRejectedValue(Object.assign(new Error('API rate limit exceeded'), { status: 403 })),
+      };
+
+      const collection = fromJS({
+        name: 'posts',
+        fields: [{ name: 'title' }],
+        type: FOLDER,
+        folder: 'posts',
+        slug: '{{slug}}',
+      });
+
+      const backend = new Backend(implementation, { config: {}, backendName: 'github' });
+
+      // Reporting "absent" would overwrite; reporting "present" would spin the
+      // uniqueness loop forever. Rejecting is the only safe answer.
+      await expect(
+        backend.generateUniqueSlug(collection, Map({ title: 'some post title' }), Map({}), []),
+      ).rejects.toThrow('API rate limit exceeded');
+    });
+    it('should reject an existing slug when the collection collision policy is reject', async () => {
+      const { sanitizeSlug } = require('../lib/urlHelper');
+      sanitizeSlug.mockReturnValue('some-post-title');
+
+      const implementation = {
+        init: jest.fn(() => implementation),
+        getEntry: jest.fn().mockResolvedValue({ data: 'data' }),
+      };
+
+      const collection = postsCollection({ path: '{{slug}}/index', slug_collision: 'reject' });
+      const entry = Map({ title: 'some post title' });
+      const backend = new Backend(implementation, { config: {}, backendName: 'github' });
+
+      await expect(backend.generateUniqueSlug(collection, entry, Map({}), [])).rejects.toThrow(
+        'An entry already exists at "posts/some-post-title/index.md". Change the entry identifier or path.',
+      );
+      expect(implementation.getEntry).toHaveBeenCalledTimes(1);
+    });
+
+    it('should reject a slug reserved by another loaded entry', async () => {
+      const { sanitizeSlug } = require('../lib/urlHelper');
+      sanitizeSlug.mockReturnValue('some-post-title');
+
+      const implementation = {
+        init: jest.fn(() => implementation),
+        getEntry: jest.fn(),
+      };
+
+      const collection = postsCollection({ path: '{{slug}}/index', slug_collision: 'reject' });
+      const entry = Map({ title: 'some post title' });
+      const backend = new Backend(implementation, { config: {}, backendName: 'github' });
+
+      await expect(
+        backend.generateUniqueSlug(collection, entry, Map({}), List(['some-post-title/index'])),
+      ).rejects.toThrow('An entry already exists at "posts/some-post-title/index.md"');
+      expect(implementation.getEntry).not.toHaveBeenCalled();
+    });
+
+    it('should reject a slug reserved by an unpublished workflow entry', async () => {
+      const { sanitizeSlug } = require('../lib/urlHelper');
+      sanitizeSlug.mockReturnValue('some-post-title');
+
+      const implementation = {
+        init: jest.fn(() => implementation),
+        unpublishedEntry: jest.fn().mockResolvedValue({ slug: 'some-post-title/index' }),
+        getEntry: jest.fn(),
+      };
+
+      const collection = postsCollection({ path: '{{slug}}/index', slug_collision: 'reject' });
+      const entry = Map({ title: 'some post title' });
+      const config = { publish_mode: EDITORIAL_WORKFLOW };
+      const backend = new Backend(implementation, { config, backendName: 'github' });
+
+      await expect(backend.generateUniqueSlug(collection, entry, config, List())).rejects.toThrow(
+        'An entry already exists at "posts/some-post-title/index.md"',
+      );
+      expect(implementation.unpublishedEntry).toHaveBeenCalledWith({
+        collection: 'posts',
+        slug: 'some-post-title/index',
+      });
+      expect(implementation.getEntry).not.toHaveBeenCalled();
+    });
+
+    it('should reject a slug published only at a non-default i18n locale path', async () => {
+      const { sanitizeSlug } = require('../lib/urlHelper');
+      sanitizeSlug.mockReturnValue('some-post-title');
+
+      const implementation = {
+        init: jest.fn(() => implementation),
+        getEntry: jest.fn(path =>
+          path === 'posts/fr/some-post-title.md' ? Promise.resolve({ data: 'data' }) : notFound(),
+        ),
+      };
+
+      const collection = postsCollection({
+        i18n: { structure: 'multiple_folders', locales: ['en', 'fr'], default_locale: 'en' },
+        slug_collision: 'reject',
+      });
+      const entry = Map({ title: 'some post title' });
+      const backend = new Backend(implementation, { config: {}, backendName: 'github' });
+
+      await expect(backend.generateUniqueSlug(collection, entry, Map({}), List())).rejects.toThrow(
+        'An entry already exists at "posts/some-post-title.md"',
+      );
+      expect(implementation.getEntry).toHaveBeenCalledWith('posts/en/some-post-title.md');
+      expect(implementation.getEntry).toHaveBeenCalledWith('posts/fr/some-post-title.md');
+    });
+
+    it('should suffix an existing slug when the collision policy is suffix', async () => {
+      const { sanitizeSlug, sanitizeChar } = require('../lib/urlHelper');
+      sanitizeSlug.mockReturnValue('some-post-title');
+      sanitizeChar.mockReturnValue('-');
+
+      const implementation = {
+        init: jest.fn(() => implementation),
+        getEntry: jest
+          .fn()
+          .mockResolvedValueOnce({ data: 'data' })
+          .mockResolvedValueOnce(undefined),
+      };
+
+      const collection = postsCollection({ path: 'sub_dir/{{slug}}', slug_collision: 'suffix' });
+      const entry = Map({ title: 'some post title' });
+      const backend = new Backend(implementation, { config: {}, backendName: 'github' });
+
+      await expect(backend.generateUniqueSlug(collection, entry, Map({}), List())).resolves.toBe(
+        'sub_dir/some-post-title-1',
+      );
+    });
+
+    it('should suffix the slug placeholder before a fixed path filename', async () => {
+      const { sanitizeSlug, sanitizeChar } = require('../lib/urlHelper');
+      sanitizeSlug.mockReturnValue('some-post-title');
+      sanitizeChar.mockReturnValue('-');
+
+      const implementation = {
+        init: jest.fn(() => implementation),
+        getEntry: jest
+          .fn()
+          .mockResolvedValueOnce({ data: 'data' })
+          .mockResolvedValueOnce({ data: 'data' })
+          .mockResolvedValueOnce(undefined),
+      };
+
+      const collection = fromJS({
+        name: 'posts',
+        fields: [{ name: 'title' }],
+        type: FOLDER,
+        folder: 'posts',
+        slug: '{{slug}}',
+        path: '{{slug}}/index',
+      });
+      const entry = Map({ title: 'some post title' });
+      const backend = new Backend(implementation, { config: {}, backendName: 'github' });
+
+      await expect(backend.generateUniqueSlug(collection, entry, Map({}), [])).resolves.toBe(
+        'some-post-title-2/index',
+      );
+      expect(implementation.getEntry).toHaveBeenNthCalledWith(1, 'posts/some-post-title/index.md');
+      expect(implementation.getEntry).toHaveBeenNthCalledWith(
+        2,
+        'posts/some-post-title-1/index.md',
+      );
+      expect(implementation.getEntry).toHaveBeenNthCalledWith(
+        3,
+        'posts/some-post-title-2/index.md',
+      );
+    });
+
+    it('keeps a nested collision candidate distinct within the byte cap', async () => {
+      const { sanitizeSlug, sanitizeChar } = require('../lib/urlHelper');
+      const longSlug = 'a'.repeat(210);
+      sanitizeSlug.mockReturnValue(longSlug);
+      sanitizeChar.mockReturnValue('-');
+
+      const implementation = {
+        init: jest.fn(() => implementation),
+        getEntry: jest.fn().mockResolvedValue(undefined),
+      };
+      const collection = fromJS({
+        name: 'posts',
+        fields: [{ name: 'title' }],
+        type: FOLDER,
+        folder: 'posts',
+        slug: '{{slug}}',
+        path: '{{slug}}/index',
+      });
+      const backend = new Backend(implementation, { config: {}, backendName: 'github' });
+
+      const result = await backend.generateUniqueSlug(
+        collection,
+        Map({ title: longSlug }),
+        Map({}),
+        List(['a'.repeat(200)]),
+      );
+
+      expect(result).not.toBe('a'.repeat(200));
+      expect(Buffer.byteLength(result, 'utf8')).toBeLessThanOrEqual(200);
+    });
+  });
+
+  describe('deleteEntry with i18n', () => {
+    const collection = fromJS({
+      name: 'posts',
+      fields: [{ name: 'title' }],
+      type: FOLDER,
+      folder: 'posts',
+      slug: '{{slug}}',
+      i18n: { structure: 'multiple_files', locales: ['en', 'de', 'fr'], default_locale: 'en' },
+    });
+
+    function setup(getEntry, entity) {
+      const implementation = {
+        init: jest.fn(() => implementation),
+        getEntry: jest.fn(getEntry),
+        deleteFiles: jest.fn().mockResolvedValue(),
+      };
+      const backend = new Backend(implementation, { config: {}, backendName: 'github' });
+      backend.currentUser = jest.fn().mockResolvedValue({ login: 'login', name: 'name' });
+      backend.invokePreUnpublishEvent = jest.fn();
+      backend.invokePostUnpublishEvent = jest.fn();
+      const state = {
+        config: { backend: { name: 'github' } },
+        entries: fromJS({ entities: entity ? { 'posts.hello': entity } : {} }),
+      };
+      return { implementation, backend, state };
+    }
+
+    it('deletes only the locales the loaded entry has files for', async () => {
+      // GitHub answers a missing file with empty content, not a 404.
+      const { implementation, backend, state } = setup(() => Promise.resolve({ data: '' }), {
+        slug: 'hello',
+        i18nLocales: ['en', 'fr'],
+      });
+
+      await backend.deleteEntry(state, collection, 'hello');
+
+      expect(implementation.deleteFiles).toHaveBeenCalledWith(
+        ['posts/hello.en.md', 'posts/hello.fr.md'],
+        expect.any(String),
+      );
+      // Only the locale not known to exist was checked.
+      expect(implementation.getEntry).toHaveBeenCalledTimes(1);
+      expect(implementation.getEntry).toHaveBeenCalledWith('posts/hello.de.md');
+    });
+
+    it('still deletes a translation written after the entry was loaded', async () => {
+      const { implementation, backend, state } = setup(
+        p => Promise.resolve({ data: p === 'posts/hello.de.md' ? '---\ntitle: Hallo\n---\n' : '' }),
+        { slug: 'hello', i18nLocales: ['en'] },
+      );
+
+      await backend.deleteEntry(state, collection, 'hello');
+
+      expect(implementation.deleteFiles).toHaveBeenCalledWith(
+        ['posts/hello.en.md', 'posts/hello.de.md'],
+        expect.any(String),
+      );
+    });
+
+    it('checks every translation when the entry is not loaded, keeping the default locale', async () => {
+      const { implementation, backend, state } = setup(p =>
+        p === 'posts/hello.de.md'
+          ? Promise.reject(Object.assign(new Error('Server Error'), { status: 500 }))
+          : notFound(),
+      );
+
+      await backend.deleteEntry(state, collection, 'hello');
+
+      // fr is a confirmed 404 and is skipped. de could not be checked, so it is
+      // kept: a failed delete can be retried, an orphaned translation cannot.
+      expect(implementation.deleteFiles).toHaveBeenCalledWith(
+        ['posts/hello.en.md', 'posts/hello.de.md'],
+        expect.any(String),
+      );
+      expect(implementation.getEntry).not.toHaveBeenCalledWith('posts/hello.en.md');
     });
   });
 
@@ -954,7 +1407,7 @@ describe('Backend', () => {
     ];
 
     const implementation = {
-      init: jest.fn(() => implementation),
+      init: () => implementation,
     };
 
     let backend;
@@ -1032,6 +1485,58 @@ describe('Backend', () => {
       });
       expect(await backend.search(collections, 'find me by other')).toEqual({
         entries: [files[1]],
+      });
+    });
+
+    it('should search other fields, including nested lists and objects', async () => {
+      const filesCollection = fromJS({
+        name: 'files',
+        files: [{ name: 'links', fields: [{ name: 'links', widget: 'list' }] }],
+        type: FILES,
+      });
+      const linkFile = {
+        path: 'files/links.md',
+        slug: 'links',
+        data: { links: [{ label: 'Wilson Profile', url: 'https://example.com' }] },
+      };
+      const orgPost = { path: 'posts/org.md', slug: 'org', data: { title: 'A', org: 'Wilson' } };
+      backend.listAllEntries = jest.fn(collection =>
+        Promise.resolve(collection.get('name') === 'files' ? [linkFile] : [orgPost]),
+      );
+
+      expect(await backend.search([collections[0], filesCollection], 'wilson')).toEqual({
+        entries: [orgPost, linkFile],
+      });
+    });
+
+    describe('entry body', () => {
+      const body =
+        'The cat sat on the mat. Lorem ipsum dolor sit amet, consectetur adipiscing elit, ' +
+        'sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim ' +
+        'veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo.';
+      const bodyPosts = [
+        { path: 'posts/hello.md', slug: 'hello', data: { title: 'Hello world', body } },
+      ];
+
+      it('does not fuzzy-match the body on a backend that does not search it', async () => {
+        backend.listAllEntries = jest.fn(() => Promise.resolve(bodyPosts));
+
+        // "cast" is a subsequence of "cat sat", but not a substring of the body.
+        expect(await backend.search([collections[0]], 'cast')).toEqual({ entries: [] });
+      });
+
+      it('finds a term that appears in the body', async () => {
+        backend.listAllEntries = jest.fn(() => Promise.resolve(bodyPosts));
+
+        expect(await backend.search([collections[0]], 'CAT SAT')).toEqual({ entries: bodyPosts });
+      });
+
+      it('matches the body on a backend that searches it server-side', async () => {
+        const bodyImplementation = { init: () => bodyImplementation, searchesEntryBody: true };
+        backend = new Backend(bodyImplementation, { config: {}, backendName: 'turbo-github' });
+        backend.listAllEntries = jest.fn(() => Promise.resolve(bodyPosts));
+
+        expect(await backend.search([collections[0]], 'cat')).toEqual({ entries: bodyPosts });
       });
     });
 
@@ -1333,11 +1838,13 @@ describe('Backend', () => {
         nested: Map({ depth: 10, subfolders: true }),
         meta: Map({ path: Map({ label: 'Path', widget: 'string' }) }),
       });
+      // An existing entry with a folder of its own, so only the config decides
       const entryDraft = Map({
         entry: Map({
+          slug: 'blog/test',
+          path: '_pages/blog/test.md',
           data: Map({ title: 'Test' }),
           meta: Map({ path: 'blog' }),
-          newRecord: true,
         }),
       });
       const user = { login: 'user', name: 'User' };
@@ -1383,11 +1890,13 @@ describe('Backend', () => {
         nested: Map({ depth: 10, subfolders: false }),
         meta: Map({ path: Map({ label: 'Path', widget: 'string' }) }),
       });
+      // An existing entry with a folder of its own, so only the config decides
       const entryDraft = Map({
         entry: Map({
+          slug: 'blog/test',
+          path: '_pages/blog/test.md',
           data: Map({ title: 'Test' }),
           meta: Map({ path: 'blog' }),
-          newRecord: true,
         }),
       });
       const user = { login: 'user', name: 'User' };
@@ -1433,11 +1942,13 @@ describe('Backend', () => {
         nested: Map({ depth: 10 }),
         meta: Map({ path: Map({ label: 'Path', widget: 'string' }) }),
       });
+      // An existing entry with a folder of its own, so only the config decides
       const entryDraft = Map({
         entry: Map({
+          slug: 'blog/test',
+          path: '_pages/blog/test.md',
           data: Map({ title: 'Test' }),
           meta: Map({ path: 'blog' }),
-          newRecord: true,
         }),
       });
       const user = { login: 'user', name: 'User' };
@@ -1463,6 +1974,285 @@ describe('Backend', () => {
           hasSubfolders: true,
         }),
       );
+    });
+
+    describe('saving under a meta path', () => {
+      const config = { backend: { commit_messages: {} } };
+      const collection = fromJS({
+        name: 'pages',
+        type: FOLDER,
+        folder: '_pages',
+        create: true,
+        extension: 'md',
+        fields: [{ name: 'title', widget: 'string' }],
+        nested: { depth: 10 },
+        meta: { path: { label: 'Path', widget: 'string', index_file: 'index' } },
+      });
+
+      // Paths are case sensitive in a git repository
+      function existsAt(paths) {
+        return jest.fn(path =>
+          paths.includes(path) ? Promise.resolve({ data: 'data' }) : notFound(),
+        );
+      }
+
+      function setup(getEntry = existsAt([])) {
+        const implementation = {
+          init: jest.fn(() => implementation),
+          persistEntry: jest.fn(),
+          getEntry,
+        };
+        const backend = new Backend(implementation, { config, backendName: 'test' });
+
+        backend.currentUser = jest.fn().mockResolvedValue({ login: 'user', name: 'User' });
+        backend.entryToRaw = jest.fn().mockReturnValue('content');
+        backend.invokePreSaveEvent = jest.fn(entry => Promise.resolve(entry));
+        backend.invokePostSaveEvent = jest.fn().mockResolvedValue();
+
+        return { backend, implementation };
+      }
+
+      function persist(backend, entry, entryCollection = collection) {
+        return backend.persistEntry({
+          config,
+          collection: entryCollection,
+          entryDraft: fromJS({ entry }),
+          assetProxies: [],
+          usedSlugs: List(),
+        });
+      }
+
+      describe('folders with uppercase characters', () => {
+        it('should return a slug matching the path of a new entry', async () => {
+          const { backend, implementation } = setup();
+
+          const slug = await persist(backend, {
+            data: { title: 'Test' },
+            meta: { path: 'Guides/API' },
+            newRecord: true,
+          });
+
+          expect(slug).toBe('Guides/API/index');
+          expect(implementation.persistEntry.mock.calls[0][0].dataFiles[0].path).toBe(
+            '_pages/Guides/API/index.md',
+          );
+        });
+
+        it('should keep the slug of an existing entry', async () => {
+          const { backend, implementation } = setup();
+
+          const slug = await persist(backend, {
+            slug: 'Guides/index',
+            path: '_pages/Guides/index.md',
+            data: { title: 'Test' },
+            meta: { path: 'Guides' },
+          });
+
+          expect(slug).toBe('Guides/index');
+          expect(implementation.persistEntry.mock.calls[0][0].dataFiles[0].newPath).toBeUndefined();
+        });
+
+        it('should refuse a new index file over an existing one', async () => {
+          const { backend, implementation } = setup(existsAt(['_pages/Guides/index.md']));
+
+          await expect(
+            persist(backend, {
+              data: { title: 'Test' },
+              meta: { path: 'Guides' },
+              newRecord: true,
+            }),
+          ).rejects.toThrow('An entry already exists at "_pages/Guides/index.md"');
+
+          expect(implementation.getEntry).toHaveBeenNthCalledWith(1, '_pages/Guides/index.md');
+          expect(implementation.persistEntry).not.toHaveBeenCalled();
+        });
+
+        it('should move a new entry named after a taken title aside instead of overwriting', async () => {
+          const { sanitizeSlug, sanitizeChar } = require('../lib/urlHelper');
+          sanitizeSlug.mockReturnValue('intro');
+          sanitizeChar.mockReturnValue('-');
+          const { backend, implementation } = setup(existsAt(['_pages/Guides/intro.md']));
+
+          const slug = await persist(
+            backend,
+            { data: { title: 'Intro' }, meta: { path: 'Guides' }, newRecord: true },
+            collection.deleteIn(['meta', 'path', 'index_file']),
+          );
+
+          expect(slug).toBe('Guides/intro-1');
+          expect(implementation.persistEntry.mock.calls[0][0].dataFiles[0].path).toBe(
+            '_pages/Guides/intro-1.md',
+          );
+        });
+      });
+
+      describe('with slug_collision reject', () => {
+        const rejectCollection = collection
+          .deleteIn(['meta', 'path', 'index_file'])
+          .set('slug_collision', 'reject');
+        const movedEntry = {
+          slug: 'old/index',
+          path: '_pages/old/index.md',
+          data: { title: 'Test' },
+          meta: { path: 'other' },
+          newRecord: false,
+        };
+
+        it('should reject moving an existing entry onto another entry path', async () => {
+          const { backend, implementation } = setup(jest.fn().mockResolvedValue({ data: 'data' }));
+
+          await expect(persist(backend, movedEntry, rejectCollection)).rejects.toThrow(
+            'An entry already exists at',
+          );
+          expect(implementation.persistEntry).not.toHaveBeenCalled();
+        });
+
+        it('should allow moving an existing entry to a free path', async () => {
+          const { backend, implementation } = setup();
+
+          await persist(backend, movedEntry, rejectCollection);
+          expect(implementation.persistEntry).toHaveBeenCalled();
+        });
+      });
+
+      // hasSubfolders tells the backend to move every file in the folder the
+      // entry leaves. An entry directly in the collection folder shares that
+      // folder with all the other entries, so they must not move with it.
+      describe('moving an existing entry', () => {
+        const flatLayout = collection.deleteIn(['meta', 'path', 'index_file']);
+
+        function persistedOptions(implementation) {
+          return implementation.persistEntry.mock.calls[0][1];
+        }
+
+        it('should move the entry folder along when the entry has one', async () => {
+          const { backend, implementation } = setup();
+
+          await persist(backend, {
+            slug: 'about/index',
+            path: '_pages/about/index.md',
+            data: { title: 'About' },
+            meta: { path: 'team/about' },
+          });
+
+          expect(implementation.persistEntry.mock.calls[0][0].dataFiles[0].newPath).toBe(
+            '_pages/team/about/index.md',
+          );
+          expect(persistedOptions(implementation).hasSubfolders).toBe(true);
+        });
+
+        it('should move only the entry when it sits in the collection folder', async () => {
+          const { backend, implementation } = setup();
+
+          await persist(
+            backend,
+            {
+              slug: 'about',
+              path: '_pages/about.md',
+              data: { title: 'About' },
+              meta: { path: 'sub' },
+            },
+            flatLayout,
+          );
+
+          expect(implementation.persistEntry.mock.calls[0][0].dataFiles[0].newPath).toBe(
+            '_pages/sub/about.md',
+          );
+          expect(persistedOptions(implementation).hasSubfolders).toBe(false);
+        });
+
+        it('should move only the entry when the collection is not nested', async () => {
+          const { backend, implementation } = setup();
+
+          await persist(
+            backend,
+            {
+              slug: 'a/about',
+              path: '_pages/a/about.md',
+              data: { title: 'About' },
+              meta: { path: 'b' },
+            },
+            flatLayout.delete('nested'),
+          );
+
+          expect(implementation.persistEntry.mock.calls[0][0].dataFiles[0].newPath).toBe(
+            '_pages/b/about.md',
+          );
+          expect(persistedOptions(implementation).hasSubfolders).toBe(false);
+        });
+      });
+    });
+  });
+
+  describe('listAllEntries locale siblings', () => {
+    // A listing wants one file per entry, so the path regex it sends narrows to
+    // the default locale. The EDITOR reads every locale as its own file, so a
+    // backend that caches on the listing's selector caches `slug.en.md` and
+    // misses `slug.de.md` and `slug.si.md` on every entry open. The extra
+    // selector below is how such a backend learns which files those are.
+    function collectionWithI18n(structure) {
+      return fromJS({
+        name: 'posts',
+        type: FOLDER,
+        folder: 'content/posts',
+        extension: 'md',
+        i18n: { structure, locales: ['en', 'de', 'si'], default_locale: 'en' },
+      });
+    }
+
+    function backendWith(implementation) {
+      return new Backend(implementation, { config: { backend: {} }, backendName: 'github' });
+    }
+
+    it('passes a selector for the locales the listing leaves out', async () => {
+      const implementation = {
+        init: jest.fn(() => implementation),
+        allEntriesByFolder: jest.fn().mockResolvedValue([]),
+      };
+      const backend = backendWith(implementation);
+
+      await backend.listAllEntries(collectionWithI18n('multiple_files'));
+
+      const [, , , pathRegex, , siblingRegex] = implementation.allEntriesByFolder.mock.calls[0];
+
+      // The listing selector takes the default locale and nothing else...
+      expect(pathRegex.test('content/posts/slug.en.md')).toBe(true);
+      expect(pathRegex.test('content/posts/slug.de.md')).toBe(false);
+
+      // ...and the sibling selector is its exact complement across the
+      // configured locales, so between them every locale file is accounted for
+      // and none is claimed twice.
+      expect(siblingRegex.test('content/posts/slug.de.md')).toBe(true);
+      expect(siblingRegex.test('content/posts/slug.si.md')).toBe(true);
+      expect(siblingRegex.test('content/posts/slug.en.md')).toBe(false);
+    });
+
+    it('passes no sibling selector when every locale lives in one file', async () => {
+      const implementation = {
+        init: jest.fn(() => implementation),
+        allEntriesByFolder: jest.fn().mockResolvedValue([]),
+      };
+      const backend = backendWith(implementation);
+
+      await backend.listAllEntries(collectionWithI18n('single_file'));
+
+      const [, , , , , siblingRegex] = implementation.allEntriesByFolder.mock.calls[0];
+      expect(siblingRegex).toBeUndefined();
+    });
+
+    it('passes no sibling selector for a collection without i18n', async () => {
+      const implementation = {
+        init: jest.fn(() => implementation),
+        allEntriesByFolder: jest.fn().mockResolvedValue([]),
+      };
+      const backend = backendWith(implementation);
+
+      await backend.listAllEntries(
+        fromJS({ name: 'posts', type: FOLDER, folder: 'content/posts', extension: 'md' }),
+      );
+
+      const [, , , , , siblingRegex] = implementation.allEntriesByFolder.mock.calls[0];
+      expect(siblingRegex).toBeUndefined();
     });
   });
 });

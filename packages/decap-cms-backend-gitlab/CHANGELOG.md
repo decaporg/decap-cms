@@ -3,6 +3,63 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.9.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.8.0...decap-cms-backend-gitlab@3.9.0) (2026-12-03)
+
+### Bug Fixes
+
+- **backend-gitlab:** only list editorial merge requests from cms/ branches ([#8100](https://github.com/decaporg/decap-cms/issues/8100)) ([74e016a](https://github.com/decaporg/decap-cms/commit/74e016af4a189b3b41eb13c54f07707fa363d739))
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
+# [3.8.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.7.2...decap-cms-backend-gitlab@3.8.0) (2026-11-18)
+
+### Bug Fixes
+
+- **gitlab,bitbucket:** make default branch detection work ([#8077](https://github.com/decaporg/decap-cms/issues/8077)) ([000deb8](https://github.com/decaporg/decap-cms/commit/000deb8c4058857ef60a778312c004a1f0efe5ab))
+- **gitlab,bitbucket:** recover after a failed token refresh ([#8076](https://github.com/decaporg/decap-cms/issues/8076)) ([77d5aff](https://github.com/decaporg/decap-cms/commit/77d5aff07635ecec590587c25491e89d1e804ad7))
+
+## [3.7.2](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.7.1...decap-cms-backend-gitlab@3.7.2) (2026-10-26)
+
+### Bug Fixes
+
+- **gitlab:** include merge request SHA when publishing ([#7991](https://github.com/decaporg/decap-cms/issues/7991)) ([b759e3b](https://github.com/decaporg/decap-cms/commit/b759e3b85f37bc740d75346dc47ff5f2b7d2be80)), closes [#7963](https://github.com/decaporg/decap-cms/issues/7963)
+
+## [3.7.1](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.7.0...decap-cms-backend-gitlab@3.7.1) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-backend-gitlab
+
+# [3.7.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.7.0-beta.3...decap-cms-backend-gitlab@3.7.0) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-backend-gitlab
+
+# [3.7.0-beta.3](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.7.0-beta.1...decap-cms-backend-gitlab@3.7.0-beta.3) (2026-10-13)
+
+**Note:** Version bump only for package decap-cms-backend-gitlab
+
+# [3.7.0-beta.2](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.7.0-beta.1...decap-cms-backend-gitlab@3.7.0-beta.2) (2026-10-12)
+
+**Note:** Version bump only for package decap-cms-backend-gitlab
+
+# [3.7.0-beta.1](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.7.0-beta.0...decap-cms-backend-gitlab@3.7.0-beta.1) (2026-10-08)
+
+**Note:** Version bump only for package decap-cms-backend-gitlab
+
+# [3.7.0-beta.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.6.4-beta.0...decap-cms-backend-gitlab@3.7.0-beta.0) (2026-09-22)
+
+### Features
+
+- attribute Turbo notes to signed-in editor and fix github issue lookup ([2414aca](https://github.com/decaporg/decap-cms/commit/2414aca6e024ad8e3d417ac7b547491592cca66e))
+
+## [3.6.4](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.6.3...decap-cms-backend-gitlab@3.6.4) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-backend-gitlab
+
+## [3.6.4-beta.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.6.3...decap-cms-backend-gitlab@3.6.4-beta.0) (2026-09-10)
+
+**Note:** Version bump only for package decap-cms-backend-gitlab
+
 ## [3.6.3](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-gitlab@3.6.2...decap-cms-backend-gitlab@3.6.3) (2026-09-10)
 
 **Note:** Version bump only for package decap-cms-backend-gitlab

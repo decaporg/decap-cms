@@ -3,6 +3,52 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.7.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-test@3.6.0...decap-cms-backend-test@3.7.0) (2026-12-03)
+
+### Features
+
+- support React 18 and 19 ([#8093](https://github.com/decaporg/decap-cms/issues/8093)) ([7437a63](https://github.com/decaporg/decap-cms/commit/7437a6332e875e58ea931411c3c400ea43314ffb))
+
+# [3.6.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-test@3.5.6...decap-cms-backend-test@3.6.0) (2026-11-18)
+
+**Note:** Version bump only for package decap-cms-backend-test
+
+## [3.5.6](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-test@3.5.5...decap-cms-backend-test@3.5.6) (2026-10-26)
+
+**Note:** Version bump only for package decap-cms-backend-test
+
+## [3.5.5](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-test@3.5.4...decap-cms-backend-test@3.5.5) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-backend-test
+
+## [3.5.4](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-test@3.5.4-beta.2...decap-cms-backend-test@3.5.4) (2026-10-14)
+
+**Note:** Version bump only for package decap-cms-backend-test
+
+## [3.5.4-beta.2](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-test@3.5.3-beta.2...decap-cms-backend-test@3.5.4-beta.2) (2026-10-13)
+
+**Note:** Version bump only for package decap-cms-backend-test
+
+## [3.5.4-beta.1](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-test@3.5.3-beta.2...decap-cms-backend-test@3.5.4-beta.1) (2026-10-12)
+
+**Note:** Version bump only for package decap-cms-backend-test
+
+## [3.5.3-beta.2](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-test@3.5.3-beta.1...decap-cms-backend-test@3.5.3-beta.2) (2026-10-08)
+
+**Note:** Version bump only for package decap-cms-backend-test
+
+## [3.5.3-beta.1](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-test@3.5.3-beta.0...decap-cms-backend-test@3.5.3-beta.1) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-backend-test
+
+## [3.5.3](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-test@3.5.2...decap-cms-backend-test@3.5.3) (2026-09-22)
+
+**Note:** Version bump only for package decap-cms-backend-test
+
+## [3.5.3-beta.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-test@3.5.2...decap-cms-backend-test@3.5.3-beta.0) (2026-09-10)
+
+**Note:** Version bump only for package decap-cms-backend-test
+
 ## [3.5.2](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-test@3.5.1...decap-cms-backend-test@3.5.2) (2026-09-10)
 
 **Note:** Version bump only for package decap-cms-backend-test

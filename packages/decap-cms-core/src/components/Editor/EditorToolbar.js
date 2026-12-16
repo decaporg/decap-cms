@@ -20,6 +20,7 @@ import {
 
 import { status } from '../../constants/publishModes';
 import { SettingsDropdown } from '../UI';
+import { selectUserIdentity } from '../../lib/userHelper';
 
 const styles = {
   noOverflow: css`
@@ -418,7 +419,7 @@ export class EditorToolbar extends Component {
       <>
         <ToolbarDropdown
           dropdownTopOverlap="40px"
-          dropdownWidth="120px"
+          dropdownWidth="max-content"
           renderButton={() => <StatusButton>{buttonText}</StatusButton>}
         >
           <StatusDropdownItem
@@ -452,7 +453,7 @@ export class EditorToolbar extends Component {
     return canPublish ? (
       <ToolbarDropdown
         dropdownTopOverlap="40px"
-        dropdownWidth="200px"
+        dropdownWidth="max-content"
         renderButton={() => (
           <PublishButton>
             {isPublishing
@@ -721,6 +722,7 @@ export class EditorToolbar extends Component {
           <SettingsDropdown
             displayUrl={displayUrl}
             imageUrl={user?.avatar_url}
+            identity={selectUserIdentity(user)}
             onLogoutClick={onLogoutClick}
           />
         </ToolbarSectionMeta>

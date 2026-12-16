@@ -22,11 +22,31 @@ import { hasI18n, getI18nInfo, getPreviewEntry } from '../../lib/i18n';
 import { FILES } from '../../constants/collectionTypes';
 import { getFileFromSlug } from '../../reducers/collections';
 
-const PREVIEW_VISIBLE = 'cms.preview-visible';
-const NOTES_VISIBLE = 'cms.notes-visible';
 const SCROLL_SYNC_ENABLED = 'cms.scroll-sync-enabled';
 const SPLIT_PANE_POSITION = 'cms.split-pane-position';
-const I18N_VISIBLE = 'cms.i18n-visible';
+const RIGHT_PANE = 'cms.right-pane';
+const PANE_ORDER = ['i18n', 'notes', 'preview'];
+const NO_PANE = 'none';
+
+export function storedPanePreference() {
+  return localStorage.getItem(RIGHT_PANE) || PANE_ORDER[0];
+}
+
+/**
+ * `preferred` is what the editor asked for; `available` is what this entry can
+ * actually offer (notes need a saved entry, i18n needs a second locale, preview
+ * can be switched off per collection). A preference for a pane this entry does
+ * not have falls through to the next one rather than leaving the slot empty.
+ */
+export function resolveRightPane(preferred, available) {
+  if (preferred === NO_PANE) {
+    return null;
+  }
+  if (preferred && available[preferred]) {
+    return preferred;
+  }
+  return PANE_ORDER.find(pane => available[pane]) ?? null;
+}
 
 const styles = {
   splitPane: css`
@@ -116,6 +136,21 @@ const PreviewPaneContainer = styled.div`
   height: 100%;
   pointer-events: ${props => (props.blockEntry ? 'none' : 'auto')};
   overflow-y: ${props => (props.overFlow ? 'auto' : 'hidden')};
+  position: relative;
+`;
+
+/**
+ * Covers the preview while the divider is dragged so the preview iframe can't
+ * grab the mouse events. Toggling pointer-events on the iframe's container
+ * instead leaves the iframe ignoring wheel events after the drag until the
+ * next click.
+ */
+const PreviewEventBlocker = styled.div`
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
 `;
 
 const ControlPaneContainer = styled(PreviewPaneContainer)`
@@ -138,22 +173,21 @@ const ViewControls = styled.div`
 `;
 
 function EditorContent({
-  i18nVisible,
-  previewVisible,
-  notesVisible,
+  rightPane,
   editor,
   editorWithEditor,
   editorWithPreview,
   editorWithNotes,
 }) {
-  if (i18nVisible) {
-    return editorWithEditor;
-  } else if (notesVisible) {
-    return editorWithNotes;
-  } else if (previewVisible) {
-    return editorWithPreview;
-  } else {
-    return <NoPreviewContainer>{editor}</NoPreviewContainer>;
+  switch (rightPane) {
+    case 'i18n':
+      return editorWithEditor;
+    case 'notes':
+      return editorWithNotes;
+    case 'preview':
+      return editorWithPreview;
+    default:
+      return <NoPreviewContainer>{editor}</NoPreviewContainer>;
   }
 }
 
@@ -166,7 +200,7 @@ function isPreviewEnabled(collection, entry) {
   return collection.getIn(['editor', 'preview'], true);
 }
 
-function isNotesEnabled(collection, entry, isNewEntry, isPublished, hasWorkflow) {
+export function isNotesEnabled(collection, entry, isNewEntry, isPublished, hasWorkflow) {
   if (isNewEntry || !hasWorkflow) {
     return false;
   }
@@ -182,10 +216,8 @@ function isNotesEnabled(collection, entry, isNewEntry, isPublished, hasWorkflow)
 class EditorInterface extends Component {
   state = {
     showEventBlocker: false,
-    previewVisible: localStorage.getItem(PREVIEW_VISIBLE) !== 'false',
-    notesVisible: localStorage.getItem(NOTES_VISIBLE) !== 'false',
+    rightPane: storedPanePreference(),
     scrollSyncEnabled: localStorage.getItem(SCROLL_SYNC_ENABLED) !== 'false',
-    i18nVisible: localStorage.getItem(I18N_VISIBLE) !== 'false',
   };
 
   handleFieldClick = path => {
@@ -214,24 +246,15 @@ class EditorInterface extends Component {
     this.props.onPublish({ createNew, duplicate });
   };
 
-  handleTogglePreview = () => {
-    const newPreviewVisible = !this.state.previewVisible;
-    this.setState({
-      previewVisible: newPreviewVisible,
-      notesVisible: false, // Hide notes when showing preview
-    });
-    localStorage.setItem(PREVIEW_VISIBLE, newPreviewVisible);
-    localStorage.setItem(NOTES_VISIBLE, 'false');
-  };
-
-  handleToggleNotes = () => {
-    const newNotesVisible = !this.state.notesVisible;
-    this.setState({
-      notesVisible: newNotesVisible,
-      previewVisible: false, // Hide preview when showing notes
-    });
-    localStorage.setItem(NOTES_VISIBLE, newNotesVisible);
-    localStorage.setItem(PREVIEW_VISIBLE, 'false');
+  /**
+   * Takes the pane that is actually showing, not the stored preference: the two
+   * differ when the preference names a pane this entry cannot offer, and a
+   * toggle must act on what the editor can see.
+   */
+  handleTogglePane = (pane, showing) => {
+    const next = showing === pane ? NO_PANE : pane;
+    this.setState({ rightPane: next });
+    localStorage.setItem(RIGHT_PANE, next);
   };
 
   handleNotesChange = (action, payload) => {
@@ -242,12 +265,6 @@ class EditorInterface extends Component {
     const newScrollSyncEnabled = !this.state.scrollSyncEnabled;
     this.setState({ scrollSyncEnabled: newScrollSyncEnabled });
     localStorage.setItem(SCROLL_SYNC_ENABLED, newScrollSyncEnabled);
-  };
-
-  handleToggleI18n = () => {
-    const newI18nVisible = !this.state.i18nVisible;
-    this.setState({ i18nVisible: newI18nVisible });
-    localStorage.setItem(I18N_VISIBLE, newI18nVisible);
   };
 
   handleLeftPanelLocaleChange = locale => {
@@ -261,6 +278,8 @@ class EditorInterface extends Component {
       fields,
       fieldsMetaData,
       fieldsErrors,
+      fieldRevisions,
+      fieldHighlights,
       onChange,
       showDelete,
       onDelete,
@@ -302,6 +321,8 @@ class EditorInterface extends Component {
       fields,
       fieldsMetaData,
       fieldsErrors,
+      fieldRevisions,
+      fieldHighlights,
       onChange,
       onValidate,
     };
@@ -342,7 +363,7 @@ class EditorInterface extends Component {
             onDragFinished={this.handleSplitPaneDragFinished}
           >
             <ScrollSyncPane>{editor}</ScrollSyncPane>
-            <PreviewPaneContainer blockEntry={showEventBlocker}>
+            <PreviewPaneContainer>
               <EditorPreviewPane
                 collection={collection}
                 entry={previewEntry}
@@ -351,6 +372,7 @@ class EditorInterface extends Component {
                 locale={leftPanelLocale}
                 onFieldClick={this.handleFieldClick}
               />
+              {showEventBlocker && <PreviewEventBlocker />}
             </PreviewPaneContainer>
           </StyledSplitPane>
         </div>
@@ -402,10 +424,12 @@ class EditorInterface extends Component {
       </ScrollSync>
     );
 
-    const i18nVisible = collectionI18nEnabled && this.state.i18nVisible;
-    const previewVisible = previewEnabled && this.state.previewVisible;
-    const notesVisible = notesEnabled && this.state.notesVisible;
-    const scrollSyncVisible = i18nVisible || previewVisible || notesVisible;
+    const rightPane = resolveRightPane(this.state.rightPane, {
+      i18n: collectionI18nEnabled,
+      notes: notesEnabled,
+      preview: previewEnabled,
+    });
+    const scrollSyncVisible = rightPane !== null;
 
     return (
       <EditorContainer>
@@ -446,8 +470,8 @@ class EditorInterface extends Component {
           <ViewControls>
             {collectionI18nEnabled && (
               <EditorToggle
-                isActive={i18nVisible}
-                onClick={this.handleToggleI18n}
+                isActive={rightPane === 'i18n'}
+                onClick={() => this.handleTogglePane('i18n', rightPane)}
                 size="large"
                 type="page"
                 title={t('editor.editorInterface.toggleI18n')}
@@ -456,8 +480,8 @@ class EditorInterface extends Component {
             )}
             {previewEnabled && (
               <EditorToggle
-                isActive={previewVisible}
-                onClick={this.handleTogglePreview}
+                isActive={rightPane === 'preview'}
+                onClick={() => this.handleTogglePane('preview', rightPane)}
                 size="large"
                 type="eye"
                 title={t('editor.editorInterface.togglePreview')}
@@ -465,8 +489,8 @@ class EditorInterface extends Component {
             )}
             {notesEnabled && (
               <EditorToggle
-                isActive={notesVisible}
-                onClick={this.handleToggleNotes}
+                isActive={rightPane === 'notes'}
+                onClick={() => this.handleTogglePane('notes', rightPane)}
                 size="large"
                 type="write"
                 title={t('editor.editorInterface.toggleNotes')}
@@ -483,9 +507,7 @@ class EditorInterface extends Component {
             )}
           </ViewControls>
           <EditorContent
-            i18nVisible={i18nVisible}
-            previewVisible={previewVisible}
-            notesVisible={notesVisible}
+            rightPane={rightPane}
             editor={editor}
             editorWithEditor={editorWithEditor}
             editorWithPreview={editorWithPreview}

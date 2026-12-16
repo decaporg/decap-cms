@@ -31,10 +31,10 @@ Read more about Decap CMS [Core Concepts](https://www.decapcms.org/docs/intro/).
 Decap CMS can be used in two different ways.
 
 * A quick and easy install that requires a single HTML file and a configuration file. All CMS JavaScript and CSS are loaded from a CDN.
-  Learn more in the [Quick Start Guide](https://www.decapcms.org/docs/quick-start/).
+  Learn more in the [Quick Start Guide](https://decapcms.org/docs/basic-steps/).
 * A complete, more advanced install that gives you more flexibility but requires a static site builder with a build system that supports npm packages.
 
-Need centralized user management, advanced roles, a database proxy, or premium support? Explore [Decap Turbo](https://decapcms.org/turbo/).
+Decap Turbo is a hosted backend for Decap CMS: editors log in with Turbo accounts, large collections load from a cache, and access is managed per site. Explore it at https://decapcms.org/turbo/.
 
 ## Sponsors
 
@@ -73,4 +73,4 @@ Please make sure you understand its [implications and guarantees](https://writin
 
 Get hands-on help from Decap experts and partners for onboarding, custom feature development, website development and premium support.
 
-[Explore expert services](https://decapcms.org/services/)
+[Explore expert services](https://www.p-m.si/en/code/decap/)
