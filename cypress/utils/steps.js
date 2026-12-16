@@ -565,26 +565,24 @@ function validateNestedListFields() {
   assertFieldErrorStatus('City', colorNormal);
   assertFieldErrorStatus('City', colorNormal, { scope: cy.get('@secondCitiesListControl') });
   assertFieldErrorStatus('Number of Hotels in City', colorNormal);
-  assertFieldErrorStatus('Number of Hotels in City', colorNormal, {
+  // Every list item is validated, not only the last nested list that got an item (#8116).
+  assertFieldErrorStatus('Number of Hotels in City', colorError, {
     scope: cy.get('@secondCitiesListControl'),
   });
-  assertFieldErrorStatus('City Locations', colorNormal, {
+  assertFieldErrorStatus('City Locations', colorError, {
     scope: cy.get('@firstCitiesListControl'),
   });
   assertFieldErrorStatus('City Locations', colorError, {
     scope: cy.get('@secondCitiesListControl'),
   });
-  assertFieldErrorStatus('Hotel Name', colorNormal, { scope: cy.get('@firstCitiesListControl') });
+  assertFieldErrorStatus('Hotel Name', colorError, { scope: cy.get('@firstCitiesListControl') });
   assertFieldErrorStatus('Hotel Name', colorError, { scope: cy.get('@secondCitiesListControl') });
 
   // assert on list controls
   assertListControlErrorStatus([colorError, colorError], '@hotelLocationsListControl');
-  assertListControlErrorStatus([colorNormal, textColorNormal], '@firstCitiesListControl');
+  assertListControlErrorStatus([colorError, colorError], '@firstCitiesListControl');
   assertListControlErrorStatus([colorError, colorError], '@secondCitiesListControl');
-  assertListControlErrorStatus(
-    [colorNormal, textColorNormal],
-    '@firstCityLocationsListControl',
-  );
+  assertListControlErrorStatus([colorError, colorError], '@firstCityLocationsListControl');
   assertListControlErrorStatus([colorError, colorError], '@secondCityLocationsListControl');
 
   cy.contains('label', 'Hotel Name').parents().next().first().type('The Ritz Carlton');
