@@ -73,6 +73,11 @@ function validateRegistered(control) {
 }
 
 describe('validation with a nested list', () => {
+  beforeEach(() => {
+    innerList = undefined;
+    validated.length = 0;
+  });
+
   it('a top-level list keeps validating its item fields after a nested list gains an item', () => {
     const field = fromJS({
       name: 'plans',
@@ -84,19 +89,25 @@ describe('validation with a nested list', () => {
       ],
     });
     const registry = {};
+    const controlRef = jest.fn();
     render(
       <ListControl
         {...common}
+        // Widget registers itself, wrapping the ListControl, for the top-level field
+        ref={r => r && (registry.plans = { innerWrappedControl: r })}
         field={field}
         forID="plans"
         onChange={jest.fn()}
         validate={jest.fn()}
         value={fromJS([{ name: 'Free', features: [], cta: '' }])}
-        controlRef={c => (registry.plans = c)}
+        controlRef={controlRef}
       />,
     );
+    expect(innerList).toBeDefined();
     act(() => innerList.addItem('One user'));
 
+    // Only the Widget registers with the parent; the list never replaces it.
+    expect(controlRef).not.toHaveBeenCalled();
     validateRegistered(registry.plans);
     expect(validated).toContain('name');
     expect(validated).toContain('cta');
@@ -112,6 +123,7 @@ describe('validation with a nested list', () => {
       ],
     });
     const registry = {};
+    const controlRef = jest.fn();
     render(
       <ObjectControl
         {...common}
@@ -120,11 +132,15 @@ describe('validation with a nested list', () => {
         field={field}
         forID="seo"
         value={fromJS({ features: [], cta: '' })}
-        controlRef={c => (registry.seo = c)}
+        controlRef={controlRef}
       />,
     );
+    expect(innerList).toBeDefined();
     act(() => innerList.addItem('x'));
 
+    expect(controlRef).not.toHaveBeenCalled();
+    // The nested list's own Widget stays registered, so focus can scroll to its label.
+    expect(registry.seo.innerWrappedControl.childRefs.features).toBeInstanceOf(FakeEditorControl);
     validateRegistered(registry.seo);
     expect(validated).toContain('cta');
   });

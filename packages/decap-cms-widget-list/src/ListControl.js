@@ -184,7 +184,6 @@ export default class ListControl extends Component {
     value: ImmutablePropTypes.list,
     field: PropTypes.object,
     forID: PropTypes.string,
-    controlRef: PropTypes.func,
     mediaPaths: ImmutablePropTypes.map.isRequired,
     getAsset: PropTypes.func.isRequired,
     onOpenMediaLibrary: PropTypes.func.isRequired,
@@ -386,8 +385,9 @@ export default class ListControl extends Component {
     const {
       props: { validationKey: key },
     } = ref;
+    // Keep item refs here only. The Widget that wraps this list registers itself
+    // with the parent, so registering the list too would replace that Widget.
     this.childRefs[key] = ref;
-    this.props.controlRef?.(this);
   };
 
   validate = () => {
