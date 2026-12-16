@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.9.1](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-richtext@3.9.0...decap-cms-widget-richtext@3.9.1) (2026-12-16)
+
+### Bug Fixes
+
+- **widget-richtext:** read shortcode position and document from one editor snapshot ([#8125](https://github.com/decaporg/decap-cms/issues/8125)) ([952ff10](https://github.com/decaporg/decap-cms/commit/952ff10247ee29889368cdc74861bd8756f4a48d)), closes [#8124](https://github.com/decaporg/decap-cms/issues/8124) [#8124](https://github.com/decaporg/decap-cms/issues/8124) [#8124](https://github.com/decaporg/decap-cms/issues/8124)
+
 # [3.9.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-richtext@3.8.0...decap-cms-widget-richtext@3.9.0) (2026-12-03)
 
 ### Bug Fixes

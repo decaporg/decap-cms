@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.8.1](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.8.0...decap-cms-widget-list@3.8.1) (2026-12-16)
+
+### Bug Fixes
+
+- **core:** let widgets set a default value for new entries ([#8119](https://github.com/decaporg/decap-cms/issues/8119)) ([e35fcdd](https://github.com/decaporg/decap-cms/commit/e35fcddadae7bcd43d77d5a5551d406e8e800e5d)), closes [#1424](https://github.com/decaporg/decap-cms/issues/1424) [#1424](https://github.com/decaporg/decap-cms/issues/1424)
+- **widget-object:** keep nested controls from replacing a list's validator ([#8117](https://github.com/decaporg/decap-cms/issues/8117)) ([b8f8f6a](https://github.com/decaporg/decap-cms/commit/b8f8f6ad991bd44895b6826e08d3e0e10117e3bf)), closes [#8116](https://github.com/decaporg/decap-cms/issues/8116) [#8116](https://github.com/decaporg/decap-cms/issues/8116)
+
 # [3.8.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-list@3.7.0...decap-cms-widget-list@3.8.0) (2026-12-03)
 
 ### Features

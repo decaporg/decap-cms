@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.11.1](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.11.0...decap-cms-backend-github@3.11.1) (2026-12-16)
+
+### Bug Fixes
+
+- **core:** keep editorial workflow deploy preview links current ([#8127](https://github.com/decaporg/decap-cms/issues/8127)) ([fc869da](https://github.com/decaporg/decap-cms/commit/fc869dad5ff60920d82d591c65888a30bbd4330a)), closes [decaporg/decap-turbo#17](https://github.com/decaporg/decap-turbo/issues/17) [decaporg/decap-turbo#17](https://github.com/decaporg/decap-turbo/issues/17)
+
 # [3.11.0](https://github.com/decaporg/decap-cms/compare/decap-cms-backend-github@3.10.0...decap-cms-backend-github@3.11.0) (2026-12-03)
 
 ### Bug Fixes

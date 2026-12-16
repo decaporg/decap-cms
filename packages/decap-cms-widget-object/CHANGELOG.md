@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.9.1](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-object@3.9.0...decap-cms-widget-object@3.9.1) (2026-12-16)
+
+### Bug Fixes
+
+- **widget-object:** keep nested controls from replacing a list's validator ([#8117](https://github.com/decaporg/decap-cms/issues/8117)) ([b8f8f6a](https://github.com/decaporg/decap-cms/commit/b8f8f6ad991bd44895b6826e08d3e0e10117e3bf)), closes [#8116](https://github.com/decaporg/decap-cms/issues/8116) [#8116](https://github.com/decaporg/decap-cms/issues/8116)
+
 # [3.9.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-object@3.8.0...decap-cms-widget-object@3.9.0) (2026-12-03)
 
 ### Features
