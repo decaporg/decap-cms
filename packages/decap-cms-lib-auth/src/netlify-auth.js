@@ -1,6 +1,8 @@
 import trim from 'lodash/trim';
 import trimEnd from 'lodash/trimEnd';
 
+import { isToken } from './utils';
+
 const NETLIFY_API = 'https://api.netlify.com';
 const AUTH_ENDPOINT = 'auth';
 
@@ -38,10 +40,6 @@ function getOrigin(url) {
   } catch {
     return url;
   }
-}
-
-function isToken(value) {
-  return typeof value === 'string' && value.trim() !== '';
 }
 
 class Authenticator {

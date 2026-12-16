@@ -1,7 +1,7 @@
 import APIError from './APIError';
 import Cursor, { CURSOR_COMPATIBILITY_SYMBOL } from './Cursor';
 import EditorialWorkflowError, { EDITORIAL_WORKFLOW_ERROR } from './EditorialWorkflowError';
-import AccessTokenError from './AccessTokenError';
+import AccessTokenError, { refreshTokenError } from './AccessTokenError';
 import localForage from './localForage';
 import { isAbsolutePath, basename, fileExtensionWithSeparator, fileExtension } from './path';
 import { onlySuccessfulPromises, flowAsync, then } from './promise';
@@ -178,6 +178,7 @@ export const DecapCmsLibUtil = {
   getDefaultBranchName,
   allEntriesByFolder,
   AccessTokenError,
+  refreshTokenError,
   throwOnConflictingBranches,
 };
 export {
@@ -242,5 +243,6 @@ export {
   getDefaultBranchName,
   allEntriesByFolder,
   AccessTokenError,
+  refreshTokenError,
   throwOnConflictingBranches,
 };

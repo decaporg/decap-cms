@@ -1,7 +1,7 @@
 import trim from 'lodash/trim';
 import trimEnd from 'lodash/trimEnd';
 
-import { createNonce, validateNonce, isInsecureProtocol } from './utils';
+import { createNonce, validateNonce, isInsecureProtocol, isToken } from './utils';
 
 async function sha256(text) {
   const encoder = new TextEncoder();
@@ -31,6 +31,14 @@ async function createCodeChallenge(codeVerifier) {
 }
 
 const CODE_VERIFIER_STORAGE_KEY = 'decap-cms-pkce-verifier-code';
+
+// Carries the token endpoint's status, so callers can tell a rejected refresh
+// token (4xx) from an outage (5xx)
+function tokenError(message, status) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
 
 function createCodeVerifier() {
   const codeVerifier = generateVerifierCode();
@@ -201,8 +209,16 @@ export default class PkceAuthenticator {
       redirect_uri: document.location.origin + document.location.pathname,
       refresh_token,
     });
+    if (!isToken(data.access_token)) {
+      throw tokenError('Invalid token refresh response', 200);
+    }
 
-    return { token: data.access_token, ...data };
+    // A provider that doesn't rotate refresh tokens leaves the current one valid
+    return {
+      token: data.access_token,
+      ...data,
+      refresh_token: isToken(data.refresh_token) ? data.refresh_token : refresh_token,
+    };
   }
 
   async _requestToken(token_request_body_object) {
@@ -217,10 +233,11 @@ export default class PkceAuthenticator {
         'Content-Type': this.auth_token_endpoint_content_type,
       },
     });
-    const data = await response.json();
-    if (!response.ok || data.error) {
-      throw new Error(
-        data.error_description || data.error || `Failed to get token: ${response.status}`,
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data || data.error) {
+      throw tokenError(
+        data?.error_description || data?.error || `Failed to get token: ${response.status}`,
+        response.status,
       );
     }
     return data;
