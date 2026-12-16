@@ -10,6 +10,7 @@ import {
   APIError,
   Cursor,
   readFile,
+  entriesByFiles,
   CMS_BRANCH_PREFIX,
   generateContentKey,
   isCMSLabel,
@@ -23,12 +24,15 @@ import {
   parseContentKey,
   branchFromContentKey,
   requestWithBackoff,
+  withBackoff,
+  isPermanentAccessTokenError,
   readFileMetadata,
   throwOnConflictingBranches,
 } from 'decap-cms-lib-util';
 import { dirname } from 'path';
 import { Base64 } from 'js-base64';
 import { Map } from 'immutable';
+import chunk from 'lodash/chunk';
 import flow from 'lodash/flow';
 import partial from 'lodash/partial';
 import result from 'lodash/result';
@@ -37,7 +41,6 @@ import trimStart from 'lodash/trimStart';
 const NO_CACHE = 'no-cache';
 import * as queries from './queries';
 
-import type { ApolloQueryResult } from 'apollo-client';
 import type { NormalizedCacheObject } from 'apollo-cache-inmemory';
 import type {
   ApiRequest,
@@ -45,10 +48,19 @@ import type {
   AssetProxy,
   PersistOptions,
   FetchError,
+  ImplementationEntry,
   ImplementationFile,
 } from 'decap-cms-lib-util';
 
 export const API_NAME = 'GitLab';
+
+// Each path needs a separate lastCommit field. Keep the query within GitLab's
+// complexity budget even when the page contains more entries.
+const MAX_COMMITS_PER_QUERY = 8;
+
+function isRateLimited(error: Error & { networkError?: { statusCode?: number } }) {
+  return error.networkError?.statusCode === 429;
+}
 
 export interface Config {
   apiRoot?: string;
@@ -201,13 +213,6 @@ export function getMaxAccess(groups: { group_access_level: number }[]) {
   }, groups[0]);
 }
 
-function batch<T>(items: T[], maxPerBatch: number, action: (items: T[]) => void) {
-  for (let index = 0; index < items.length; index = index + maxPerBatch) {
-    const itemsSlice = items.slice(index, index + maxPerBatch);
-    action(itemsSlice);
-  }
-}
-
 export default class API {
   apiRoot: string;
   graphQLAPIRoot: string;
@@ -223,6 +228,7 @@ export default class API {
   requestFunction?: (req: ApiRequest) => Promise<Response>;
 
   graphQLClient?: ApolloClient<NormalizedCacheObject>;
+  private batchUnsupported = false;
 
   constructor(config: Config) {
     this.apiRoot = config.apiRoot || 'https://gitlab.com/api/v4';
@@ -374,6 +380,10 @@ export default class API {
     return content;
   };
 
+  private metadataKey(path: string, view: 'page' | 'all' = 'page') {
+    return JSON.stringify(['gitlab', this.apiRoot, this.repo, this.branch, view, path]);
+  }
+
   async readFileMetadata(path: string, sha: string | null | undefined) {
     const fetchFileMetadata = async () => {
       try {
@@ -390,8 +400,7 @@ export default class API {
         return { author: '', updatedOn: '' };
       }
     };
-    const fileMetadata = await readFileMetadata(sha, fetchFileMetadata, localForage);
-    return fileMetadata;
+    return readFileMetadata(sha, fetchFileMetadata, localForage, this.metadataKey(path));
   }
 
   getCursorFromHeaders = (headers: Headers) => {
@@ -483,81 +492,109 @@ export default class API {
     return files;
   };
 
-  readFilesGraphQL = async (files: ImplementationFile[]) => {
-    const paths = files.map(({ path }) => path);
+  private async readEntryBatches(
+    files: ImplementationFile[],
+    view: 'page' | 'all',
+  ): Promise<ImplementationEntry[]> {
+    if (this.batchUnsupported) return [];
 
-    type BlobResult = {
-      project: { repository: { blobs: { nodes: { id: string; data: string }[] } } };
+    type PageBlob = {
+      path: string;
+      oid: string;
+      rawBlob: string | null;
+      storedExternally: boolean;
     };
-
-    const blobPromises: Promise<ApolloQueryResult<BlobResult>>[] = [];
-    batch(paths, 90, slice => {
-      blobPromises.push(
-        this.graphQLClient!.query({
-          query: queries.blobs,
-          variables: {
-            repo: this.repo,
-            branch: this.branch,
-            paths: slice,
-          },
-          fetchPolicy: 'cache-first',
-        }),
-      );
-    });
-
-    type LastCommit = {
-      id: string;
-      authoredDate: string;
+    type Commit = {
       authorName: string;
-      author?: {
-        name: string;
-        username: string;
-        publicEmail: string;
-      };
+      authorEmail: string;
+      authoredDate: string;
+      author?: { name: string; username: string; publicEmail: string };
+    };
+    type Repository = {
+      blobs: { nodes: PageBlob[] };
+      [tree: `tree${number}`]: { lastCommit: Commit | null };
     };
 
-    type CommitResult = {
-      project: { repository: { [tree: string]: { lastCommit: LastCommit } } };
-    };
-
-    const commitPromises: Promise<ApolloQueryResult<CommitResult>>[] = [];
-    batch(paths, 8, slice => {
-      commitPromises.push(
-        this.graphQLClient!.query({
-          query: queries.lastCommits(slice),
-          variables: {
-            repo: this.repo,
-            branch: this.branch,
-          },
-          fetchPolicy: 'cache-first',
-        }),
+    const readBatch = async (slice: ImplementationFile[]) => {
+      const { query, variables } = queries.entryPage(
+        slice.map(file => file.path),
+        view === 'all',
       );
+      const { data, errors } = await withBackoff(
+        this,
+        () =>
+          this.graphQLClient!.query<{ project: { repository: Repository } }>({
+            query,
+            variables: { repo: this.repo, branch: this.branch, ...variables },
+          }),
+        isRateLimited,
+      );
+      if (errors?.length && !this.batchUnsupported) {
+        const messages = errors.map(error => error.message);
+        console.warn('GitLab GraphQL entry errors:', messages);
+        // Older GitLab schemas and query limits will reject the same query on every page.
+        this.batchUnsupported = errors.some(
+          ({ extensions, message }) =>
+            extensions?.code === 'undefinedField' ||
+            extensions?.code === 'GRAPHQL_VALIDATION_FAILED' ||
+            /complexity (of|limit)|max complexity|doesn't exist on type|cannot query field/i.test(
+              message,
+            ),
+        );
+      }
+      const repository = data?.project?.repository;
+      if (!repository?.blobs?.nodes) return [];
+
+      // GitLab can omit blobs or return them in a different order. The tree may
+      // also have changed since we listed it. Leave incomplete pairs to REST.
+      return slice.flatMap((file, index) => {
+        const blob = repository.blobs.nodes.find(node => node?.path === file.path);
+        const commit = repository[`tree${index}`]?.lastCommit;
+        if (
+          blob?.rawBlob == null ||
+          blob.storedExternally ||
+          blob.oid !== file.id ||
+          !commit?.authoredDate
+        ) {
+          return [];
+        }
+
+        // Search already uses the GitLab profile. Collection summaries
+        // expect the commit author and the REST timestamp, including milliseconds.
+        const profile = commit.author;
+        const author =
+          profile?.name ||
+          profile?.username ||
+          profile?.publicEmail ||
+          commit.authorName ||
+          commit.authorEmail;
+        const updatedOn =
+          view === 'all'
+            ? commit.authoredDate
+            : commit.authoredDate.replace(/(:\d\d)(Z|[+-]\d\d:\d\d)$/, '$1.000$2');
+        return [{ file: { ...file, author, updatedOn }, data: blob.rawBlob }];
+      });
+    };
+
+    const results = await Promise.allSettled(chunk(files, MAX_COMMITS_PER_QUERY).map(readBatch));
+    return results.flatMap(result => {
+      if (result.status === 'fulfilled') return result.value;
+      // REST may work even when the GraphQL endpoint is unreachable. Don't
+      // fan out after an auth failure or an exhausted rate-limit retry.
+      const error = result.reason?.networkError ?? result.reason;
+      if ([401, 403, 429].includes(error?.statusCode) || isPermanentAccessTokenError(error)) {
+        throw result.reason;
+      }
+      return [];
     });
+  }
 
-    const [blobsResults, commitsResults] = await Promise.all([
-      (await Promise.all(blobPromises)).map(result => result.data.project.repository.blobs.nodes),
-      (
-        await Promise.all(commitPromises)
-      ).map(
-        result =>
-          Object.values(result.data.project.repository)
-            .map(({ lastCommit }) => lastCommit)
-            .filter(Boolean) as LastCommit[],
-      ),
-    ]);
-
-    const blobs = blobsResults.flat().map(result => result.data) as string[];
-    const metadata = commitsResults.flat().map(({ author, authoredDate, authorName }) => ({
-      author: author ? author.name || author.username || author.publicEmail : authorName,
-      updatedOn: authoredDate,
-    }));
-
-    const filesWithData = files.map((file, index) => ({
-      file: { ...file, ...metadata[index] },
-      data: blobs[index],
-    }));
-    return filesWithData;
-  };
+  readFilesGraphQL = (files: ImplementationFile[], view: 'page' | 'all' = 'all') =>
+    entriesByFiles(files, this.readFile, this.readFileMetadata.bind(this), API_NAME, {
+      localForage,
+      metadataKey: path => this.metadataKey(path, view),
+      read: missing => this.readEntryBatches(missing, view),
+    });
 
   listAllFiles = async (path: string, recursive = false, branch = this.branch) => {
     if (this.graphQLClient) {

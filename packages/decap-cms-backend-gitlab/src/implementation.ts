@@ -7,7 +7,6 @@ import {
   markOwnNotes,
   CURSOR_COMPATIBILITY_SYMBOL,
   basename,
-  entriesByFolder,
   entriesByFiles,
   getMediaDisplayURL,
   getMediaAsBlob,
@@ -321,24 +320,14 @@ export default class GitLab implements Implementation {
   }
 
   async entriesByFolder(folder: string, extension: string, depth: number) {
-    let cursor: Cursor;
-
-    const listFiles = () =>
-      this.api!.listFiles(folder, depth > 1).then(({ files, cursor: c }) => {
-        cursor = c.mergeMeta({ folder, extension, depth });
-        return files.filter(file => this.filterFile(folder, file, extension, depth));
-      });
-
-    const files = await entriesByFolder(
-      listFiles,
-      this.api!.readFile.bind(this.api!),
-      this.api!.readFileMetadata.bind(this.api),
-      API_NAME,
+    const { files, cursor } = await this.api!.listFiles(folder, depth > 1);
+    const entries = await this.entriesByFiles(
+      files.filter(file => this.filterFile(folder, file, extension, depth)),
     );
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore
-    files[CURSOR_COMPATIBILITY_SYMBOL] = cursor;
-    return files;
+    entries[CURSOR_COMPATIBILITY_SYMBOL] = cursor.mergeMeta({ folder, extension, depth });
+    return entries;
   }
 
   async listAllFiles(folder: string, extension: string, depth: number) {
@@ -371,6 +360,7 @@ export default class GitLab implements Implementation {
   }
 
   entriesByFiles(files: ImplementationFile[]) {
+    if (this.api!.graphQLClient) return this.api!.readFilesGraphQL(files, 'page');
     return entriesByFiles(
       files,
       this.api!.readFile.bind(this.api!),
@@ -475,14 +465,8 @@ export default class GitLab implements Implementation {
         entries = entries.filter(f => this.filterFile(folder, f, extension, depth));
         newCursor = newCursor.mergeMeta({ folder, extension, depth });
       }
-      const entriesWithData = await entriesByFiles(
-        entries,
-        this.api!.readFile.bind(this.api!),
-        this.api!.readFileMetadata.bind(this.api)!,
-        API_NAME,
-      );
       return {
-        entries: entriesWithData,
+        entries: await this.entriesByFiles(entries),
         cursor: newCursor,
       };
     });

@@ -2,7 +2,7 @@ jest.mock('decap-cms-core/src/backend');
 import { fromJS } from 'immutable';
 import { oneLine, stripIndent } from 'common-tags';
 import nock from 'nock';
-import { Cursor, requestWithBackoff } from 'decap-cms-lib-util';
+import { Cursor, localForage, requestWithBackoff } from 'decap-cms-lib-util';
 
 import Gitlab from '../implementation';
 import AuthenticationPage from '../AuthenticationPage';
@@ -885,6 +885,280 @@ describe('gitlab backend', () => {
         expect.arrayContaining(pageTree.map(file => expect.objectContaining({ path: file.path }))),
       );
       expect(entries.entries).toHaveLength(20);
+    });
+  });
+
+  describe('collections with use_graphql', () => {
+    beforeEach(async () => {
+      await localForage.clear();
+      backend = resolveBackend({ backend: { ...defaultConfig.backend, use_graphql: true } });
+      interceptAuth(backend);
+      await backend.authenticate(mockCredentials);
+    });
+
+    function pageResponse(files) {
+      const nodes = files.map(({ path, id }) => ({ path, oid: id, rawBlob: mockRepo.files[path] }));
+      const repository = { blobs: { nodes: nodes.reverse() } };
+      files.forEach(({ name }, index) => {
+        repository[`tree${index}`] = {
+          lastCommit: { authorName: name, authoredDate: '2026-01-02T03:04:05+01:00' },
+        };
+      });
+      return { data: { project: { repository } } };
+    }
+
+    it('batches the first and next pages and reuses cached entries on the way back', async () => {
+      const collection = collectionManyEntriesConfig;
+      const tree = mockRepo.tree[collection.folder];
+      const batches = [];
+      interceptCollection(backend, collection, { repeat: 3 });
+      nock('https://gitlab.com')
+        .post('/api/graphql')
+        .times(6)
+        .reply((uri, { variables: { repo, branch, ...paths } }) => {
+          const files = Object.values(paths).map(path => tree.find(file => file.path === path));
+          batches.push({ repo, branch, size: files.length });
+          return [200, pageResponse(files)];
+        });
+
+      const first = await backend.listEntries(fromJS(collection));
+      const second = await backend.traverseCursor(first.cursor, 'next');
+      const back = await backend.traverseCursor(second.cursor, 'prev');
+
+      expect([...first.entries, ...second.entries]).toEqual(
+        tree.slice(0, 40).map(({ path, name }) =>
+          expect.objectContaining({
+            path,
+            raw: mockRepo.files[path],
+            author: name,
+            updatedOn: '2026-01-02T03:04:05.000+01:00',
+          }),
+        ),
+      );
+      expect(back.entries).toEqual(first.entries);
+      expect(batches).toHaveLength(6);
+      expect(
+        batches.every(batch => batch.repo === repo && batch.branch === 'main' && batch.size <= 8),
+      ).toBe(true);
+    });
+
+    it('only requests the changed file when a page is reopened', async () => {
+      const collection = fromJS(collectionContentConfig);
+      const files = mockRepo.tree[collectionContentConfig.folder];
+      interceptCollection(backend, collectionContentConfig);
+      nock('https://gitlab.com').post('/api/graphql').reply(200, pageResponse(files));
+      const first = await backend.listEntries(collection);
+
+      const edited = { ...files[0], id: 'new-blob-id' };
+      mockApi(backend)
+        .get(`${expectedRepoUrl}/repository/tree`)
+        .query(true)
+        .reply(200, [edited, files[1]]);
+      const response = pageResponse([edited]);
+      const editedContent = mockRepo.files[edited.path].replace('# test', '# edited');
+      response.data.project.repository.blobs.nodes[0].rawBlob = editedContent;
+      const read = jest.fn(() => [200, response]);
+      nock('https://gitlab.com').post('/api/graphql').reply(read);
+
+      const reopened = await backend.listEntries(collection);
+      expect(read.mock.calls[0][1].variables).toEqual({ repo, branch: 'main', path0: edited.path });
+      expect(reopened.entries[0].raw).toBe(editedContent);
+      expect(reopened.entries[1]).toEqual(first.entries[1]);
+    });
+
+    it('keeps the last commit per path even when files share a blob or revert an edit', async () => {
+      const { implementation } = backend;
+      const [first, second] = mockRepo.tree.content;
+      const copy = { ...second, id: first.id };
+      const initial = pageResponse([first, copy]);
+      initial.data.project.repository.blobs.nodes.forEach(node => {
+        node.rawBlob = mockRepo.files[first.path];
+      });
+      const edited = { ...first, id: 'edited' };
+      const changed = pageResponse([edited]);
+      changed.data.project.repository.blobs.nodes[0].rawBlob = 'Edited';
+      const reverted = pageResponse([first]);
+      reverted.data.project.repository.tree0.lastCommit = {
+        authorName: 'Sam',
+        authoredDate: '2026-02-04T11:00:00Z',
+      };
+      const gitlab = nock('https://gitlab.com');
+      gitlab.post('/api/graphql').reply(200, initial);
+      gitlab.post('/api/graphql').reply(200, changed);
+      gitlab.post('/api/graphql').reply(200, reverted);
+
+      const original = await implementation.entriesByFiles([first, copy]);
+      expect(await implementation.entriesByFiles([first, copy])).toEqual(original);
+      await implementation.entriesByFiles([edited]);
+      const entries = await implementation.entriesByFiles([first, copy]);
+      expect(entries[0].data).toEqual(original[0].data);
+      expect(entries[0].file).toMatchObject({
+        author: 'Sam',
+        updatedOn: '2026-02-04T11:00:00.000Z',
+      });
+      expect(entries[1]).toEqual(original[1]);
+      expect(gitlab.isDone()).toBe(true);
+    });
+
+    it('keeps quoted search paths paired with their blobs when a commit is missing', async () => {
+      const { api } = backend.implementation;
+      const [first, second] = mockRepo.tree.content;
+      const quoted = { ...second, path: 'content/a "quote" and a \\ slash.md' };
+      const response = pageResponse([first, quoted]);
+      const { repository } = response.data.project;
+      repository.tree0.lastCommit = null;
+      repository.tree1.lastCommit.author = { name: 'Profile name' };
+      repository.blobs.nodes[0].rawBlob = 'Original';
+      interceptFiles(backend, first.path);
+      const read = jest.fn(() => [200, response]);
+      nock('https://gitlab.com').post('/api/graphql').reply(read);
+
+      const entries = await api.readFilesGraphQL([first, quoted]);
+      expect(read.mock.calls[0][1].variables.path1).toBe(quoted.path);
+      expect(entries.map(({ file, data }) => [file.path, file.author, data])).toEqual([
+        [first.path, 'author_name', mockRepo.files[first.path]],
+        [quoted.path, 'Profile name', 'Original'],
+      ]);
+    });
+
+    it('reads the new blob on a second search for the same paths', async () => {
+      const { api } = backend.implementation;
+      const [file] = mockRepo.tree.content;
+      const edited = { ...file, id: 'edited' };
+      const collection = fromJS(collectionContentConfig);
+      api.listAllFiles = jest.fn().mockResolvedValue([file]);
+      api.getDefaultBranch = jest
+        .fn()
+        .mockResolvedValueOnce({ name: 'main', commit: { id: 'before' } })
+        .mockResolvedValueOnce({ name: 'main', commit: { id: 'after' } });
+      api.isShaExistsInBranch = jest.fn().mockResolvedValue(true);
+      api.getDifferences = jest
+        .fn()
+        .mockResolvedValue([{ newPath: file.path, oldPath: file.path, status: 'modified' }]);
+      api.getFileId = jest.fn().mockResolvedValue(edited.id);
+      const changed = pageResponse([edited]);
+      const editedContent = mockRepo.files[file.path].replace('title: test', 'title: edited');
+      changed.data.project.repository.blobs.nodes[0].rawBlob = editedContent;
+      nock('https://gitlab.com')
+        .post('/api/graphql')
+        .reply(200, pageResponse([file]));
+      nock('https://gitlab.com').post('/api/graphql').reply(200, changed);
+
+      const [before] = await backend.listAllEntries(collection);
+      const [after] = await backend.listAllEntries(collection);
+      expect(before.raw).toBe(mockRepo.files[file.path]);
+      expect(after.raw).toBe(editedContent);
+    });
+
+    it('uses REST for just the entry missing from a partial response', async () => {
+      const collection = collectionContentConfig;
+      const [first, second] = mockRepo.tree[collection.folder];
+      const response = pageResponse([first, second]);
+      response.data.project.repository.blobs.nodes =
+        response.data.project.repository.blobs.nodes.filter(node => node.path !== first.path);
+      interceptCollection(backend, collection);
+      interceptFiles(backend, first.path);
+      nock('https://gitlab.com').post('/api/graphql').reply(200, response);
+
+      const { entries } = await backend.listEntries(fromJS(collection));
+
+      expect(entries).toEqual([
+        expect.objectContaining({
+          path: first.path,
+          raw: mockRepo.files[first.path],
+          author: 'author_name',
+        }),
+        expect.objectContaining({
+          path: second.path,
+          raw: mockRepo.files[second.path],
+          author: second.name,
+        }),
+      ]);
+    });
+
+    it('retries just the rate-limited batches', async () => {
+      const files = manyEntries.tree.slice(0, 17);
+      const attempts = [0, 0, 0];
+      backend.implementation.api.rateLimiter = Promise.resolve();
+      nock('https://gitlab.com')
+        .post('/api/graphql')
+        .times(5)
+        .reply((uri, { variables: { path0 } }) => {
+          const start = files.findIndex(file => file.path === path0);
+          const attempt = ++attempts[start / 8];
+          if (start !== 0 && attempt === 1) return [429, { message: 'Too many requests' }];
+          return [200, pageResponse(files.slice(start, start + 8))];
+        });
+
+      const entries = await backend.implementation.entriesByFiles(files);
+
+      expect(entries.map(entry => entry.data)).toEqual(
+        files.map(file => mockRepo.files[file.path]),
+      );
+      expect(attempts).toEqual([1, 2, 2]);
+    });
+
+    it('loads the page over REST when the GraphQL endpoint is unreachable', async () => {
+      const files = mockRepo.tree.content;
+      interceptCollection(backend, collectionContentConfig);
+      files.forEach(file => interceptFiles(backend, file.path));
+      nock('https://gitlab.com').post('/api/graphql').replyWithError('Failed to fetch');
+
+      const { entries } = await backend.listEntries(fromJS(collectionContentConfig));
+
+      expect(entries.map(entry => entry.raw)).toEqual(files.map(file => mockRepo.files[file.path]));
+    });
+
+    it.each([401, 403, 429])('does not fan out over REST after HTTP %i', async status => {
+      const { implementation } = backend;
+      implementation.api.rateLimiter = Promise.resolve();
+      const requests = nock('https://gitlab.com')
+        .post('/api/graphql')
+        .times(status === 429 ? 6 : 1)
+        .reply(status, { message: 'Denied' });
+      await expect(implementation.entriesByFiles(mockRepo.tree.content)).rejects.toMatchObject({
+        networkError: { statusCode: status },
+      });
+      expect(requests.isDone()).toBe(true);
+    });
+
+    it('does not mistake a rejected token refresh for an unreachable endpoint', async () => {
+      nock('https://gitlab.com')
+        .post('/api/graphql')
+        .reply(401, { errors: [{ message: 'Invalid token' }] });
+      await expect(
+        backend.implementation.entriesByFiles(mockRepo.tree.content),
+      ).rejects.toMatchObject({
+        networkError: { permanent: true },
+      });
+    });
+
+    it.each([
+      {
+        message: "Field 'storedExternally' doesn't exist on type 'RepositoryBlob'",
+        extensions: { code: 'undefinedField' },
+      },
+      { message: 'Query has complexity of 280, which exceeds max complexity of 250' },
+    ])('warns once and skips unsupported batches on later pages: $message', async error => {
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+      const { implementation } = backend;
+      const query = jest.spyOn(implementation.api.graphQLClient, 'query');
+      nock('https://gitlab.com')
+        .post('/api/graphql')
+        .reply(200, { errors: [error], data: null });
+      try {
+        for (const file of mockRepo.tree.content) {
+          interceptFiles(backend, file.path);
+          const [entry] = await implementation.entriesByFiles([file]);
+          expect(entry.data).toBe(mockRepo.files[file.path]);
+        }
+        expect(query).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('GitLab'), [error.message]);
+      } finally {
+        warn.mockRestore();
+        query.mockRestore();
+      }
     });
   });
 

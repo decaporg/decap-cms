@@ -1,16 +1,13 @@
-import { asyncLock } from './asyncLock';
 import unsentRequest from './unsentRequest';
 import APIError from './APIError';
 import { isPermanentAccessTokenError } from './AccessTokenError';
-
-import type { AsyncLock } from './asyncLock';
 
 export interface FetchError extends Error {
   status: number;
 }
 
 interface API {
-  rateLimiter?: AsyncLock;
+  rateLimiter?: Promise<void>;
   buildRequest: (req: ApiRequest) => ApiRequest | Promise<ApiRequest>;
   requestFunction?: (req: ApiRequest) => Promise<Response>;
 }
@@ -61,16 +58,42 @@ export function parseResponse(response: Response) {
   return textPromise;
 }
 
-export async function requestWithBackoff(
+export async function withBackoff<T>(
   api: API,
-  req: ApiRequest,
+  request: () => Promise<T>,
+  shouldRetry: (error: Error) => boolean,
   attempt = 1,
-): Promise<Response> {
-  if (api.rateLimiter) {
-    await api.rateLimiter.acquire();
-  }
+): Promise<T> {
+  if (api.rateLimiter) await api.rateLimiter;
 
   try {
+    return await request();
+  } catch (err) {
+    if (attempt > 5 || !shouldRetry(err)) throw err;
+
+    if (!api.rateLimiter) {
+      const timeout = err.resetSeconds || attempt * attempt;
+      console.log(
+        `Pausing requests for ${timeout} ${
+          timeout === 1 ? 'second' : 'seconds'
+        } due to fetch failures:`,
+        err.message,
+      );
+      // All callers wait for the same timer. A lock only wakes one waiter.
+      api.rateLimiter = new Promise<void>(resolve => {
+        setTimeout(() => {
+          api.rateLimiter = undefined;
+          console.log('Done pausing requests');
+          resolve();
+        }, 1000 * timeout);
+      });
+    }
+    return withBackoff(api, request, shouldRetry, attempt + 1);
+  }
+}
+
+export function requestWithBackoff(api: API, req: ApiRequest, attempt = 1): Promise<Response> {
+  async function request() {
     const builtRequest = await api.buildRequest(req);
     const requestFunction = api.requestFunction || unsentRequest.performRequest;
     const response: Response = await requestFunction(builtRequest);
@@ -85,39 +108,15 @@ export async function requestWithBackoff(
       // not throw here, or the catch below retries it as a fetch failure.
       const message = String(json?.message ?? '');
       if (message.match('API rate limit exceeded')) {
-        const now = new Date();
-        const nextWindowInSeconds = response.headers.has('X-RateLimit-Reset')
-          ? parseInt(response.headers.get('X-RateLimit-Reset')!)
-          : now.getTime() / 1000 + 60;
-
-        throw new RateLimitError(message, nextWindowInSeconds);
+        // GitHub supplies a Unix timestamp, not the duration of the pause.
+        const reset = Number(response.headers.get('X-RateLimit-Reset'));
+        throw new RateLimitError(message, reset ? reset - Math.floor(Date.now() / 1000) : 60);
       }
       response.json = () => Promise.resolve(json);
     }
     return response;
-  } catch (err) {
-    if (attempt > 5 || isPermanentAccessTokenError(err)) {
-      throw err;
-    } else {
-      if (!api.rateLimiter) {
-        const timeout = err.resetSeconds || attempt * attempt;
-        console.log(
-          `Pausing requests for ${timeout} ${
-            attempt === 1 ? 'second' : 'seconds'
-          } due to fetch failures:`,
-          err.message,
-        );
-        api.rateLimiter = asyncLock();
-        api.rateLimiter.acquire();
-        setTimeout(() => {
-          api.rateLimiter?.release();
-          api.rateLimiter = undefined;
-          console.log(`Done pausing requests`);
-        }, 1000 * timeout);
-      }
-      return requestWithBackoff(api, req, attempt + 1);
-    }
   }
+  return withBackoff(api, request, error => !isPermanentAccessTokenError(error), attempt);
 }
 
 // Options is an object which contains all the standard network request properties
@@ -256,13 +255,17 @@ export async function getDefaultBranchName(configs: {
   return defaultBranchName;
 }
 
+export function getFileKey(id: string, isText: boolean) {
+  return isText ? `gh.${id}` : `gh.${id}.blob`;
+}
+
 export async function readFile(
   id: string | null | undefined,
   fetchContent: () => Promise<string | Blob>,
   localForage: LocalForage,
   isText: boolean,
 ) {
-  const key = id ? (isText ? `gh.${id}` : `gh.${id}.blob`) : null;
+  const key = id ? getFileKey(id, isText) : null;
   const cached = key ? await localForage.getItem<string | Blob>(key) : null;
   if (cached) {
     return cached;
@@ -280,25 +283,28 @@ export type FileMetadata = {
   updatedOn: string;
 };
 
-function getFileMetadataKey(id: string) {
-  return `gh.${id}.meta`;
+// A blob can occur at several paths, each with its own last commit. For
+// path-aware backends keep only the most recently seen revision at that path.
+export async function getCachedMetadata(localForage: LocalForage, key: string, id: string) {
+  const cached = await localForage.getItem<{ id: string; metadata: FileMetadata }>(key);
+  return cached?.id === id ? cached.metadata : null;
 }
 
 export async function readFileMetadata(
   id: string | null | undefined,
   fetchMetadata: () => Promise<FileMetadata>,
   localForage: LocalForage,
+  pathKey?: string,
 ) {
-  const key = id ? getFileMetadataKey(id) : null;
-  const cached = key && (await localForage.getItem<FileMetadata>(key));
-  if (cached) {
-    return cached;
-  }
+  if (!id) return fetchMetadata();
+  const key = pathKey || `gh.${id}.meta`;
+  const cached = pathKey
+    ? await getCachedMetadata(localForage, key, id)
+    : await localForage.getItem<FileMetadata>(key);
+  if (cached) return cached;
 
   const metadata = await fetchMetadata();
-  if (key) {
-    await localForage.setItem<FileMetadata>(key, metadata);
-  }
+  await localForage.setItem(key, pathKey ? { id, metadata } : metadata);
   return metadata;
 }
 
