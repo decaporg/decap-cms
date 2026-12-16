@@ -175,8 +175,55 @@ describe('PkceAuthenticator', () => {
 
       const authenticator = createAuthenticator();
 
-      await expect(authenticator.refresh({ refresh_token: 'expired' })).rejects.toThrow(
-        'Refresh token is invalid',
+      await expect(authenticator.refresh({ refresh_token: 'expired' })).rejects.toMatchObject({
+        message: 'Refresh token is invalid',
+        status: 400,
+      });
+    });
+
+    it('should throw with the status when the error body is not JSON', async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: false,
+        status: 502,
+        json: async () => {
+          throw new SyntaxError('Unexpected token <');
+        },
+      });
+
+      const authenticator = createAuthenticator();
+
+      await expect(authenticator.refresh({ refresh_token: 'old' })).rejects.toMatchObject({
+        message: 'Failed to get token: 502',
+        status: 502,
+      });
+    });
+
+    it('should throw when a successful response has no access token', async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ refresh_token: 'new-refresh-token' }),
+      });
+
+      const authenticator = createAuthenticator();
+
+      await expect(authenticator.refresh({ refresh_token: 'old' })).rejects.toMatchObject({
+        message: 'Invalid token refresh response',
+        status: 200,
+      });
+    });
+
+    it('should keep the current refresh token when the response has no new one', async () => {
+      global.fetch = jest.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ access_token: 'new-access-token' }),
+      });
+
+      const authenticator = createAuthenticator();
+
+      await expect(authenticator.refresh({ refresh_token: 'old-refresh-token' })).resolves.toEqual(
+        expect.objectContaining({ token: 'new-access-token', refresh_token: 'old-refresh-token' }),
       );
     });
 
