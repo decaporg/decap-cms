@@ -1,6 +1,6 @@
 import { promises as fs } from 'fs';
 import path from 'path';
-import simpleGit from 'simple-git';
+import { simpleGit } from 'simple-git';
 
 import { entriesFromFiles, normalizePath, readMediaFile } from '@/dev-server/middlewares/utils/entries';
 import {
@@ -79,6 +79,14 @@ async function runOnBranch<T>(git: SimpleGit, branch: string, func: () => Promis
 
 function branchDescription(branch: string) {
   return `branch.${branch}.description`;
+}
+
+/**
+ * The configuration keys the middleware writes. simple-git 4 warns about keys
+ * outside its known-safe list, and its next major version blocks them.
+ */
+function openRepo(repoPath: string) {
+  return simpleGit(repoPath, { allowConfig: ['commit.gpgsign', branchDescription('*')] });
 }
 
 type GitOptions = {
@@ -166,7 +174,7 @@ async function getDiffs(git: SimpleGit, source: string, dest: string) {
 }
 
 export async function validateRepo({ repoPath }: { repoPath: string }) {
-  const git = simpleGit(repoPath);
+  const git = openRepo(repoPath);
   const isRepo = await git.checkIsRepo();
   if (!isRepo) {
     throw Error(`${repoPath} is not a valid git repository`);
@@ -179,7 +187,7 @@ export function getSchema({ repoPath }: { repoPath: string }) {
 }
 
 export function localGitMiddleware({ repoPath, logger }: GitOptions) {
-  const git = simpleGit(repoPath);
+  const git = openRepo(repoPath);
 
   // we can only perform a single git operation at any given time
   const mutex = createMutex({ timeout: 3000, timeoutError: new Error('Request timed out') });

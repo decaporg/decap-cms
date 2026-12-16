@@ -14,7 +14,7 @@ git.silent.mockReturnValue(git);
 
 vi.mock('decap-cms-lib-util', () => ({ default: vi.fn() }));
 vi.mock('simple-git', () => ({
-  default: vi.fn(() => git),
+  simpleGit: vi.fn(() => git),
 }));
 
 // Import after mocks are set up
