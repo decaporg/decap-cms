@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as actions from '@/core/actions/editorialWorkflow';
 import { addAssets } from '@/core/actions/media';
 import * as backendModule from '@/core/backend';
+import * as navigation from '@/core/routing/navigation';
 import * as assetProxyModule from '@/core/valueObjects/AssetProxy';
 
 vi.mock('../../backend');
@@ -193,6 +194,7 @@ describe('editorialWorkflow actions', () => {
         collections: {
           posts: { name: 'posts' },
         },
+        entryDraft: { entry: { collection: 'posts', slug: 'slug' }, key: 'open' },
       });
 
       currentBackend.mockReturnValue(backend);
@@ -566,6 +568,114 @@ describe('editorialWorkflow actions', () => {
       await store.dispatch(actions.unpublishPublishedEntry({ name: 'posts' } as never, 'slug') as never);
 
       expect(store.getActions().map(a => a.payload?.message?.key)).toContain('ui.toast.entryUnpublished');
+    });
+  });
+
+  // Saving and publishing take as long as the backend does. Reloading the entry
+  // once they finish used to replace the draft of whatever was open by then.
+  describe('when the user has moved on to another entry', () => {
+    const collection = { name: 'posts', type: 'folder_based_collection', folder: 'posts', fields: [] };
+    const navigate = vi.spyOn(navigation, 'navigateToEntry').mockImplementation(() => {});
+
+    /** A store with `start` open, which `leaveFor` swaps for another draft. */
+    function setup(start: unknown, posts: Record<string, unknown> = collection) {
+      let entryDraft = start;
+      const store = mockStore(() => ({
+        config: { publish_mode: 'editorial_workflow' },
+        integrations: { providers: {}, hooks: {} },
+        mediaLibrary: { isLoading: false },
+        collections: { posts },
+        entries: { entities: { 'posts.a': { collection: 'posts', slug: 'a', data: {} } }, pages: {} },
+        editorialWorkflow: {
+          entities: { 'posts.a': { collection: 'posts', slug: 'a', path: 'posts/b/index.md' } },
+          pages: { ids: [] },
+        },
+        entryDraft,
+      }));
+      return { store, leaveFor: (draft: unknown) => (entryDraft = draft) };
+    }
+
+    function draftOf(slug: string) {
+      return { entry: { collection: 'posts', slug, data: {}, mediaFiles: [] }, fieldsErrors: {}, key: `draft-${slug}` };
+    }
+
+    function useBackend(finish: () => void) {
+      const backend = {
+        publishUnpublishedEntry: vi.fn(async () => finish()),
+        persistEntry: vi.fn(async () => {
+          finish();
+          return 'a';
+        }),
+        deleteEntry: vi.fn().mockResolvedValue(undefined),
+        reopenIssueForUnpublishedEntry: vi.fn().mockResolvedValue(undefined),
+        unpublishedEntry: vi.fn().mockResolvedValue({ collection: 'posts', slug: 'a', data: {}, mediaFiles: [] }),
+        getEntry: vi.fn().mockResolvedValue({ collection: 'posts', slug: 'a', data: {} }),
+        getMedia: vi.fn().mockResolvedValue([]),
+        listAllEntries: vi.fn().mockResolvedValue([]),
+      };
+      vi.mocked(backendModule.currentBackend).mockReturnValue(backend as never);
+      return backend;
+    }
+
+    async function settled(store: ReturnType<typeof mockStore>) {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const types = store.getActions().map(action => action.type);
+      return {
+        draft: types.filter(type => type.startsWith('DRAFT_')),
+        refreshed: types.filter(type => type === 'ENTRY_SUCCESS' || type === 'UNPUBLISHED_ENTRY_SUCCESS'),
+      };
+    }
+
+    it('publishing from the board leaves the open entry alone', async () => {
+      const { store, leaveFor } = setup({ entry: {}, key: '' });
+      const backend = useBackend(() => leaveFor(draftOf('other')));
+
+      await store.dispatch(actions.publishUnpublishedEntry('posts', 'a') as never);
+
+      expect(backend.publishUnpublishedEntry).toHaveBeenCalled();
+      // The store still gets the entry: the lists and the board show it.
+      expect(await settled(store)).toEqual({ draft: [], refreshed: ['ENTRY_SUCCESS'] });
+    });
+
+    it('publishing a moved nested entry does not pull the user back to it', async () => {
+      vi.mocked(backendModule.slugFromCustomPath).mockReturnValue('b/index');
+      const { store, leaveFor } = setup(draftOf('a'), { ...collection, nested: { depth: 10 } });
+      useBackend(() => leaveFor(draftOf('other')));
+
+      await store.dispatch(actions.publishUnpublishedEntry('posts', 'a') as never);
+
+      expect(await settled(store)).toEqual({ draft: [], refreshed: ['ENTRY_SUCCESS'] });
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('unpublishing leaves the open entry alone', async () => {
+      const { store, leaveFor } = setup(draftOf('a'));
+      useBackend(() => leaveFor(draftOf('other')));
+
+      await store.dispatch(actions.unpublishPublishedEntry(collection as never, 'a') as never);
+
+      expect(await settled(store)).toEqual({ draft: [], refreshed: ['UNPUBLISHED_ENTRY_SUCCESS'] });
+    });
+
+    it('saving a new entry leaves the open entry alone', async () => {
+      const { store, leaveFor } = setup(draftOf(''));
+      // Another new entry: no slug either, so only the key tells them apart.
+      useBackend(() => leaveFor({ ...draftOf(''), key: 'another-new-entry' }));
+
+      await store.dispatch(actions.persistUnpublishedEntry(collection as never, false) as never);
+
+      expect(await settled(store)).toEqual({ draft: [], refreshed: ['UNPUBLISHED_ENTRY_SUCCESS'] });
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('still opens a new entry at its address after saving it', async () => {
+      const { store } = setup(draftOf(''));
+      useBackend(() => {});
+
+      await store.dispatch(actions.persistUnpublishedEntry(collection as never, false) as never);
+
+      expect((await settled(store)).draft).toEqual(['DRAFT_LOAD_REQUEST', 'DRAFT_CREATE_FROM_ENTRY']);
+      expect(navigate).toHaveBeenCalledWith('posts', 'a');
     });
   });
 });

@@ -615,6 +615,45 @@ describe('entries', () => {
     });
   });
 
+  // See "when the user has moved on to another entry" in editorialWorkflow.spec.ts.
+  it('persistEntry leaves the open entry alone when the user has moved on from a new one', async () => {
+    const collection = {
+      name: 'posts',
+      type: FOLDER,
+      folder: 'content',
+      fields: [{ name: 'title', widget: 'string' }],
+    };
+    const newDraft = (key: string) => ({
+      entry: { collection: 'posts', slug: '', path: '', data: { title: 'Hello' }, mediaFiles: [] },
+      fieldsErrors: {},
+      key,
+    });
+    let entryDraft = newDraft('first');
+    const saved = { collection: 'posts', slug: 'hello', path: 'content/hello.md', data: { title: 'Hello' } };
+    vi.mocked(entriesReducer.selectPublishedSlugs).mockReturnValue([]);
+    vi.mocked(backendModule.currentBackend).mockReturnValue({
+      persistEntry: vi.fn(async () => {
+        entryDraft = newDraft('second');
+        return 'hello';
+      }),
+      getEntry: vi.fn().mockResolvedValue(saved),
+      implementation: {},
+    } as never);
+    const store = mockStore(() => ({
+      config: {},
+      entries: {},
+      collections: { posts: collection },
+      entryDraft,
+      mediaLibrary: { files: [] },
+    }));
+
+    await store.dispatch(persistEntry(collection as never) as never);
+
+    const types = store.getActions().map((action: any) => action.type);
+    expect(types).toContain('ENTRY_SUCCESS');
+    expect(types.filter((type: string) => type.startsWith('DRAFT_'))).toEqual([]);
+  });
+
   describe('persistEntry - unique field validation', () => {
     const collection = {
       name: 'posts',

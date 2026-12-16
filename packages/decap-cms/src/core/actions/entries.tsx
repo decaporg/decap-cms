@@ -21,6 +21,7 @@ import {
   selectEntriesSortFields,
   selectEntry,
   selectEntryByPath,
+  selectIsEditing,
   selectIsFetching,
 } from '@/core/reducers/entries';
 import { selectCustomPath } from '@/core/reducers/entryDraft';
@@ -567,11 +568,15 @@ export function deleteLocalBackup(collection: Collection, slug: string) {
  */
 
 /**
- * `continuedLoadId` is only for a load that continues another one, such as an
- * editorial workflow entry that turns out to be published: it keeps the
- * original's place, so whatever superseded the original supersedes it too.
+ * Loads an entry and opens it in the editor.
+ *
+ * `continuedLoadId` continues the load of an editorial workflow entry that turns
+ * out to be published: it keeps the original's place, so whatever superseded the
+ * original supersedes it too. With `null` the entry is only refreshed in the
+ * store: for when the user is elsewhere, and opening it would replace the draft
+ * they are working on.
  */
-export function loadEntry(collection: Collection, slug: string, continuedLoadId?: number) {
+export function loadEntry(collection: Collection, slug: string, continuedLoadId?: number | null) {
   return async (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {
     const queryKey = `entry/${collection.name}/${slug}`;
     const entriesState = getState().entries;
@@ -584,12 +589,12 @@ export function loadEntry(collection: Collection, slug: string, continuedLoadId?
       existing && !existing.error && !existing.isFetching && isCompleteEntry(existing)
       && queryCore.isFresh(queryKey)
     ) {
-      dispatch(createDraftFromEntry(existing, continuedLoadId));
+      if (continuedLoadId !== null) dispatch(createDraftFromEntry(existing, continuedLoadId));
       return;
     }
 
     // Before any await, so a draft the user moves on to meanwhile supersedes it.
-    const loadId = continuedLoadId ?? dispatch(draftLoadRequested()).payload.loadId;
+    const loadId = continuedLoadId === undefined ? dispatch(draftLoadRequested()).payload.loadId : continuedLoadId;
     await waitForMediaLibraryToLoad(dispatch, getState());
     dispatch(entryLoading(collection, slug));
 
@@ -609,7 +614,7 @@ export function loadEntry(collection: Collection, slug: string, continuedLoadId?
       // `''`, etc.) are left untouched by `createEmptyDraftData`.
       const backfilledEntry = withDefaultsBackfilled(collection, loadedEntry);
       dispatch(entryLoaded(collection, backfilledEntry));
-      dispatch(createDraftFromEntry(backfilledEntry, loadId));
+      if (loadId !== null) dispatch(createDraftFromEntry(backfilledEntry, loadId));
     } catch (error: unknown) {
       dispatch(
         addNotification({
@@ -1112,9 +1117,15 @@ export function persistEntry(collection: Collection) {
         if (collection.nested != null || backend.implementation?.reloadEntriesAfterPersist) {
           await dispatch(loadEntries(collection));
         }
+        // Compared by key: a new entry the user started meanwhile has no slug yet.
+        const isSameDraft = () => getState().entryDraft.key === entryDraft.key;
         if (entry.slug !== newSlug) {
-          await dispatch(loadEntry(collection, newSlug));
-          navigateToEntry(collection.name, newSlug);
+          const isOpen = isSameDraft();
+          await dispatch(loadEntry(collection, newSlug, isOpen ? undefined : null));
+          // The reload replaces the draft, unless it failed or the user left meanwhile.
+          if (isOpen && (isSameDraft() || selectIsEditing(getState().entryDraft, collection.name, newSlug))) {
+            navigateToEntry(collection.name, newSlug);
+          }
         }
       })
       .catch((error: Error) => {

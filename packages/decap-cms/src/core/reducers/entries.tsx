@@ -708,4 +708,14 @@ export function selectEditingDraft(state: EntryDraft) {
   return entry && Object.keys(entry).length > 0;
 }
 
+/**
+ * Whether this entry is the one open in the editor right now. Publishing and
+ * saving take as long as the backend does, and the user may be in another entry
+ * by the time they finish: reloading the entry then would replace that one's
+ * draft, with anything typed in it.
+ */
+export function selectIsEditing(state: EntryDraft | undefined, collectionName: string, slug: string) {
+  return state?.entry?.collection === collectionName && state.entry.slug === slug;
+}
+
 export default entries;

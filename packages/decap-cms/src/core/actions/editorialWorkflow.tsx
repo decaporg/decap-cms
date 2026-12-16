@@ -9,7 +9,7 @@ import {
   isPublishAtDue,
   setScheduledPublishAt,
 } from '@/core/lib/scheduledPublish';
-import { selectEditingDraft } from '@/core/reducers/entries';
+import { selectIsEditing } from '@/core/reducers/entries';
 import {
   selectEntry,
   selectPublishedSlugs,
@@ -275,11 +275,12 @@ function unpublishedEntryPublishUnscheduled(collection: string, slug: string) {
  * Exported Thunk Action Creators
  */
 
-export function loadUnpublishedEntry(collection: Collection, slug: string) {
+/** With `null` as `continuedLoadId`, only refreshes the entry; see `loadEntry`. */
+export function loadUnpublishedEntry(collection: Collection, slug: string, continuedLoadId?: null) {
   return async (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {
     // Before any await; see `draftLoadRequested`. A redirect to `loadEntry`
     // passes this id on, so a backup restored meanwhile still wins.
-    const { loadId } = dispatch(draftLoadRequested()).payload;
+    const loadId = continuedLoadId === undefined ? dispatch(draftLoadRequested()).payload.loadId : continuedLoadId;
     const state = getState();
     const backend = currentBackend(state.config);
     const entriesLoaded = get(state.editorialWorkflow, 'pages.ids', false);
@@ -312,7 +313,7 @@ export function loadUnpublishedEntry(collection: Collection, slug: string) {
       );
       dispatch(addAssets(assetProxies));
       dispatch(unpublishedEntryLoaded(collection, entry));
-      dispatch(createDraftFromEntry(entry, loadId));
+      if (loadId !== null) dispatch(createDraftFromEntry(entry, loadId));
     } catch (error: unknown) {
       if (
         error instanceof Error
@@ -464,9 +465,14 @@ export function persistUnpublishedEntry(collection: Collection, existingUnpublis
       // Remote edits invalidate it via the freshness controller instead.
       queryCore.invalidateTags([collectionTag(collection.name)]);
 
+      // See `persistEntry`.
+      const isSameDraft = () => getState().entryDraft.key === entryDraft.key;
       if (entry.slug !== newSlug) {
-        await dispatch(loadUnpublishedEntry(collection, newSlug));
-        navigateToEntry(collection.name, newSlug);
+        const isOpen = isSameDraft();
+        await dispatch(loadUnpublishedEntry(collection, newSlug, isOpen ? undefined : null));
+        if (isOpen && (isSameDraft() || selectIsEditing(getState().entryDraft, collection.name, newSlug))) {
+          navigateToEntry(collection.name, newSlug);
+        }
       }
     } catch (error: unknown) {
       dispatch(
@@ -601,15 +607,17 @@ export function publishUnpublishedEntry(collectionName: string, slug: string) {
         entryTag(collectionName, slug),
       ]);
       const collection = collections[collectionName];
+      const isOpen = selectIsEditing(getState().entryDraft, collectionName, slug);
+      const loadId = isOpen ? undefined : null;
       if (collection.nested != null) {
         dispatch(loadEntries(collection));
         const newSlug = slugFromCustomPath(collection, entry.path);
-        dispatch(loadEntry(collection, newSlug));
-        if (slug !== newSlug && selectEditingDraft(state.entryDraft)) {
+        dispatch(loadEntry(collection, newSlug, loadId));
+        if (slug !== newSlug && isOpen) {
           navigateToEntry(collection.name, newSlug);
         }
       } else {
-        return dispatch(loadEntry(collection, slug));
+        return dispatch(loadEntry(collection, slug, loadId));
       }
     } catch (error: unknown) {
       dispatch(
@@ -743,7 +751,8 @@ export function unpublishPublishedEntry(collection: Collection, slug: string) {
       .then(() => {
         dispatch(unpublishedEntryPersisted(collection, entry));
         dispatch(entryDeleted(collection, slug));
-        dispatch(loadUnpublishedEntry(collection, slug));
+        const isOpen = selectIsEditing(getState().entryDraft, collection.name, slug);
+        dispatch(loadUnpublishedEntry(collection, slug, isOpen ? undefined : null));
         queryCore.invalidateTags([
           collectionTag(collection.name),
           entryTag(collection.name, slug),
