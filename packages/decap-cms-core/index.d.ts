@@ -561,17 +561,25 @@ declare module 'decap-cms-core' {
     fieldsMetaData: Map<string, any>;
   }
 
+  /**
+   * The value a new entry gets for a field using the widget when the field has no
+   * `default` in its config, or a function that receives the field and returns it.
+   */
+  export type CmsWidgetDefault<T = any> = T | ((field: Map<string, any>) => T);
+
   export interface CmsWidgetParam<T = any> {
     name: string;
     controlComponent: CmsWidgetControlProps<T>;
     previewComponent?: CmsWidgetPreviewProps<T>;
     globalStyles?: any;
+    default?: CmsWidgetDefault<T>;
   }
 
   export interface CmsWidget<T = any> {
     control: CmsWidgetControlProps<T>;
     preview?: CmsWidgetPreviewProps<T>;
     globalStyles?: any;
+    default?: CmsWidgetDefault<T>;
   }
 
   export type CmsWidgetValueSerializer = any; // TODO: type properly

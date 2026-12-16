@@ -1,5 +1,5 @@
 import { fromJS, List, Map, Set } from 'immutable';
-import isEqual from 'lodash/isEqual';
+import isEmpty from 'lodash/isEmpty';
 import { Cursor } from 'decap-cms-lib-util';
 
 import { selectCollectionEntriesCursor } from '../reducers/cursors';
@@ -15,6 +15,7 @@ import { selectIntegration, selectPublishedSlugs } from '../reducers';
 import { getIntegrationProvider } from '../integrations';
 import { currentBackend, safeEntryLabel } from '../backend';
 import { serializeValues } from '../lib/serializeEntryValues';
+import { resolveWidget } from '../lib/registry';
 import { createEntry } from '../valueObjects/Entry';
 import { createAssetProxy } from '../valueObjects/AssetProxy';
 import ValidationErrorTypes from '../constants/validationErrorTypes';
@@ -889,11 +890,35 @@ interface DraftEntryData {
     | (string | DraftEntryData | boolean | List<unknown>)[];
 }
 
-export function createEmptyDraftData(
+/**
+ * The value a widget gives a new field that has no `default` in its config, e.g.
+ * `false` for the boolean widget, which shows as off when it has no value.
+ */
+function getWidgetDefault(field: EntryField) {
+  const widgetDefault = resolveWidget(field.get('widget'))?.default;
+  if (typeof widgetDefault !== 'function') {
+    return widgetDefault ?? null;
+  }
+  try {
+    return widgetDefault(field) ?? null;
+  } catch (error) {
+    console.error(`The default of widget "${field.get('widget')}" failed:`, error);
+    return null;
+  }
+}
+
+interface DraftDefaults {
+  data: DraftEntryData;
+  // Whether any value came from a `default` in the config, not from a widget.
+  fromConfig: boolean;
+}
+
+function createDraftDefaults(
   fields: EntryFields,
-  skipField: (field: EntryField) => boolean = () => false,
-) {
-  return fields.reduce(
+  skipField: (field: EntryField) => boolean,
+): DraftDefaults {
+  let fromConfig = false;
+  const data = fields.reduce(
     (
       reduction: DraftEntryData | string | undefined | boolean | List<unknown>,
       value: EntryField | undefined | boolean,
@@ -910,38 +935,57 @@ export function createEmptyDraftData(
       const name = item.get('name');
       const defaultValue = item.get('default', null);
 
-      function isEmptyDefaultValue(val: unknown) {
-        return [[{}], {}].some(e => isEqual(val, e));
-      }
-
       const hasSubfields = List.isList(subfields) || Map.isMap(subfields);
       if (hasSubfields) {
         if (list && List.isList(defaultValue)) {
           acc[name] = defaultValue;
-        } else {
-          const asList = List.isList(subfields)
-            ? (subfields as EntryFields)
-            : List([subfields as EntryField]);
+          fromConfig = true;
+          return acc;
+        }
 
-          const subDefaultValue = list
-            ? [createEmptyDraftData(asList, skipField)]
-            : createEmptyDraftData(asList, skipField);
+        const asList = List.isList(subfields)
+          ? (subfields as EntryFields)
+          : List([subfields as EntryField]);
+        const sub = createDraftDefaults(asList, skipField);
 
-          if (!isEmptyDefaultValue(subDefaultValue)) {
-            acc[name] = subDefaultValue;
-          }
+        // Config defaults create the object or list item, and widget defaults then fill
+        // in its other fields. Widget defaults alone fill in a required object, but never
+        // add an optional object or a list item.
+        if (sub.fromConfig) {
+          acc[name] = list ? [sub.data] : sub.data;
+          fromConfig = true;
+        } else if (!list && item.get('required', true) !== false && !isEmpty(sub.data)) {
+          acc[name] = sub.data;
         }
         return acc;
       }
 
-      if (defaultValue !== null) {
-        acc[name] = defaultValue;
+      // An explicit `default: null` keeps the field empty.
+      if (item.has('default')) {
+        if (defaultValue !== null) {
+          acc[name] = defaultValue;
+          fromConfig = true;
+        }
+        return acc;
       }
 
+      const widgetDefault = getWidgetDefault(item);
+      if (widgetDefault !== null) {
+        acc[name] = widgetDefault;
+      }
       return acc;
     },
     {} as DraftEntryData,
-  );
+  ) as DraftEntryData;
+
+  return { data, fromConfig };
+}
+
+export function createEmptyDraftData(
+  fields: EntryFields,
+  skipField: (field: EntryField) => boolean = () => false,
+) {
+  return createDraftDefaults(fields, skipField).data;
 }
 
 function createEmptyDraftI18nData(collection: Collection, dataFields: EntryFields) {
