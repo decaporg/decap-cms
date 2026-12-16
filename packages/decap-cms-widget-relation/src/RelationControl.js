@@ -602,9 +602,12 @@ export default class RelationControl extends Component {
         callback(uniq);
       })
       .catch(error => {
-        // Nothing is cached for this term, so the next keystroke retries.
         console.error('Failed to load options:', error);
-        callback([]);
+        // No argument rather than `[]`: react-select's `cacheOptions` stores any
+        // truthy result per input, and an empty array is truthy, so `[]` would
+        // pin "No options" to this term and retyping it would never ask again.
+        // RelationCache has not stored the failure either, so the retry is real.
+        callback();
       });
   }, 500);
 

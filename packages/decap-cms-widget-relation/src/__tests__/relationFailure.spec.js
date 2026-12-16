@@ -114,6 +114,31 @@ describe('relation options after a failed query', () => {
     });
   });
 
+  // react-select keeps its own per-term cache (`cacheOptions`) on top of
+  // RelationCache, and it stores any truthy result — an empty array included.
+  // A failed search must not leave "No options" pinned to that term.
+  it('retries a search term that failed when it is typed again', async () => {
+    const query = jest.fn((forID, collection, searchFields, term) =>
+      term === 'Post' && query.mock.calls.filter(c => c[3] === 'Post').length === 1
+        ? failedQuery()
+        : succeededQuery(),
+    );
+
+    const { input, getByText } = setup(query);
+    await waitFor(() => expect(query).toHaveBeenCalledTimes(1));
+
+    fireEvent.change(input, { target: { value: 'Post' } });
+    await waitFor(() => expect(query.mock.calls.filter(c => c[3] === 'Post')).toHaveLength(1));
+
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.change(input, { target: { value: 'Post' } });
+
+    await waitFor(() => {
+      expect(query.mock.calls.filter(c => c[3] === 'Post')).toHaveLength(2);
+      expect(getByText('Post # 1')).toBeInTheDocument();
+    });
+  });
+
   // Without this the menu says "No options" for the whole of a slow load, which
   // is indistinguishable from the bug being fixed.
   it('says it is loading while the list is in flight', async () => {
