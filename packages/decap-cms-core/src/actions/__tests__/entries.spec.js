@@ -354,75 +354,17 @@ describe('entries', () => {
       });
     });
 
+    // The rules are tested with fieldDefaults in decap-cms-lib-widgets; these cover the registry.
     describe('widget defaults', () => {
       beforeAll(() => {
         function controlComponent() {
           return null;
         }
         registerWidget({ name: 'boolean', controlComponent, default: false });
-        registerWidget({ name: 'counter', controlComponent, default: field => field.get('min') });
-        registerWidget({
-          name: 'broken',
-          controlComponent,
-          default: () => {
-            throw new Error('broken');
-          },
-        });
         registerWidget('toggle', 'boolean');
       });
 
-      it('should keep a field empty when its default is explicitly null', () => {
-        const fields = fromJS([{ name: 'published', widget: 'boolean', default: null }]);
-        expect(createEmptyDraftData(fields)).toEqual({});
-      });
-
-      it('should leave a field empty when its widget default throws', () => {
-        jest.spyOn(console, 'error').mockImplementation(() => {});
-        const fields = fromJS([
-          { name: 'other', widget: 'broken' },
-          { name: 'published', widget: 'boolean' },
-        ]);
-        expect(createEmptyDraftData(fields)).toEqual({ published: false });
-        expect(console.error).toHaveBeenCalledTimes(1);
-        console.error.mockRestore();
-      });
-
-      it('should use the default of the widget an alias reuses the control of', () => {
-        const fields = fromJS([{ name: 'published', widget: 'toggle' }]);
-        expect(createEmptyDraftData(fields)).toEqual({ published: false });
-      });
-
-      it('should not add an optional object for widget defaults alone', () => {
-        const fields = fromJS([
-          {
-            name: 'seo',
-            widget: 'object',
-            required: false,
-            fields: [
-              { name: 'title', widget: 'string' },
-              { name: 'noindex', widget: 'boolean' },
-            ],
-          },
-        ]);
-        expect(createEmptyDraftData(fields)).toEqual({});
-      });
-
-      it('should fill in an optional object that has field defaults', () => {
-        const fields = fromJS([
-          {
-            name: 'seo',
-            widget: 'object',
-            required: false,
-            fields: [
-              { name: 'title', widget: 'string', default: 'Title' },
-              { name: 'noindex', widget: 'boolean' },
-            ],
-          },
-        ]);
-        expect(createEmptyDraftData(fields)).toEqual({ seo: { title: 'Title', noindex: false } });
-      });
-
-      it('should use the widget default when the field has no default', () => {
+      it('should use the default of the registered widget', () => {
         const fields = fromJS([
           { name: 'published', widget: 'boolean' },
           { name: 'title', widget: 'string' },
@@ -430,62 +372,19 @@ describe('entries', () => {
         expect(createEmptyDraftData(fields)).toEqual({ published: false });
       });
 
-      it('should call a widget default function with the field', () => {
-        const fields = fromJS([{ name: 'count', widget: 'counter', min: 5 }]);
-        expect(createEmptyDraftData(fields)).toEqual({ count: 5 });
+      it('should use the default of the widget an alias reuses the control of', () => {
+        const fields = fromJS([{ name: 'published', widget: 'toggle' }]);
+        expect(createEmptyDraftData(fields)).toEqual({ published: false });
       });
 
-      it('should prefer the field default over the widget default', () => {
-        const fields = fromJS([{ name: 'published', widget: 'boolean', default: true }]);
-        expect(createEmptyDraftData(fields)).toEqual({ published: true });
-      });
-
-      it('should use widget defaults for object subfields', () => {
+      it('should skip the fields it is told to skip', () => {
         const fields = fromJS([
-          {
-            name: 'post',
-            widget: 'object',
-            fields: [
-              { name: 'title', widget: 'string' },
-              { name: 'published', widget: 'boolean' },
-            ],
-          },
+          { name: 'published', widget: 'boolean' },
+          { name: 'featured', widget: 'boolean', i18n: 'none' },
         ]);
-        expect(createEmptyDraftData(fields)).toEqual({ post: { published: false } });
-      });
-
-      it('should use widget defaults in a list item created from field defaults', () => {
-        const fields = fromJS([
-          {
-            name: 'links',
-            widget: 'list',
-            fields: [
-              { name: 'url', widget: 'string', default: 'https://example.com' },
-              { name: 'external', widget: 'boolean' },
-            ],
-          },
-        ]);
-        expect(createEmptyDraftData(fields)).toEqual({
-          links: [{ url: 'https://example.com', external: false }],
+        expect(createEmptyDraftData(fields, field => field.get('i18n') === 'none')).toEqual({
+          published: false,
         });
-      });
-
-      it('should not add a list item for widget defaults alone', () => {
-        const fields = fromJS([
-          {
-            name: 'links',
-            widget: 'list',
-            fields: [
-              { name: 'url', widget: 'string' },
-              {
-                name: 'options',
-                widget: 'object',
-                fields: [{ name: 'external', widget: 'boolean' }],
-              },
-            ],
-          },
-        ]);
-        expect(createEmptyDraftData(fields)).toEqual({});
       });
     });
   });

@@ -5,7 +5,6 @@ import styled from '@emotion/styled';
 import { css, ClassNames } from '@emotion/react';
 import { List, Map, fromJS } from 'immutable';
 import partial from 'lodash/partial';
-import isEmpty from 'lodash/isEmpty';
 import memoize from 'lodash/memoize';
 import uniqueId from 'lodash/uniqueId';
 import DecapCmsWidgetObject from 'decap-cms-widget-object';
@@ -27,7 +26,7 @@ import {
   lengths,
   FieldLabel,
 } from 'decap-cms-ui-default';
-import { stringTemplate, validations } from 'decap-cms-lib-widgets';
+import { fieldDefaults, stringTemplate, validations } from 'decap-cms-lib-widgets';
 
 import {
   TYPES_KEY,
@@ -313,33 +312,15 @@ export default class ListControl extends Component {
     this.addItem(parsedValue);
   };
 
-  singleDefault = () => {
-    return this.fieldDefault(this.props.field.get('field'));
-  };
+  // Resolves a widget for the shared default helpers, which need one even in tests.
+  resolveWidget = name => this.props.resolveWidget?.(name);
 
-  /**
-   * The `default` from the field's config, or else the default of its widget, such as
-   * `false` for the boolean widget. An explicit `default: null` keeps the field empty.
-   */
-  fieldDefault = field => {
-    if (field.has('default')) {
-      return field.get('default');
-    }
-    const widgetName = field.get('widget');
-    const widgetDefault = this.props.resolveWidget?.(widgetName)?.default;
-    if (typeof widgetDefault !== 'function') {
-      return widgetDefault ?? null;
-    }
-    try {
-      return widgetDefault(field) ?? null;
-    } catch (error) {
-      console.error(`The default of widget "${widgetName}" failed:`, error);
-      return null;
-    }
+  singleDefault = () => {
+    return fieldDefaults.getFieldDefault(this.props.field.get('field'), this.resolveWidget);
   };
 
   multipleDefault = fields => {
-    return this.getFieldsDefault(fields);
+    return fieldDefaults.getFieldsDefaults(fields, this.resolveWidget).data;
   };
 
   handleAddType = (type, typeKey) => {
@@ -351,44 +332,10 @@ export default class ListControl extends Component {
     const selectedType = this.props.field.get(TYPES_KEY).find(f => f.get('name') === type);
     const fields = selectedType.get('fields') || [selectedType.get('field')];
 
-    return this.getFieldsDefault(fields, { [typeKey]: type });
-  };
-
-  getFieldsDefault = (fields, initialValue = {}) => {
-    return this.getFieldsDefaults(fields, initialValue).value;
-  };
-
-  // Also reports whether any value came from a `default` in the config, not from a widget.
-  getFieldsDefaults = (fields, initialValue = {}) => {
-    let fromConfig = false;
-    const value = fields.reduce((acc, item) => {
-      const subfields = item.get('field') || item.get('fields');
-      const object = item.get('widget') == 'object';
-      const name = item.get('name');
-
-      if (object && (List.isList(subfields) || Map.isMap(subfields))) {
-        const sub = this.getFieldsDefaults(List.isList(subfields) ? subfields : [subfields]);
-        // Widget defaults alone fill in a required object, but not an optional one.
-        if (sub.fromConfig) {
-          acc[name] = sub.value;
-          fromConfig = true;
-        } else if (item.get('required', true) !== false && !isEmpty(sub.value)) {
-          acc[name] = sub.value;
-        }
-        return acc;
-      }
-
-      if (item.get('default', null) !== null) {
-        fromConfig = true;
-      }
-      const defaultValue = this.fieldDefault(item);
-      if (defaultValue !== null) {
-        acc[name] = defaultValue;
-      }
-
-      return acc;
-    }, initialValue);
-    return { value, fromConfig };
+    return {
+      [typeKey]: type,
+      ...fieldDefaults.getFieldsDefaults(fields, this.resolveWidget).data,
+    };
   };
 
   addItem = parsedValue => {
