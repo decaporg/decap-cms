@@ -958,6 +958,33 @@ describe('ListControl', () => {
       console.error.mockRestore();
     });
 
+    it('should give a new item the nested list items a new entry would get', () => {
+      const field = fromJS({
+        name: 'plans',
+        label: 'Plans',
+        fields: [
+          { name: 'name', widget: 'string' },
+          {
+            name: 'features',
+            widget: 'list',
+            fields: [
+              { name: 'label', widget: 'string', default: 'Feature' },
+              { name: 'included', widget: 'boolean' },
+            ],
+          },
+        ],
+      });
+      const { getByText } = render(
+        <ListControl {...props} resolveWidget={resolveWidget} field={field} value={fromJS([])} />,
+      );
+
+      fireEvent.click(getByText('editor.editorWidgets.list.add'));
+
+      expect(props.onChange).toHaveBeenCalledWith(
+        fromJS([{ features: [{ label: 'Feature', included: false }] }]),
+      );
+    });
+
     it('should use the widget default for a new item of a single field list', () => {
       const field = fromJS({
         name: 'list',

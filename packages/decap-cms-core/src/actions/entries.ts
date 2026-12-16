@@ -1,6 +1,6 @@
-import { fromJS, List, Map, Set } from 'immutable';
-import isEmpty from 'lodash/isEmpty';
+import { fromJS, List, Set } from 'immutable';
 import { Cursor } from 'decap-cms-lib-util';
+import { fieldDefaults } from 'decap-cms-lib-widgets';
 
 import { selectCollectionEntriesCursor } from '../reducers/cursors';
 import {
@@ -32,6 +32,7 @@ import { addNotification } from './notifications';
 import { notifyEntrySaved } from './deployStatus';
 import { FILES } from '../constants/collectionTypes';
 
+import type { Map } from 'immutable';
 import type { ImplementationMediaFile, Note, IssueChange } from 'decap-cms-lib-util';
 import type { AnyAction } from 'redux';
 import type { ThunkDispatch } from 'redux-thunk';
@@ -890,102 +891,17 @@ interface DraftEntryData {
     | (string | DraftEntryData | boolean | List<unknown>)[];
 }
 
-/**
- * The value a widget gives a new field that has no `default` in its config, e.g.
- * `false` for the boolean widget, which shows as off when it has no value.
- */
-function getWidgetDefault(field: EntryField) {
-  const widgetDefault = resolveWidget(field.get('widget'))?.default;
-  if (typeof widgetDefault !== 'function') {
-    return widgetDefault ?? null;
-  }
-  try {
-    return widgetDefault(field) ?? null;
-  } catch (error) {
-    console.error(`The default of widget "${field.get('widget')}" failed:`, error);
-    return null;
-  }
-}
-
-interface DraftDefaults {
-  data: DraftEntryData;
-  // Whether any value came from a `default` in the config, not from a widget.
-  fromConfig: boolean;
-}
-
-function createDraftDefaults(
-  fields: EntryFields,
-  skipField: (field: EntryField) => boolean,
-): DraftDefaults {
-  let fromConfig = false;
-  const data = fields.reduce(
-    (
-      reduction: DraftEntryData | string | undefined | boolean | List<unknown>,
-      value: EntryField | undefined | boolean,
-    ) => {
-      const acc = reduction as DraftEntryData;
-      const item = value as EntryField;
-
-      if (skipField(item)) {
-        return acc;
-      }
-
-      const subfields = item.get('field') || item.get('fields');
-      const list = item.get('widget') == 'list';
-      const name = item.get('name');
-      const defaultValue = item.get('default', null);
-
-      const hasSubfields = List.isList(subfields) || Map.isMap(subfields);
-      if (hasSubfields) {
-        if (list && List.isList(defaultValue)) {
-          acc[name] = defaultValue;
-          fromConfig = true;
-          return acc;
-        }
-
-        const asList = List.isList(subfields)
-          ? (subfields as EntryFields)
-          : List([subfields as EntryField]);
-        const sub = createDraftDefaults(asList, skipField);
-
-        // Config defaults create the object or list item, and widget defaults then fill
-        // in its other fields. Widget defaults alone fill in a required object, but never
-        // add an optional object or a list item.
-        if (sub.fromConfig) {
-          acc[name] = list ? [sub.data] : sub.data;
-          fromConfig = true;
-        } else if (!list && item.get('required', true) !== false && !isEmpty(sub.data)) {
-          acc[name] = sub.data;
-        }
-        return acc;
-      }
-
-      // An explicit `default: null` keeps the field empty.
-      if (item.has('default')) {
-        if (defaultValue !== null) {
-          acc[name] = defaultValue;
-          fromConfig = true;
-        }
-        return acc;
-      }
-
-      const widgetDefault = getWidgetDefault(item);
-      if (widgetDefault !== null) {
-        acc[name] = widgetDefault;
-      }
-      return acc;
-    },
-    {} as DraftEntryData,
-  ) as DraftEntryData;
-
-  return { data, fromConfig };
-}
-
 export function createEmptyDraftData(
   fields: EntryFields,
   skipField: (field: EntryField) => boolean = () => false,
 ) {
-  return createDraftDefaults(fields, skipField).data;
+  // Core types fields as records; the shared helper reads them as plain maps.
+  const { data } = fieldDefaults.getFieldsDefaults(
+    fields as unknown as List<Map<string, unknown>>,
+    resolveWidget,
+    field => skipField(field as unknown as EntryField),
+  );
+  return data as DraftEntryData;
 }
 
 function createEmptyDraftI18nData(collection: Collection, dataFields: EntryFields) {
