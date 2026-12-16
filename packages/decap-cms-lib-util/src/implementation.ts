@@ -3,7 +3,7 @@ import unionBy from 'lodash/unionBy';
 import sortBy from 'lodash/sortBy';
 
 import { basename } from './path';
-import { getFileKey, getFileMetadataKey } from './API';
+import { getCachedMetadata, getFileKey } from './API';
 
 import type { Semaphore } from 'semaphore';
 import type Cursor from './Cursor';
@@ -383,24 +383,28 @@ export async function entriesByFiles(
   readFile: ReadFile,
   readFileMetadata: ReadFileMetadata,
   apiName: string,
-  batch?: { localForage: LocalForage; read: CustomFetchFunc },
+  batch?: {
+    localForage: LocalForage;
+    read: CustomFetchFunc;
+    metadataKey: (path: string) => string;
+  },
 ) {
   if (!batch || !files.every(file => file.id)) {
     return fetchFiles(files, readFile, readFileMetadata, apiName);
   }
 
   const entries = new Map<string, ImplementationEntry>();
-  const { localForage } = batch;
+  const { localForage, metadataKey } = batch;
   const uncached = await Promise.all(
     files.map(async file => {
       const [data, metadata] = await Promise.all([
         localForage.getItem<string>(getFileKey(file.id!, true)),
-        localForage.getItem<FileMetadata>(getFileMetadataKey(file.id!)),
+        getCachedMetadata(localForage, metadataKey(file.path), file.id!),
       ]).catch(() => [null, null] as const);
       if (data != null && metadata) {
         entries.set(file.path, { file: { ...file, ...metadata }, data });
       }
-      return data == null && metadata == null;
+      return metadata == null;
     }),
   );
   const missing = files.filter((_, index) => uncached[index]);
@@ -413,13 +417,13 @@ export async function entriesByFiles(
         entries.set(path, entry);
         return [
           localForage.setItem(getFileKey(id!, true), entry.data),
-          localForage.setItem(getFileMetadataKey(id!), { author, updatedOn }),
+          localForage.setItem(metadataKey(path), { id, metadata: { author, updatedOn } }),
         ];
       }),
     );
   }
 
-  // The ordinary readers fill partial cache hits and any gaps in the batch.
+  // The ordinary readers fill missing content and any gaps in the batch.
   const remaining = files.filter(file => !entries.has(file.path));
   const fallback = await fetchFiles(remaining, readFile, readFileMetadata, apiName);
   fallback.forEach(entry => entries.set(entry.file.path, entry));

@@ -10,6 +10,7 @@ import {
   APIError,
   Cursor,
   readFile,
+  entriesByFiles,
   CMS_BRANCH_PREFIX,
   generateContentKey,
   isCMSLabel,
@@ -31,6 +32,7 @@ import {
 import { dirname } from 'path';
 import { Base64 } from 'js-base64';
 import { Map } from 'immutable';
+import chunk from 'lodash/chunk';
 import flow from 'lodash/flow';
 import partial from 'lodash/partial';
 import result from 'lodash/result';
@@ -39,7 +41,6 @@ import trimStart from 'lodash/trimStart';
 const NO_CACHE = 'no-cache';
 import * as queries from './queries';
 
-import type { ApolloQueryResult } from 'apollo-client';
 import type { NormalizedCacheObject } from 'apollo-cache-inmemory';
 import type {
   ApiRequest,
@@ -212,13 +213,6 @@ export function getMaxAccess(groups: { group_access_level: number }[]) {
   }, groups[0]);
 }
 
-function batch<T>(items: T[], maxPerBatch: number, action: (items: T[]) => void) {
-  for (let index = 0; index < items.length; index = index + maxPerBatch) {
-    const itemsSlice = items.slice(index, index + maxPerBatch);
-    action(itemsSlice);
-  }
-}
-
 export default class API {
   apiRoot: string;
   graphQLAPIRoot: string;
@@ -386,6 +380,10 @@ export default class API {
     return content;
   };
 
+  private metadataKey(path: string, view: 'page' | 'all' = 'page') {
+    return JSON.stringify(['gitlab', this.apiRoot, this.repo, this.branch, view, path]);
+  }
+
   async readFileMetadata(path: string, sha: string | null | undefined) {
     const fetchFileMetadata = async () => {
       try {
@@ -402,8 +400,7 @@ export default class API {
         return { author: '', updatedOn: '' };
       }
     };
-    const fileMetadata = await readFileMetadata(sha, fetchFileMetadata, localForage);
-    return fileMetadata;
+    return readFileMetadata(sha, fetchFileMetadata, localForage, this.metadataKey(path));
   }
 
   getCursorFromHeaders = (headers: Headers) => {
@@ -495,7 +492,10 @@ export default class API {
     return files;
   };
 
-  readPageGraphQL = async (files: ImplementationFile[]): Promise<ImplementationEntry[]> => {
+  private async readEntryBatches(
+    files: ImplementationFile[],
+    view: 'page' | 'all',
+  ): Promise<ImplementationEntry[]> {
     if (this.batchUnsupported) return [];
 
     type PageBlob = {
@@ -504,14 +504,22 @@ export default class API {
       rawBlob: string | null;
       storedExternally: boolean;
     };
-    type Commit = { authorName: string; authorEmail: string; authoredDate: string };
+    type Commit = {
+      authorName: string;
+      authorEmail: string;
+      authoredDate: string;
+      author?: { name: string; username: string; publicEmail: string };
+    };
     type Repository = {
       blobs: { nodes: PageBlob[] };
       [tree: `tree${number}`]: { lastCommit: Commit | null };
     };
 
     const readBatch = async (slice: ImplementationFile[]) => {
-      const { query, variables } = queries.entryPage(slice.map(file => file.path));
+      const { query, variables } = queries.entryPage(
+        slice.map(file => file.path),
+        view === 'all',
+      );
       const { data, errors } = await withBackoff(
         this,
         () =>
@@ -529,7 +537,9 @@ export default class API {
           ({ extensions, message }) =>
             extensions?.code === 'undefinedField' ||
             extensions?.code === 'GRAPHQL_VALIDATION_FAILED' ||
-            /complexity|doesn't exist on type|cannot query field/i.test(message),
+            /complexity (of|limit)|max complexity|doesn't exist on type|cannot query field/i.test(
+              message,
+            ),
         );
       }
       const repository = data?.project?.repository;
@@ -549,103 +559,42 @@ export default class API {
           return [];
         }
 
-        const author = commit.authorName || commit.authorEmail;
-        // Summary templates see the REST timestamp, including milliseconds.
-        const updatedOn = commit.authoredDate.replace(/(:\d\d)(Z|[+-]\d\d:\d\d)$/, '$1.000$2');
+        // Search already uses the GitLab profile. Collection summaries
+        // expect the commit author and the REST timestamp, including milliseconds.
+        const profile = commit.author;
+        const author =
+          profile?.name ||
+          profile?.username ||
+          profile?.publicEmail ||
+          commit.authorName ||
+          commit.authorEmail;
+        const updatedOn =
+          view === 'all'
+            ? commit.authoredDate
+            : commit.authoredDate.replace(/(:\d\d)(Z|[+-]\d\d:\d\d)$/, '$1.000$2');
         return [{ file: { ...file, author, updatedOn }, data: blob.rawBlob }];
       });
     };
 
-    const requests: Promise<ImplementationEntry[]>[] = [];
-    batch(files, MAX_COMMITS_PER_QUERY, slice => requests.push(readBatch(slice)));
-    const results = await Promise.allSettled(requests);
+    const results = await Promise.allSettled(chunk(files, MAX_COMMITS_PER_QUERY).map(readBatch));
     return results.flatMap(result => {
       if (result.status === 'fulfilled') return result.value;
       // REST may work even when the GraphQL endpoint is unreachable. Don't
       // fan out after an auth failure or an exhausted rate-limit retry.
-      const error = result.reason.networkError;
+      const error = result.reason?.networkError ?? result.reason;
       if ([401, 403, 429].includes(error?.statusCode) || isPermanentAccessTokenError(error)) {
         throw result.reason;
       }
       return [];
     });
-  };
+  }
 
-  readFilesGraphQL = async (files: ImplementationFile[]) => {
-    const paths = files.map(({ path }) => path);
-
-    type BlobResult = {
-      project: { repository: { blobs: { nodes: { id: string; data: string }[] } } };
-    };
-
-    const blobPromises: Promise<ApolloQueryResult<BlobResult>>[] = [];
-    batch(paths, 90, slice => {
-      blobPromises.push(
-        this.graphQLClient!.query({
-          query: queries.blobs,
-          variables: {
-            repo: this.repo,
-            branch: this.branch,
-            paths: slice,
-          },
-          fetchPolicy: 'cache-first',
-        }),
-      );
+  readFilesGraphQL = (files: ImplementationFile[], view: 'page' | 'all' = 'all') =>
+    entriesByFiles(files, this.readFile, this.readFileMetadata.bind(this), API_NAME, {
+      localForage,
+      metadataKey: path => this.metadataKey(path, view),
+      read: missing => this.readEntryBatches(missing, view),
     });
-
-    type LastCommit = {
-      id: string;
-      authoredDate: string;
-      authorName: string;
-      author?: {
-        name: string;
-        username: string;
-        publicEmail: string;
-      };
-    };
-
-    type CommitResult = {
-      project: { repository: { [tree: string]: { lastCommit: LastCommit } } };
-    };
-
-    const commitPromises: Promise<ApolloQueryResult<CommitResult>>[] = [];
-    batch(paths, MAX_COMMITS_PER_QUERY, slice => {
-      commitPromises.push(
-        this.graphQLClient!.query({
-          query: queries.lastCommits(slice),
-          variables: {
-            repo: this.repo,
-            branch: this.branch,
-          },
-          fetchPolicy: 'cache-first',
-        }),
-      );
-    });
-
-    const [blobsResults, commitsResults] = await Promise.all([
-      (await Promise.all(blobPromises)).map(result => result.data.project.repository.blobs.nodes),
-      (
-        await Promise.all(commitPromises)
-      ).map(
-        result =>
-          Object.values(result.data.project.repository)
-            .map(({ lastCommit }) => lastCommit)
-            .filter(Boolean) as LastCommit[],
-      ),
-    ]);
-
-    const blobs = blobsResults.flat().map(result => result.data) as string[];
-    const metadata = commitsResults.flat().map(({ author, authoredDate, authorName }) => ({
-      author: author ? author.name || author.username || author.publicEmail : authorName,
-      updatedOn: authoredDate,
-    }));
-
-    const filesWithData = files.map((file, index) => ({
-      file: { ...file, ...metadata[index] },
-      data: blobs[index],
-    }));
-    return filesWithData;
-  };
 
   listAllFiles = async (path: string, recursive = false, branch = this.branch) => {
     if (this.graphQLClient) {

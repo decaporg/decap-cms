@@ -360,12 +360,12 @@ export default class GitLab implements Implementation {
   }
 
   entriesByFiles(files: ImplementationFile[]) {
+    if (this.api!.graphQLClient) return this.api!.readFilesGraphQL(files, 'page');
     return entriesByFiles(
       files,
       this.api!.readFile.bind(this.api!),
       this.api!.readFileMetadata.bind(this.api),
       API_NAME,
-      this.api!.graphQLClient ? { localForage, read: this.api!.readPageGraphQL } : undefined,
     );
   }
 

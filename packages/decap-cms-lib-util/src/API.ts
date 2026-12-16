@@ -283,25 +283,28 @@ export type FileMetadata = {
   updatedOn: string;
 };
 
-export function getFileMetadataKey(id: string) {
-  return `gh.${id}.meta`;
+// A blob can occur at several paths, each with its own last commit. For
+// path-aware backends keep only the most recently seen revision at that path.
+export async function getCachedMetadata(localForage: LocalForage, key: string, id: string) {
+  const cached = await localForage.getItem<{ id: string; metadata: FileMetadata }>(key);
+  return cached?.id === id ? cached.metadata : null;
 }
 
 export async function readFileMetadata(
   id: string | null | undefined,
   fetchMetadata: () => Promise<FileMetadata>,
   localForage: LocalForage,
+  pathKey?: string,
 ) {
-  const key = id ? getFileMetadataKey(id) : null;
-  const cached = key && (await localForage.getItem<FileMetadata>(key));
-  if (cached) {
-    return cached;
-  }
+  if (!id) return fetchMetadata();
+  const key = pathKey || `gh.${id}.meta`;
+  const cached = pathKey
+    ? await getCachedMetadata(localForage, key, id)
+    : await localForage.getItem<FileMetadata>(key);
+  if (cached) return cached;
 
   const metadata = await fetchMetadata();
-  if (key) {
-    await localForage.setItem<FileMetadata>(key, metadata);
-  }
+  await localForage.setItem(key, pathKey ? { id, metadata } : metadata);
   return metadata;
 }
 
