@@ -944,10 +944,10 @@ export default class API {
   async getStatuses(collectionName: string, slug: string) {
     const contentKey = this.generateContentKey(collectionName, slug);
     const branch = branchFromContentKey(contentKey);
-    const pullRequest = await this.getBranchPullRequest(branch);
-    const sha = pullRequest.head.sha;
+    // The branch, not the pull request: GitHub updates a PR's head.sha a while after a push.
+    const { commit } = await this.getBranch(branch);
     const resp: { statuses: GitHubCommitStatus[] } = await this.request(
-      `${this.originRepoURL}/commits/${sha}/status`,
+      `${this.originRepoURL}/commits/${commit.sha}/status`,
     );
     return resp.statuses.map(s => ({
       context: s.context,
