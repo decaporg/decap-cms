@@ -89,7 +89,7 @@ catalog:
   'dnd-core': '^16.0.1'
   'dotenv': '^17.4.2'
   'dprint': '^0.55.2'
-  'effect': '4.0.0-beta.66'
+  'effect': '^4.2.1'
   'esbuild': '^0.28.1'
   'eslint': '^10.7.0'
   'eslint-config-prettier': '^10.1.8'
