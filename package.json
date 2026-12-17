@@ -42,5 +42,10 @@
   "packageManager": "pnpm@9.15.9",
   "engines": {
     "node": ">=24 <25"
+  },
+  "pnpm": {
+    "overrides": {
+      "trim@<0.0.3": "0.0.3"
+    }
   }
 }

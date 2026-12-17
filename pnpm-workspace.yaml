@@ -11,10 +11,6 @@ packages:
   # package does not carry them. See restructure.md.
   - 'extensions/widgets/*'
 
-overrides:
-  jsdom: "^29.1.1"
-  stylus: "-"
-
 # Single source of truth for dependency versions: every dependencies/
 # devDependencies entry in the workspace resolves via "catalog:".
 # peerDependencies stay literal in packages/decap-cms/package.json - they are
