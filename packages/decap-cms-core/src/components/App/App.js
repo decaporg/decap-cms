@@ -17,7 +17,7 @@ import { selectDeployStatusVisible } from '../../reducers/deployStatus';
 import MediaLibrary from '../MediaLibrary/MediaLibrary';
 import { Notifications } from '../UI';
 import { history } from '../../routing/history';
-import { SIMPLE, EDITORIAL_WORKFLOW } from '../../constants/publishModes';
+import { SIMPLE, SIMPLE_DRAFT, EDITORIAL_WORKFLOW } from '../../constants/publishModes';
 import Collection from '../Collection/Collection';
 import Workflow from '../Workflow/Workflow';
 import Deploys from '../Deploys/Deploys';
@@ -81,7 +81,7 @@ export class App extends Component {
     sessionInvalidated: PropTypes.func.isRequired,
     user: PropTypes.object,
     isFetching: PropTypes.bool.isRequired,
-    publishMode: PropTypes.oneOf([SIMPLE, EDITORIAL_WORKFLOW]),
+    publishMode: PropTypes.oneOf([SIMPLE, SIMPLE_DRAFT, EDITORIAL_WORKFLOW]),
     siteId: PropTypes.string,
     useMediaLibrary: PropTypes.bool,
     openMediaLibrary: PropTypes.func.isRequired,

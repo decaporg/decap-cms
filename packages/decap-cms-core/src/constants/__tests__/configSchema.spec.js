@@ -37,6 +37,12 @@ describe('config', () => {
       }).not.toThrowError();
     });
 
+    it('should allow the simple draft publish mode', () => {
+      expect(() => {
+        validateConfig({ ...validConfig, publish_mode: 'simple_draft' });
+      }).not.toThrowError();
+    });
+
     it('should allow supported folder collection slug collision policies', () => {
       expect(() => {
         validateConfig(merge({}, validConfig, { collections: [{ slug_collision: 'reject' }] }));

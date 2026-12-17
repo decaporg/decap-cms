@@ -94,6 +94,39 @@ describe('editorialWorkflow actions', () => {
       });
     });
 
+    it('normalizes review states to draft in simple draft mode', async () => {
+      const { currentBackend } = require('../../backend');
+      const entry = {
+        collection: 'posts',
+        slug: 'slug',
+        status: 'pending_review',
+        mediaFiles: [],
+      };
+      const backend = {
+        unpublishedEntry: jest.fn().mockResolvedValue(entry),
+        unpublishedContentKeys: jest.fn(),
+      };
+      const store = mockStore({
+        config: { publish_mode: 'simple_draft' },
+        collections: fromJS({ posts: { name: 'posts' } }),
+        mediaLibrary: fromJS({ isLoading: false }),
+        editorialWorkflow: fromJS({
+          pages: { keys: ['posts/slug'] },
+          entities: { 'posts.slug': { collection: 'posts', slug: 'slug' } },
+        }),
+      });
+
+      currentBackend.mockReturnValue(backend);
+      const collection = store.getState().collections.get('posts');
+      await store.dispatch(actions.loadUnpublishedEntry(collection, 'slug'));
+
+      const loaded = store.getActions().find(action => action.type === 'UNPUBLISHED_ENTRY_SUCCESS');
+      const draft = store.getActions().find(action => action.type === 'DRAFT_CREATE_FROM_ENTRY');
+      expect(loaded.payload.entry.status).toBe('draft');
+      expect(draft.payload.entry.status).toBe('draft');
+      expect(draft.payload.loadId).toEqual(expect.any(Number));
+    });
+
     it("detects a colleague's draft created since the key set was loaded", () => {
       const { currentBackend } = require('../../backend');
 
@@ -380,6 +413,27 @@ describe('editorialWorkflow actions', () => {
       expect(store.getActions()).toHaveLength(0);
     });
 
+    it('normalizes review states to draft in simple draft mode', async () => {
+      const { currentBackend } = require('../../backend');
+      const backend = {
+        unpublishedEntries: jest.fn().mockResolvedValue({
+          entries: [{ collection: 'posts', slug: 'post', status: 'pending_review' }],
+          pagination: {},
+        }),
+      };
+      const store = mockStore({
+        config: { publish_mode: 'simple_draft' },
+        collections: fromJS({}),
+        editorialWorkflow: fromJS({ pages: {} }),
+      });
+
+      currentBackend.mockReturnValue(backend);
+      store.dispatch(actions.loadUnpublishedEntries(store.getState().collections));
+      await Promise.resolve();
+
+      expect(store.getActions()[1].payload.entries[0].status).toBe('draft');
+    });
+
     it('records a failed load so the collection view can stop retrying', async () => {
       const { currentBackend } = require('../../backend');
       const error = new Error('API_ERROR: 403');
@@ -420,6 +474,42 @@ describe('editorialWorkflow actions', () => {
       store.dispatch(actions.loadUnpublishedEntries(store.getState().collections));
 
       expect(backend.unpublishedEntries).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('unpublishPublishedEntry', () => {
+    it('creates a draft in simple draft mode', async () => {
+      const { currentBackend } = require('../../backend');
+      const backend = {
+        deleteEntry: jest.fn().mockResolvedValue(),
+        persistEntry: jest.fn().mockResolvedValue(),
+        reopenIssueForUnpublishedEntry: jest.fn().mockResolvedValue(),
+        unpublishedContentKeys: jest.fn().mockResolvedValue(['posts/post']),
+        unpublishedEntry: jest.fn().mockResolvedValue({
+          collection: 'posts',
+          slug: 'post',
+          status: 'draft',
+          mediaFiles: [],
+        }),
+      };
+      const store = mockStore({
+        config: { publish_mode: 'simple_draft' },
+        collections: fromJS({ posts: { name: 'posts' } }),
+        entries: fromJS({
+          entities: {
+            'posts.post': { collection: 'posts', slug: 'post', mediaFiles: [] },
+          },
+        }),
+        editorialWorkflow: fromJS({ pages: { keys: ['posts/post'] } }),
+      });
+
+      currentBackend.mockReturnValue(backend);
+      const collection = store.getState().collections.get('posts');
+      await store.dispatch(actions.unpublishPublishedEntry(collection, 'post'));
+
+      expect(backend.persistEntry).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'draft' }),
+      );
     });
   });
 
