@@ -9,7 +9,7 @@
  * CodeMirror test (ROADMAP T2 guidance, matching CodeMirrorEditor.spec.tsx's
  * sibling specs).
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { configure, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,7 +47,9 @@ vi.mock('@/widgets/code/languageLoaders', () => ({
 // Keep the keymap resolution synchronous and side-effect free for the same
 // reason; only 'default' matters to these tests (built-in keymap, no chunk).
 vi.mock('@/widgets/code/keymapLoaders', () => ({
-  getKeymapExtension: vi.fn(async (keyMap: string) => (keyMap === 'default' ? null : { __mockKeymapExtension: keyMap })),
+  getKeymapExtension: vi.fn(async (
+    keyMap: string,
+  ) => (keyMap === 'default' ? null : { __mockKeymapExtension: keyMap })),
 }));
 
 function baseField(overrides: Partial<CmsFieldBase & CmsFieldCode> = {}): CmsFieldBase & CmsFieldCode {
@@ -78,7 +80,11 @@ async function openSettings(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Code widget settings' }));
 }
 
-describe('CodeControl (DCMS-1387)', () => {
+// The settings select renders its options in a popup. With the whole suite
+// running in parallel they can take longer than the default 1 s to appear.
+configure({ asyncUtilTimeout: 5000 });
+
+describe('CodeControl (DCMS-1387)', { timeout: 20_000 }, () => {
   beforeEach(() => {
     localStorage.clear();
     codeMirrorEditorMock.mockClear();

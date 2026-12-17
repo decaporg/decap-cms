@@ -5,7 +5,9 @@ describe('decap-cms/app/bare', () => {
     vi.resetModules();
   });
 
-  it('exports the classic app without eagerly registering extensions or locales', async () => {
+  // Imports the whole app afresh (`resetModules`): about a second alone, longer
+  // than the default 5 s with the rest of the suite running in parallel.
+  it('exports the classic app without eagerly registering extensions or locales', { timeout: 20_000 }, async () => {
     const bareApp = await import('@/app/bare');
     const classicComponents = await import('@/app/components');
     const { getLocale, resolveBackend } = await import('@/core/lib/registry');
