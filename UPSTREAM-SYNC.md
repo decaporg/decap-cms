@@ -76,6 +76,8 @@ Found on the way and fixed, all also in upstream unless noted:
 - The rich text editor's line break didn't render its children, which slate-react reports as an error since Plate 53, and the caret got stuck on it (`a1b5fec48`).
 - The Code Block editor component wasn't registered on v4, so "Code Block" inserted a block with nothing to edit (`7664753a2`). Not in upstream.
 
+Dependency audit (2026-12-17): `pnpm audit` found 74 advisories (3 critical), beyond the ones upstream flagged. Every catalog entry moved to the newest release in its major version (`f210de107`), and effect from 4.0.0-beta.66 to 4.2.1, which drops toml (`686757a8a`). Left: 4 moderate in glob 13 and minimatch 10, development only, through Storybook 10's react-docgen plugin; Storybook 11 drops it.
+
 Not checked against a real backend: the GitLab and Bitbucket token and default branch fixes (#8076, #8077), the GitLab board (#8100) and forks on GitHub (#8103).
 
 ## Ledger
