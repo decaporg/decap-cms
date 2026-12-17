@@ -128,7 +128,7 @@
     "@vercel/stega": "catalog:",
     "dayjs": "catalog:",
     "dnd-core": "catalog:",
-    "dompurify": "^3.4.13",
+    "dompurify": "^3.5.1",
     "effect": "catalog:",
     "immer": "catalog:",
     "ini": "catalog:",
