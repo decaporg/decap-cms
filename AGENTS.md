@@ -47,7 +47,9 @@ Paths below (and in most other docs) are relative to `packages/decap-cms/`.
 
 - **Commits**: Conventional Commits enforced by commitlint (husky `commit-msg` hook). House style:
   `type(scope): subject (DCMS-nnn)`. Scope is an area slug like `widget-richtext`, `core`, `app`,
-  `ui`; include the ticket ID when there is one.
+  `ui`; include the ticket ID when there is one. `feat`, `fix`, `perf` and breaking (`!`) subjects
+  become the release notes as written (minus the ticket ID), so write them for site owners and use
+  `refactor`/`test`/`docs`/`chore` for changes users do not notice.
 - **Imports**: use the `@/` alias for anything parent-relative inside `src/` (custom ESLint rule
   `local/prefer-alias`, autofixable). `./sibling` imports stay relative. `import/order` is enforced
   with blank lines between groups; use `import type` for types (`consistent-type-imports`).
@@ -88,6 +90,9 @@ Repo-level design and process docs live under `docs/contributing/` (index at
   - `restructure.md`: single-package-with-subpath-exports rationale
   - `breaking-changes-v4-beta.md`: v4 breaking changes (e.g. `markdown` widget renamed `richtext`)
   - `architecture.md`: technology-choice rationales (Emotion, Effect, `yaml`, ...)
+  - `releasing.md`: how v4 prereleases reach npm (`next` dist-tag, staged publishing, notes from
+    commits via `pnpm release:version`) and the release steps. Publishing only happens in
+    `.github/workflows/release-v4.yml`; never publish from a local machine.
 - `docs/contributing/learnings/`: things verified or discovered while working on the repo.
   - `tech-debt.md`: remaining debt checklist
   - `dcb-001-pnpm-install.md`: `pnpm install` peer-dep verification record

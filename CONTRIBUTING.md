@@ -63,10 +63,12 @@ pnpm test -- -t "name pattern"
    area-slug scope (`core`, `app`, `widget-richtext`, ...) and a `(DCMS-nnn)` ticket suffix in code
    review, but **neither is mechanically enforced by commitlint** (no `scope-enum` rule, no
    ticket-suffix rule) — treat them as house style flagged by reviewers, not a hard commit-msg gate.
-4. If your change should ship in the next release, run `pnpm changeset` (a.k.a.
-   `pnpm changeset add`) from the repo root and follow the prompts to add a changeset entry
-   describing the change. This is what the release tooling reads to bump versions and generate the
-   package changelog — see [Releasing](#releasing).
+4. Write the commit subject (or the PR title, which becomes the squash-merge subject) for people who
+   run Decap sites: `feat`, `fix`, `perf` and breaking (`!`) subjects are copied into the package
+   changelog and the GitHub release notes, and a `BREAKING CHANGE:` footer is quoted under them. Say
+   what changes for a site owner and what they need to do; trailing ticket IDs are dropped, and
+   internal file paths or private repo and service names belong in the commit body. Use `refactor`,
+   `test`, `docs` or `chore` for changes users do not notice. See [Releasing](#releasing).
 5. Run `pnpm test:ci` and make sure it passes.
 6. A maintainer reviews and merges; PRs should be rebased on `main` before merge.
 
@@ -85,23 +87,24 @@ Then rebuild the demo (`pnpm build:demo`) and reload http://localhost:5174.
 
 ## Releasing
 
-Releases are managed by [changesets](https://github.com/changesets/changesets) via the root
-`package.json` scripts, not a manual version bump:
+v4 prereleases (`decap-cms` and `@decap/cli`, both 4.0.0-beta.N) are published from the `v4` branch
+under the npm `next` dist-tag, by the `.github/workflows/release-v4.yml` workflow. Nobody publishes
+from their own machine. The full process and the reasons for it are in
+[releasing.md](docs/contributing/decisions/releasing.md).
 
-1. Every PR that should ship in the next release adds a changeset entry with `pnpm changeset` (see
-   [Pull requests](#pull-requests) above); this is stored as a markdown file under `.changeset/` and
-   describes the bump type (patch/minor/major) and a changelog blurb.
-2. When it's time to release, a maintainer runs `pnpm version-packages` from the repo root (root
-   `package.json`'s `version-packages` script, currently `changeset version`) to consume the pending
-   `.changeset/*.md` files, bump `packages/decap-cms/package.json`'s `version`, and write the
-   package changelog (changesets creates it on the first release) — then commits the result.
-3. Run `pnpm test:ci` and make sure it passes.
-4. A maintainer runs `pnpm release` from the repo root (root `package.json`'s `release` script,
-   currently `node scripts/assert-release-branch.mjs && changeset publish`) to publish to npm.
-   `scripts/assert-release-branch.mjs` guards this so it only runs from `main`;
-   `changeset
-   publish` also tags the published version and reads the changelog straight from the
-   changeset entries consumed in step 2, so there's no hand-written GitHub release notes step.
+1. A maintainer runs `pnpm release:version` (root `package.json`'s `release:version` script,
+   `node scripts/release/version.mjs`) on an up-to-date `v4`, with `--dry-run` first to see the
+   result. For each package that changed since its last release tag, it bumps the prerelease number
+   and writes a `CHANGELOG.md` section from the commit subjects (see [Pull requests](#pull-requests)
+   above), then commits `chore(release): publish`.
+2. The maintainer reviews the new sections, amends the commit if needed, and pushes to `v4`.
+   `pnpm release:plan` (`node scripts/release/plan.mjs --tag=next --require-prerelease`) lists what
+   the workflow will release.
+3. The push starts the release workflow, which builds, tests, packs and installs the tarballs the
+   way a site would, then stages them on npm.
+4. A release-team member approves the staged versions on npmjs.com with 2FA. The workflow then
+   checks what npm serves, tags each version and drafts a GitHub prerelease from its changelog
+   section, which a maintainer reads and publishes.
 
 ## License
 
