@@ -1,6 +1,6 @@
 {
   "name": "@decap/cli",
-  "version": "0.2.0-beta.0",
+  "version": "4.0.0-beta.0",
   "description": "The Decap command line: run the local proxy server for the CMS, manage Decap Turbo from your terminal, and connect AI agents to it over MCP",
   "license": "MIT",
   "homepage": "https://github.com/decaporg/decap-cms/tree/main/packages/decap",
@@ -33,10 +33,11 @@
     "README.md"
   ],
   "engines": {
-    "node": ">=24 <25"
+    "node": ">=24"
   },
   "scripts": {
     "build": "node ./scripts/build.mjs",
+    "prepack": "pnpm run build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --color \"src/**/*.ts\" \"scripts/**/*.mjs\" \"*.{ts,mjs}\"",
     "test": "vitest run",
