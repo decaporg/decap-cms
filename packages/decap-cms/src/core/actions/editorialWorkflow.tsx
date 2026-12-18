@@ -35,7 +35,6 @@ import { addNotification } from './notifications';
 
 import type { Status } from '@/core/constants/publishModes';
 import type { WorkflowEntry } from '@/core/reducers/editorialWorkflow';
-import type { EntryDraft } from '@/core/reducers/entryDraft';
 import type { EntryValue } from '@/core/valueObjects/Entry';
 import type { CmsCollections, CmsCollectionState, CmsEntry, CmsMediaFile } from '@/lib/util/index';
 import type { AnyAction } from 'redux';
@@ -727,20 +726,9 @@ export function unpublishPublishedEntry(collection: Collection, slug: string) {
     const state = getState();
     const backend = currentBackend(state.config);
     const entry = selectEntry(state, collection.name, slug) as EntryMap;
-    const entryDraft = { entry } as unknown as EntryDraft;
     dispatch(unpublishedEntryPersisting(collection, slug));
     return backend
-      .deleteEntry(state, collection, slug)
-      .then(() =>
-        backend.persistEntry({
-          config: state.config,
-          collection,
-          entryDraft,
-          assetProxies: [],
-          usedSlugs: [],
-          status: status.PENDING_PUBLISH,
-        })
-      )
+      .unpublishEntry(state, collection, slug)
       // Notes threads close on publish; reopen it for the unpublished entry
       // (decaporg #7563). Best effort: it must not fail the unpublish.
       .then(() =>
@@ -773,7 +761,7 @@ export function unpublishPublishedEntry(collection: Collection, slug: string) {
             dismissAfter: 8000,
           }),
         );
-        dispatch(unpublishedEntryPersistedFail(error, collection, entry.slug));
+        dispatch(unpublishedEntryPersistedFail(error, collection, slug));
       });
   };
 }

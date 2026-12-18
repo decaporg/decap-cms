@@ -534,8 +534,7 @@ describe('editorialWorkflow actions', () => {
     function setup(reopen: () => Promise<void>) {
       const currentBackend = vi.mocked(backendModule.currentBackend);
       const backend = {
-        deleteEntry: vi.fn().mockResolvedValue(undefined),
-        persistEntry: vi.fn().mockResolvedValue(undefined),
+        unpublishEntry: vi.fn().mockResolvedValue(undefined),
         reopenIssueForUnpublishedEntry: vi.fn(reopen),
         unpublishedEntry: vi.fn().mockResolvedValue({ slug: 'slug', collection: 'posts', data: {} }),
       };
@@ -568,6 +567,19 @@ describe('editorialWorkflow actions', () => {
       await store.dispatch(actions.unpublishPublishedEntry({ name: 'posts' } as never, 'slug') as never);
 
       expect(store.getActions().map(a => a.payload?.message?.key)).toContain('ui.toast.entryUnpublished');
+    });
+
+    it('reports a failed unpublish and keeps the published entry in the store', async () => {
+      const { backend, store } = setup(() => Promise.resolve());
+      backend.unpublishEntry.mockRejectedValue(new Error('Branch already exists'));
+
+      await store.dispatch(actions.unpublishPublishedEntry({ name: 'posts' } as never, 'slug') as never);
+
+      const types = store.getActions().map(a => a.type);
+      expect(types).toContain('UNPUBLISHED_ENTRY_PERSIST_FAILURE');
+      expect(types).not.toContain('ENTRY_DELETE_SUCCESS');
+      expect(store.getActions().map(a => a.payload?.message?.key)).toContain('ui.toast.onFailToUnpublishEntry');
+      expect(backend.reopenIssueForUnpublishedEntry).not.toHaveBeenCalled();
     });
   });
 
@@ -606,7 +618,7 @@ describe('editorialWorkflow actions', () => {
           finish();
           return 'a';
         }),
-        deleteEntry: vi.fn().mockResolvedValue(undefined),
+        unpublishEntry: vi.fn(async () => finish()),
         reopenIssueForUnpublishedEntry: vi.fn().mockResolvedValue(undefined),
         unpublishedEntry: vi.fn().mockResolvedValue({ collection: 'posts', slug: 'a', data: {}, mediaFiles: [] }),
         getEntry: vi.fn().mockResolvedValue({ collection: 'posts', slug: 'a', data: {} }),

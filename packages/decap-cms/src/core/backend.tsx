@@ -17,7 +17,7 @@ import {
 import queryCore, { MEDIA_TAG } from '@/lib/util/queryCore';
 import { stringTemplate } from '@/lib/widgets/index';
 import { FILES, FOLDER } from './constants/collectionTypes';
-import { status } from './constants/publishModes';
+import { SIMPLE, status } from './constants/publishModes';
 import { resolveFormat } from './formats/formats';
 import { contentExists, entryDataFromContent, legacyRaw } from './lib/backendEntry';
 import {
@@ -2031,6 +2031,57 @@ export class Backend {
     await this.implementation.deleteFiles(paths, commitMessage);
 
     await this.invokePostUnpublishEvent(entry);
+  }
+
+  /**
+   * Moves a published entry back into the editorial workflow, as a draft ready
+   * to publish.
+   *
+   * The published files go first: a git backend reads and merges a draft as its
+   * difference from the published branch, so a draft cut before the files are
+   * deleted carries no change, and publishing it would leave them deleted. If
+   * the draft then can't be saved, the published files are written back, so the
+   * entry doesn't end up in neither place.
+   */
+  async unpublishEntry(state: State, collection: CmsCollectionState, slug: string) {
+    const config = state.config;
+    const entry = selectEntry(state.entries as any, collection.name, slug);
+    if (!entry) {
+      throw new Error(`Entry '${slug}' of '${collection.name}' isn't loaded`);
+    }
+    const entryDraft: EntryDraft = { entry, hasChanged: false, key: '' };
+
+    await this.deleteEntry(state, collection, slug);
+
+    try {
+      await this.persistEntry({
+        config,
+        collection,
+        entryDraft,
+        assetProxies: [],
+        usedSlugs: [],
+        status: status.PENDING_PUBLISH,
+      });
+    } catch (error: unknown) {
+      const reason = error instanceof Error ? error.message : String(error);
+      try {
+        await this.persistEntry({
+          config: { ...config, publish_mode: SIMPLE },
+          collection,
+          entryDraft,
+          assetProxies: [],
+          usedSlugs: [],
+        });
+      } catch (restoreError: unknown) {
+        console.error('Failed to restore the unpublished entry:', restoreError);
+        const restoreReason = restoreError instanceof Error ? restoreError.message : String(restoreError);
+        throw new Error(
+          `${reason}. Restoring the published entry failed too (${restoreReason}); its last published version is in the repository history.`,
+          { cause: restoreError },
+        );
+      }
+      throw error;
+    }
   }
 
   async deleteMedia(config: CmsConfig, path: string) {
