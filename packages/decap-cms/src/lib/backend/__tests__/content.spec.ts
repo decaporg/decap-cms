@@ -2,12 +2,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import { assertNeverContent, parsedContent, rawContent } from '@/lib/backend/index';
 
-import type {
-  BackendEntry,
-  BackendEntryContent,
-  ParsedContent,
-  RawContent,
-} from '@/lib/backend/index';
+import type { BackendEntry, BackendEntryContent, ParsedContent, RawContent } from '@/lib/backend/index';
 
 /**
  * The shape every consumer of the seam takes: switch exhaustively on `kind`,

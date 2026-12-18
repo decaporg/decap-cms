@@ -8,8 +8,8 @@ import {
   UNPUBLISHED_ENTRY_STATUS_CHANGE_SUCCESS,
 } from '@/core/actions/editorialWorkflow';
 import { DRAFT_CHANGE_FIELD, ENTRY_DELETE_SUCCESS, ENTRY_PERSIST_SUCCESS } from '@/core/actions/entries';
-import queryCore from '@/lib/util/queryCore';
 import { createCrossTabSyncMiddleware } from '@/core/redux/middleware/crossTabSync';
+import queryCore from '@/lib/util/queryCore';
 
 import type { AnyAction, Dispatch, MiddlewareAPI } from 'redux';
 

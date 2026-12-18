@@ -2,7 +2,12 @@ import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DEPLOY_PREVIEW_FAILURE, DEPLOY_PREVIEW_REQUEST, DEPLOY_PREVIEW_SUCCESS, loadDeployPreview } from '@/core/actions/deploys';
+import {
+  DEPLOY_PREVIEW_FAILURE,
+  DEPLOY_PREVIEW_REQUEST,
+  DEPLOY_PREVIEW_SUCCESS,
+  loadDeployPreview,
+} from '@/core/actions/deploys';
 import * as backendModule from '@/core/backend';
 import * as selectorsModule from '@/core/reducers/selectors';
 
@@ -61,7 +66,9 @@ describe('deploys actions', () => {
       const store = mockStore({ config: {} });
       const controller = new AbortController();
 
-      await store.dispatch(loadDeployPreview(collection, 'my-post', entry, false, { signal: controller.signal }) as any);
+      await store.dispatch(
+        loadDeployPreview(collection, 'my-post', entry, false, { signal: controller.signal }) as any,
+      );
 
       expect(getDeployPreview).toHaveBeenCalledWith(collection, 'my-post', entry, { signal: controller.signal });
       expect(store.getActions()).toEqual([

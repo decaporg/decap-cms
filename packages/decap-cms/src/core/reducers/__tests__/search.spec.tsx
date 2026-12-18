@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   clearSearch,
-  querying,
   queryFailure,
+  querying,
   querySuccess,
   searchFailure,
   searchingEntries,

@@ -34,12 +34,12 @@ function isRasterMagicBytes(bytes: Uint8Array): boolean {
   }
   // WebP: "RIFF" .... "WEBP"
   if (
-    bytesStartWith(bytes, [0x52, 0x49, 0x46, 0x46]) &&
-    bytes.length >= 12 &&
-    bytes[8] === 0x57 &&
-    bytes[9] === 0x45 &&
-    bytes[10] === 0x42 &&
-    bytes[11] === 0x50
+    bytesStartWith(bytes, [0x52, 0x49, 0x46, 0x46])
+    && bytes.length >= 12
+    && bytes[8] === 0x57
+    && bytes[9] === 0x45
+    && bytes[10] === 0x42
+    && bytes[11] === 0x50
   ) {
     return true;
   }

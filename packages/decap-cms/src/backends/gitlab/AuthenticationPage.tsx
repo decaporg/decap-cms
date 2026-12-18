@@ -157,11 +157,9 @@ export default function GitLabAuthenticationPage({
       loginDisabled={inProgress}
       loginErrorMessage={loginError}
       siteUrl={config.site_url}
-      renderPageContent={
-        config.backend.pat_auth
-          ? () => <PatLoginForm onSubmit={handlePatLogin} disabled={inProgress} t={t} />
-          : undefined
-      }
+      renderPageContent={config.backend.pat_auth
+        ? () => <PatLoginForm onSubmit={handlePatLogin} disabled={inProgress} t={t} />
+        : undefined}
       renderButtonContent={() => (
         <React.Fragment>
           <LoginButtonIcon type="gitlab" /> {inProgress ? t('auth.loggingIn') : t('auth.loginWithGitLab')}

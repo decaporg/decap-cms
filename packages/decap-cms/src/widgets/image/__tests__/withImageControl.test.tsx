@@ -165,7 +165,7 @@ describe('ImageControl aria validation wiring (DCMS-1086)', () => {
 // real HTML5 drag-and-drop here would need a react-dnd test backend, which
 // isn't wired up in this repo.
 describe('gallery reorder/remove/replace (DCMS-1292)', () => {
-  it('onReplaceOne opens the media library scoped to the clicked item\'s index', () => {
+  it("onReplaceOne opens the media library scoped to the clicked item's index", () => {
     const value = ['a.png', 'b.png', 'c.png'];
     const { getAllByRole, onOpenMediaLibrary } = renderGallery(value);
 

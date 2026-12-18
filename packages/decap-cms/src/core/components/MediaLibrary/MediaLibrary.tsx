@@ -313,8 +313,7 @@ export function MediaLibrary({ files = [], ...rest }: MediaLibraryProps) {
       | undefined;
     // DCMS-2174: fall back to DEFAULT_MAX_FILE_SIZE only when max_file_size is
     // unset; an explicit 0 still means "no limit" (see DEFAULT_MAX_FILE_SIZE).
-    const maxFileSize =
-      configuredMaxFileSize === undefined ? DEFAULT_MAX_FILE_SIZE : configuredMaxFileSize;
+    const maxFileSize = configuredMaxFileSize === undefined ? DEFAULT_MAX_FILE_SIZE : configuredMaxFileSize;
 
     if (maxFileSize && file.size > maxFileSize) {
       showAlert(

@@ -1,5 +1,5 @@
-import { colors, colorsRaw } from './styles';
 import FieldLabel from './FieldLabel';
+import { colors, colorsRaw } from './styles';
 
 import type { Meta, StoryObj } from '@storybook/react';
 

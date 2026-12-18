@@ -24,8 +24,8 @@ function extractBundledWidgetNames(docContents: string): string[] {
   const match = docContents.match(BUNDLED_WIDGETS_SENTENCE);
   if (!match) {
     throw new Error(
-      `Could not find the "bundled, opt-in widgets" sentence in ${path.relative(REPO_ROOT, DOC_PATH)}. ` +
-        'Update BUNDLED_WIDGETS_SENTENCE in this test to match the doc\'s current wording.',
+      `Could not find the "bundled, opt-in widgets" sentence in ${path.relative(REPO_ROOT, DOC_PATH)}. `
+        + "Update BUNDLED_WIDGETS_SENTENCE in this test to match the doc's current wording.",
     );
   }
   const namesList = match[1];

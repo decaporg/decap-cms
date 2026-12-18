@@ -28,7 +28,7 @@ const readmePath = path.resolve(
 );
 
 function extractFieldGroupsSample(readme: string): string {
-  const heading = "### Top-level `field_groups`";
+  const heading = '### Top-level `field_groups`';
   const headingIndex = readme.indexOf(heading);
   expect(headingIndex).toBeGreaterThan(-1);
 
@@ -42,8 +42,8 @@ function extractFieldGroupsSample(readme: string): string {
 describe('core README field_groups documentation', () => {
   const sample = extractFieldGroupsSample(readFileSync(readmePath, 'utf8'));
   const config = parseConfig(sample) as {
-    field_groups: Record<string, unknown[]>;
-    collections: { name: string; fields: unknown[] }[];
+    field_groups: Record<string, unknown[]>,
+    collections: { name: string, fields: unknown[] }[],
   };
 
   it('parses into a field_groups map and a collection using it', () => {
@@ -82,7 +82,7 @@ describe('core README field_groups documentation', () => {
     const expanded = expandFieldGroups(
       postsCollection.fields as never,
       config.field_groups as never,
-    ) as Array<{ name?: string; fields?: Array<{ name?: string }> }>;
+    ) as Array<{ name?: string, fields?: Array<{ name?: string }> }>;
 
     const topLevelSeoTitle = expanded[1];
     const nestedSeoTitle = expanded[3].fields![0];

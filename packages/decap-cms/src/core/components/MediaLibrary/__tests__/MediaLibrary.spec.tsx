@@ -236,9 +236,7 @@ describe('MediaLibrary', () => {
 
       selectFile(new File([PNG_MAGIC_BYTES], 'photo.png', { type: 'image/png' }));
 
-      await waitFor(() =>
-        expect(document.querySelector('[data-testid="fake-crop-dialog"]')).not.toBeNull(),
-      );
+      await waitFor(() => expect(document.querySelector('[data-testid="fake-crop-dialog"]')).not.toBeNull());
       expect(props.persistMedia).not.toHaveBeenCalled();
     });
 

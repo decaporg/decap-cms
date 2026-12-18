@@ -1,6 +1,5 @@
-
-const CACHE_NAME = "decap-cms-app-shell-v1";
-const CACHE_PREFIX = "decap-cms-app-shell";
+const CACHE_NAME = 'decap-cms-app-shell-v1';
+const CACHE_PREFIX = 'decap-cms-app-shell';
 
 self.addEventListener('install', event => {
   self.skipWaiting();

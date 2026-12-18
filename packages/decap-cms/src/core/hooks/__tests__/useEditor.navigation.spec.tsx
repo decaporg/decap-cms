@@ -456,8 +456,7 @@ describe('useEditor "Publish blocked" alert drains on route change (DCMS-2000)',
           <I18n
             locale="en"
             messages={{
-              'editor.editor.onPublishingNotReady':
-                'Please update status to "Ready" before publishing.',
+              'editor.editor.onPublishingNotReady': 'Please update status to "Ready" before publishing.',
               'editor.editor.onPublishingNotReadyTitle': 'Publish blocked',
             }}
           >
