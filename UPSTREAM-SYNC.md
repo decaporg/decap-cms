@@ -30,9 +30,9 @@ Statuses: `todo` · `done` · `ported-by-laika` (already on v4-beta before this 
 - Fixed: text typed while any image in the entry was loading was lost (`0e7e3c589`). Upstream main has the same bug.
 - Fixed: titles and text under 50 characters were blank in the default preview (`6ae7e2cf6`).
 - Fixed: with an entry-relative media folder, every card in the grid showed the first card's image (`fa84bdd7e`).
-- Open (needs a decision): unpublish deletes the published files before it creates the draft, as upstream does. When creating the draft fails (on GitLab: a leftover `cms/<collection>/<slug>` branch with no open MR), the published entry is gone and no draft exists. Proposed: create the draft first, delete second.
-- Open: while an existing entry loads, the editor briefly shows "Untitled", "Delete unpublished entry" and an empty notes pane before the entry arrives (GitLab tester).
-- Open: opening an existing entry can show "UNSAVED CHANGES" straight away. The richtext widget re-serializes its markdown on mount, and a list nested in an object writes an empty richtext value to the wrong path before correcting it (Kitchen Sink entry). Same on untouched v4-beta.
+- Fixed: when unpublishing could not create the draft (on GitLab: a leftover `cms/<collection>/<slug>` branch with no open MR), the published entry was gone and no draft existed; the published files are now written back (`54cf86d2b`). The delete still goes first: on a git backend a draft created before it would carry no change.
+- Fixed: while an existing entry loaded, the editor briefly showed "Untitled", "Delete unpublished entry" and an empty notes pane before the entry arrived (`f516e96ec`).
+- Fixed: a rich text field marked the entry as having unsaved changes when it was only clicked, re-serializing its markdown (`d8e7ac5a9`), and widgets no longer mount against the empty draft while an entry loads (`f516e96ec`). Not reproduced in the demo or a local git repo: a list nested in an object writing an empty richtext value to the wrong path.
 
 ## Second sync (2026-11-11): `1d5868347..61ceb6e06`
 
