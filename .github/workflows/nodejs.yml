@@ -1,0 +1,41 @@
+name: Node CI
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - v4
+  pull_request:
+    branches:
+      - v4
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  build-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # Takes the version from `packageManager` in package.json.
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          check-latest: true
+          cache: 'pnpm'
+      - name: log versions
+        run: node --version && pnpm --version
+      - name: install dependencies
+        run: pnpm install --frozen-lockfile
+      # Build, lint, type check and unit tests of every package, and the root
+      # doc-consistency checks.
+      - name: run unit tests
+        run: pnpm run test:ci
