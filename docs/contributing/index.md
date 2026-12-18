@@ -14,6 +14,8 @@ Repo-level design and process docs for `decap-cms`, split into two buckets:
     (single-package repo, Emotion, Effect, `yaml`).
   - [releasing.md](./decisions/releasing.md) - how v4 prereleases reach npm (`next` dist-tag, staged
     publishing, versions and notes from commits) and the one-time setup and release steps.
+  - [versioned-docs.md](./decisions/versioned-docs.md) - open, not decided: a brief for versioning
+    the `/docs` part of decapcms.org, and where it meets npm publishing.
 - **[learnings/](./learnings/)** - things verified or discovered while working on the repo:
   verification records and the tech-debt checklist.
   - [tech-debt.md](./learnings/tech-debt.md) - remaining debt checklist.
