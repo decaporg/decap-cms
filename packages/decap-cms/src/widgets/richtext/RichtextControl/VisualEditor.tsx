@@ -112,6 +112,10 @@ export default function VisualEditor(props: VisualEditorProps) {
     onMode('raw');
   }
 
+  // Wired to `onValueChange`, not `onChange`, which also fires when only the
+  // selection moves. The serialized document can differ from the stored markdown
+  // without an edit (`__bold__` comes back as `**bold**`), so clicking into the
+  // editor marked the entry as having unsaved changes.
   function handleChange({ value }: { value: RichTextValue }) {
     onChange(
       slateToMarkdown(
@@ -265,7 +269,7 @@ export default function VisualEditor(props: VisualEditorProps) {
             `,
           )}
         >
-          <Plate editor={editor} onChange={handleChange}>
+          <Plate editor={editor} onValueChange={handleChange}>
             <EditorControlBar>
               <Toolbar
                 onToggleMode={handleToggleMode}
