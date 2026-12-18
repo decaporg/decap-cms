@@ -73,9 +73,10 @@ workflow creates when that version is public:
   (`pnpm-workspace.yaml`) of one of its dependencies.
 - Breaking changes (with their `BREAKING CHANGE:` footer), features, fixes, performance changes and
   reverts are listed, grouped by scope. Other types are only counted, with a link to the full diff.
-- Trailing `(#N)` and `(DCMS-nnn)` are dropped from subjects: v4 is developed in
-  `laikacms/decap-cms`, so `(#N)` is a laika PR that GitHub would link to an unrelated decaporg one,
-  and ticket IDs mean nothing outside the team.
+- Trailing `(#N)` and `(DCMS-nnn)` are dropped from subjects. The PR link is added from GitHub
+  instead (next point), and commits from before v4 moved to decaporg carry `laikacms/decap-cms` PR
+  numbers that GitHub would link to unrelated decaporg PRs. Ticket IDs mean nothing outside the
+  team.
 - Links and credit come from GitHub (`gh`): a ported commit links the decaporg PR its trailer names
   and credits that PR's author, so v3 contributors are credited for fixes that reach v4. A commit
   merged by a decaporg PR links that PR. Anything else links the commit and credits its author,
@@ -122,10 +123,10 @@ workflow tags them on release, and `pnpm release:version` counts from those tags
 The v4 line was previously published as `@laikacms/decap-cms` (4.0.0 to 4.2.0). That name is not
 used by this pipeline; it should be deprecated on npm with a pointer to `decap-cms@next`.
 
-The `v4` branch is synced from `laikacms/decap-cms`. A release commit and its tag must stay on the
-branch: the sync has to carry release commits back to the fork (or releases are cut in the fork and
-synced). If the sync rewrote `v4` instead, the next release would start from a tag that is no longer
-on the branch.
+v4 is developed on the `v4` branch of `decaporg/decap-cms`; it used to be developed in
+`laikacms/decap-cms` and synced here. Release commits and their tags are made on `v4` itself and
+must stay on it: if `v4` were rewritten (force-pushed), the next release would start from a tag that
+is no longer on the branch.
 
 ## One-time setup
 
