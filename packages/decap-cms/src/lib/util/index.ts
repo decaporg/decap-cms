@@ -66,22 +66,7 @@ export {
   getPointerFileForMediaFileObj,
   parsePointerFile,
 } from './git-lfs.js';
-export {
-  calculateTargetDimensions,
-  isImageOptimizationEnabled,
-  isOptimizableImage,
-  optimizeImageFile,
-  resolveTargetMimeType,
-} from './imageOptimization.js';
-export type { TargetDimensions } from './imageOptimization.js';
-export {
-  getMediaProcessingConfig,
-  getMediaProcessingFileName,
-  mediaProcessingSchema,
-  shouldTransformImage,
-  transformImageFile,
-} from './mediaProcessing.js';
-export type { MediaProcessingConfig } from './mediaProcessing.js';
+export { isRecognizedImageFile } from './imageContentValidation.js';
 export {
   clampCropRect,
   constrainCropRectToAspectRatio,
@@ -91,7 +76,14 @@ export {
   isImageCropEnabled,
 } from './imageCrop.js';
 export type { CropRect } from './imageCrop.js';
-export { isRecognizedImageFile } from './imageContentValidation.js';
+export {
+  calculateTargetDimensions,
+  isImageOptimizationEnabled,
+  isOptimizableImage,
+  optimizeImageFile,
+  resolveTargetMimeType,
+} from './imageOptimization.js';
+export type { TargetDimensions } from './imageOptimization.js';
 export {
   allEntriesByFolder,
   blobToFileObj,
@@ -105,6 +97,14 @@ export {
 export { default as loadScript } from './loadScript.js';
 export { default as localForage } from './localForage.js';
 export type { LocalForage as LocalForageType } from './localForage.js';
+export {
+  getMediaProcessingConfig,
+  getMediaProcessingFileName,
+  mediaProcessingSchema,
+  shouldTransformImage,
+  transformImageFile,
+} from './mediaProcessing.js';
+export type { MediaProcessingConfig } from './mediaProcessing.js';
 export { flowAsync, onlySuccessfulPromises, thenP as promiseThen } from './promise.js';
 export { default as unsentRequest } from './unsentRequest.js';
 export { randomUUID } from './uuid.js';

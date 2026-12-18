@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { LFS_VERIFY_ERROR } from '@/lib/util/errors/LfsVerifyError';
 import { getClient } from '@/backends/git-gateway/netlify-lfs-client';
+import { LFS_VERIFY_ERROR } from '@/lib/util/errors/LfsVerifyError';
 
 function makeClientConfig(makeAuthorizedRequest: ReturnType<typeof vi.fn>) {
   return {

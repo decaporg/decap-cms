@@ -1,11 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import {
-  createEntry,
-  createProjectedEntry,
-  isComplete,
-  isProjected,
-} from '@/lib/domain/index';
+import { createEntry, createProjectedEntry, isComplete, isProjected } from '@/lib/domain/index';
 
 import type { CompleteEntry, Entry, EntryBase, ProjectedEntry } from '@/lib/domain/index';
 

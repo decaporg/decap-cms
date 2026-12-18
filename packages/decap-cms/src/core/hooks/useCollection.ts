@@ -1,10 +1,10 @@
 import { useCallback, useMemo } from 'react';
 
 import { changeViewStyle, filterByField, groupByField, sortByField } from '@/core/actions/entries';
+import { selectCanCreateNewEntry } from '@/core/lib/canCreateNewEntry';
 import { getNewEntryUrl } from '@/core/lib/urlHelper';
 import { selectSortableFields, selectViewFilters, selectViewGroups } from '@/core/reducers/collections';
 import { selectEntriesFilter, selectEntriesGroup, selectEntriesSort, selectViewStyle } from '@/core/reducers/entries';
-import { selectCanCreateNewEntry } from '@/core/lib/canCreateNewEntry';
 import { useAppDispatch, useAppSelector } from './useRedux';
 
 import type { CmsSortDirection, CmsViewFilter, CmsViewGroup } from '@/lib/util/index';

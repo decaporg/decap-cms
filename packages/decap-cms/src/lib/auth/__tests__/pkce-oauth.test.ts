@@ -338,7 +338,7 @@ describe('#1735: explicit redirect_uri and returnTo state', () => {
 
     const result = await new Promise<Record<string, unknown>>((resolve, reject) => {
       void authenticator().completeAuth((err, data) =>
-        err ? reject(err) : resolve(data as unknown as Record<string, unknown>),
+        err ? reject(err) : resolve(data as unknown as Record<string, unknown>)
       );
     });
 

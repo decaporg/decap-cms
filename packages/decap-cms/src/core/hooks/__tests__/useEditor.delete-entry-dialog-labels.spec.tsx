@@ -117,8 +117,8 @@ describe('useEditor delete-entry prompt button labels (DCMS-2061)', () => {
   });
 
   it(
-    'renders a distinct "Delete entry" / "Keep editing" step first when there are unsaved changes, ' +
-      'not the same pair as the clean-entry step (two-step delete flow, DCMS-2061 AC3)',
+    'renders a distinct "Delete entry" / "Keep editing" step first when there are unsaved changes, '
+      + 'not the same pair as the clean-entry step (two-step delete flow, DCMS-2061 AC3)',
     async () => {
       render(<ConfirmDialogHost />);
 

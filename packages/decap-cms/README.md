@@ -34,8 +34,11 @@ decade of groundwork goes to the Decap CMS team; see [Credits](#credits) below.
 ## Installation
 
 ```sh
-npm install decap-cms
+npm install decap-cms@next
 ```
+
+During the v4 beta, the `next` tag is the newest beta or release candidate. Plain
+`npm install decap-cms` still installs Decap CMS 3 until 4.0.0 is released.
 
 The root export bootstraps the classic app. Individual parts (backends, widgets, the core engine, UI
 primitives) are importable through subpath exports so you can assemble your own build.
@@ -52,8 +55,11 @@ script tags keep resolving. Nothing else is needed: React, the backends, the wid
 are all inlined, and the bundle registers everything and calls `init()` on load.
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/decap-cms@4/dist/decap-cms.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/decap-cms@next/dist/decap-cms.js"></script>
 ```
+
+Use `@next` (or an exact version such as `@4.0.0-beta.0`) during the beta: a range like `@4` matches
+no prerelease, so it loads nothing until 4.0.0.
 
 The bundle is UMD, so it exposes a `DecapCms` global (and the usual `window.CMS` / `window.h`) in a
 script tag and still satisfies `require('decap-cms')` in CommonJS. To register your own widgets or
@@ -64,7 +70,7 @@ An ES module build sits next to it for `<script type="module">`:
 
 ```html
 <script type="module">
-  import { init, CMS } from 'https://cdn.jsdelivr.net/npm/decap-cms@4/dist/decap-cms.esm.js';
+  import { init, CMS } from 'https://cdn.jsdelivr.net/npm/decap-cms@next/dist/decap-cms.esm.js';
 </script>
 ```
 
@@ -111,7 +117,7 @@ collections:
 A CDN URL works too, if you'd rather not depend on the path to `node_modules`:
 
 ```yaml
-# yaml-language-server: $schema=https://cdn.jsdelivr.net/npm/decap-cms/schema/config.schema.json
+# yaml-language-server: $schema=https://cdn.jsdelivr.net/npm/decap-cms@next/schema/config.schema.json
 ```
 
 This schema is hand-maintained to mirror the structural shape of the runtime validator
@@ -182,13 +188,14 @@ Everything here builds on their work, and the Decap maintainers are welcome to a
 this fork upstream.
 
 During development, [Sveltia CMS](https://github.com/sveltia/sveltia-cms) by
-[Kohei Yoshino](https://github.com/kyoshino) served as an inspiration. Many of the quality of life features and small improvements came directly from Sveltia and their roadmap. Sveltia started as a Netlify/Decap CMS successor and
-showed what a Git-based CMS could look like with the same config format: local-first editing, a
-faster and more polished editor, better i18n, and a long list of upstream Decap issues solved along
-the way. Props to Sveltia both for those features and for how it managed its fork: a clear
-compatibility story and a steady release
-cadence. Where this fork mirrors a Sveltia feature, the idea is theirs; the implementation here is a
-separate one written for this codebase.
+[Kohei Yoshino](https://github.com/kyoshino) served as an inspiration. Many of the quality of life
+features and small improvements came directly from Sveltia and their roadmap. Sveltia started as a
+Netlify/Decap CMS successor and showed what a Git-based CMS could look like with the same config
+format: local-first editing, a faster and more polished editor, better i18n, and a long list of
+upstream Decap issues solved along the way. Props to Sveltia both for those features and for how it
+managed its fork: a clear compatibility story and a steady release cadence. Where this fork mirrors
+a Sveltia feature, the idea is theirs; the implementation here is a separate one written for this
+codebase.
 
 ## Change log
 

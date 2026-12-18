@@ -1,0 +1,114 @@
+name: Release v4
+
+# Publishes the v4 prereleases (decap-cms and @decap/cli 4.0.0-beta.N) under the `next` dist-tag.
+# The process and the reasons behind it: docs/contributing/decisions/releasing.md.
+#
+# A release starts when a version bump lands on v4 (the `chore(release): publish` commit that
+# `pnpm release:version` makes). The workflow then:
+#   plan     finds the workspace packages whose version is not on npm yet; stops if there are none
+#   publish  builds, tests, packs, smoke-installs the tarballs and *stages* them on npm (OIDC,
+#            provenance). Runs in the `npm-v4` environment, which must only allow the v4 branch.
+#   release  waits for a maintainer to approve the staged versions on npmjs.com with 2FA, checks
+#            what npm serves, then tags each version and drafts its GitHub prerelease.
+#
+# Nothing here needs an npm token: npm trusts this file + environment (trusted publishing, "stage
+# publish" only). If the release job gives up waiting, approve on npm and re-run that job.
+
+on:
+  push:
+    branches:
+      - v4
+    paths:
+      - 'packages/*/package.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-v4
+  cancel-in-progress: false
+
+env:
+  DIST_TAG: next
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - name: Plan the release
+        id: plan
+        run: node scripts/release/plan.mjs --tag="$DIST_TAG" --require-prerelease
+
+  publish:
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: npm-v4
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing (OIDC) and provenance
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          registry-url: 'https://registry.npmjs.org'
+          cache: 'pnpm'
+      # `npm stage publish` needs npm 11.15 or later.
+      - name: Update npm
+        run: npm install --global npm@^11.15.0 && npm --version
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build, lint, type check and unit tests
+        run: pnpm run test:ci
+      - name: Pack
+        run: node scripts/release/pack.mjs --out="$RUNNER_TEMP/release"
+      - name: Install the tarballs like a site would
+        run: node scripts/release/smoke.mjs --dir="$RUNNER_TEMP/release"
+      - name: Keep the tarballs
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-tarballs
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 90
+      - name: Stage on npm
+        run: node scripts/release/publish.mjs --dir="$RUNNER_TEMP/release" --tag="$DIST_TAG" --stage --provenance
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    # Waits for the npm approval; GitHub-hosted jobs stop at 6 hours.
+    timeout-minutes: 360
+    permissions:
+      contents: write # tags and draft releases
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-tarballs
+          path: ${{ runner.temp }}/release
+      - name: Wait for the npm approval and verify what npm serves
+        run: node scripts/release/verify.mjs --dir="$RUNNER_TEMP/release" --tag="$DIST_TAG" --wait=345
+      - name: Tag and draft the GitHub prereleases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release/github-release.mjs --dir="$RUNNER_TEMP/release" --prerelease

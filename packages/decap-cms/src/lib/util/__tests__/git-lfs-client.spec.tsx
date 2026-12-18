@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GitLfsClient } from '@/lib/util/git-lfs-client';
 
-import type * as UnsentRequestModule from '@/lib/util/unsentRequest';
 import type { PointerFile } from '@/lib/util/git-lfs';
+import type * as UnsentRequestModule from '@/lib/util/unsentRequest';
 
 const mockFetchWithTimeout = vi.fn();
 

@@ -90,18 +90,16 @@ export default function AzureAuthenticationPage({
       onLogin={handleLogin}
       loginDisabled={inProgress}
       loginErrorMessage={loginError}
-      renderPageContent={
-        config.backend.pat_auth
-          ? () => (
-            <PatLoginForm
-              onSubmit={handlePatLogin}
-              disabled={inProgress}
-              t={t}
-              placeholder="Azure DevOps personal access token"
-            />
-          )
-          : undefined
-      }
+      renderPageContent={config.backend.pat_auth
+        ? () => (
+          <PatLoginForm
+            onSubmit={handlePatLogin}
+            disabled={inProgress}
+            t={t}
+            placeholder="Azure DevOps personal access token"
+          />
+        )
+        : undefined}
       renderButtonContent={() => (
         <React.Fragment>
           <LoginButtonIcon type="azure" />

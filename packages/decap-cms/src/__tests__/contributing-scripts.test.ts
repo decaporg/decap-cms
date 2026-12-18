@@ -155,25 +155,30 @@ describe('CONTRIBUTING.md#scripts', () => {
     expect(testCiRow?.toLowerCase()).toContain('build');
   });
 
-  it('documents the root `release` script in the Releasing section (#1350)', () => {
-    // Root package.json#scripts.release is the only wired publish command in
-    // the workspace, but the "Releasing" section used to tell contributors to
-    // `npm publish` from packages/decap-cms by hand instead, silently
-    // diverging from the real script. Pin both: the script must still exist,
-    // and the docs must name it, so they can't drift apart again unnoticed.
+  it('documents the release workflow and the release scripts in the Releasing section (#1350)', () => {
+    // The "Releasing" section used to tell contributors to `npm publish` from
+    // packages/decap-cms by hand, silently diverging from the real process.
+    // Publishing now happens only in .github/workflows/release-v4.yml (staged
+    // on npm, approved with 2FA; see docs/contributing/decisions/releasing.md),
+    // so there must be no local publish script, and the docs must name the
+    // workflow and the `release:version` / `release:plan` scripts, so they
+    // can't drift apart again.
     const contributing = fs.readFileSync(CONTRIBUTING_PATH, 'utf8');
     const rootPackageJson = JSON.parse(fs.readFileSync(ROOT_PACKAGE_JSON_PATH, 'utf8')) as {
       scripts?: Record<string, string>,
     };
-    const releaseScript = rootPackageJson.scripts?.release;
-    expect(releaseScript).toBeDefined();
+    expect(rootPackageJson.scripts?.release).toBeUndefined();
+    expect(rootPackageJson.scripts?.['release:version']).toBeDefined();
+    expect(rootPackageJson.scripts?.['release:plan']).toBeDefined();
 
     const releasingSection = contributing.split(/^## /m).find(section => section.startsWith('Releasing'));
     expect(releasingSection).toBeDefined();
 
-    // If this fails, either the "Releasing" section stopped mentioning
-    // `pnpm release`, or the script was renamed/removed — update whichever
-    // one is stale so they stay in sync.
-    expect(releasingSection).toContain('pnpm release');
+    // If this fails, either the "Releasing" section stopped naming the
+    // workflow or the release scripts, or they were renamed/removed: update
+    // whichever one is stale so they stay in sync.
+    expect(releasingSection).toContain('.github/workflows/release-v4.yml');
+    expect(releasingSection).toContain('pnpm release:version');
+    expect(releasingSection).toContain('pnpm release:plan');
   });
 });

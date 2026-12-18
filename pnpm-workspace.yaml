@@ -22,7 +22,6 @@ catalog:
   '@apollo/client': '^4.3.11'
   '@babel/core': '^7.29.20'
   '@base-ui/react': '^1.9.0'
-  '@changesets/cli': '^2.31.1'
   '@codemirror/autocomplete': '^6.20.4'
   '@codemirror/commands': '^6.11.2'
   '@codemirror/language': '^6.13.1'

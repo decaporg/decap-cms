@@ -6,7 +6,8 @@
   "homepage": "https://github.com/decaporg/decap-cms",
   "repository": {
     "type": "git",
-    "url": "https://github.com/decaporg/decap-cms.git"
+    "url": "https://github.com/decaporg/decap-cms.git",
+    "directory": "packages/decap-cms"
   },
   "bugs": {
     "url": "https://github.com/decaporg/decap-cms/issues"
@@ -27,7 +28,7 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=24 <25"
+    "node": ">=24"
   },
   "files": [
     "dist",

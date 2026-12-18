@@ -32,7 +32,7 @@ const match = contributing.match(tableRowPattern);
 if (!match) {
   throw new Error(
     'CONTRIBUTING.md is missing a `pnpm typecheck` command-table row with a "(N `tsc` invocations)" count. '
-      + 'Update the row or this check\'s pattern.',
+      + "Update the row or this check's pattern.",
   );
 }
 
@@ -41,7 +41,9 @@ const documentedTscInvocations = Number(match[1]);
 if (documentedTscInvocations !== actualTscInvocations) {
   throw new Error(
     `CONTRIBUTING.md says "pnpm typecheck" runs ${documentedTscInvocations} \`tsc\` invocation(s), `
-      + `but summing the "typecheck" script across packages/* (${packageDirs.join(', ')}) gives ${actualTscInvocations}. `
+      + `but summing the "typecheck" script across packages/* (${
+        packageDirs.join(', ')
+      }) gives ${actualTscInvocations}. `
       + 'Update the CONTRIBUTING.md command table row to match.',
   );
 }

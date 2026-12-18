@@ -2,13 +2,8 @@ import configureMockStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  checkBackendStatus,
-  STATUS_FAILURE,
-  STATUS_REQUEST,
-  STATUS_SUCCESS,
-} from '@/core/actions/status';
 import { NOTIFICATION_DISMISS, NOTIFICATION_SEND } from '@/core/actions/notifications';
+import { checkBackendStatus, STATUS_FAILURE, STATUS_REQUEST, STATUS_SUCCESS } from '@/core/actions/status';
 import * as backendModule from '@/core/backend';
 
 vi.mock('../../backend');

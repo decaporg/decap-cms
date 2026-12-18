@@ -60,7 +60,9 @@ describe('SortableArea - shared drag-and-drop manager', () => {
   });
 });
 
-function HandleArea({ items, onSortEnd }: { items: string[]; onSortEnd: (args: { oldIndex: number, newIndex: number }) => void }) {
+function HandleArea(
+  { items, onSortEnd }: { items: string[], onSortEnd: (args: { oldIndex: number, newIndex: number }) => void },
+) {
   return (
     <SortableArea onSortEnd={onSortEnd}>
       {items.map((label, index) => (

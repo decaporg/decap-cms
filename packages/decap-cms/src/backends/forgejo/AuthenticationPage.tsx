@@ -86,15 +86,12 @@ export default function ForgejoAuthenticationPage({
       loginDisabled={inProgress}
       loginErrorMessage={loginError}
       siteUrl={config.site_url}
-      renderPageContent={
-        config.backend.pat_auth
-          ? () => <PatLoginForm onSubmit={handlePatLogin} disabled={inProgress} t={t} />
-          : undefined
-      }
+      renderPageContent={config.backend.pat_auth
+        ? () => <PatLoginForm onSubmit={handlePatLogin} disabled={inProgress} t={t} />
+        : undefined}
       renderButtonContent={() => (
         <React.Fragment>
-          <LoginButtonIcon type="forgejo" />{' '}
-          {inProgress ? t('auth.loggingIn') : t('auth.loginWithForgejo')}
+          <LoginButtonIcon type="forgejo" /> {inProgress ? t('auth.loggingIn') : t('auth.loginWithForgejo')}
         </React.Fragment>
       )}
       t={t}

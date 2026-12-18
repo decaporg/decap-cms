@@ -35,16 +35,23 @@ on GitHub, deploy status for Decap Turbo sites, and a long list of fixes ported 
 ### Try it
 
 ```sh
-npm install decap-cms@4.0.0-beta.0
+npm install decap-cms@next
 ```
 
 Or from a CDN, in `admin/index.html`:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/decap-cms@4/dist/decap-cms.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/decap-cms@next/dist/decap-cms.js"></script>
 ```
 
-TODO: confirm the npm dist-tag (`beta` or `next`) and the CDN URL once the package is published.
+`next` always points at the newest v4 beta or release candidate, so these stay the same for the
+whole beta. To pin one release, use its version instead, for example `decap-cms@4.0.0-beta.0`. A
+range such as `decap-cms@4` does not match a beta and will not load anything until 4.0.0.
+
+For the local proxy, use the CLI from the same line: `npx @decap/cli@next dev`.
+
+If you tried the `@laikacms/decap-cms` preview, switch to `decap-cms@next`: it is the same code
+under its final name.
 
 ### Before you upgrade
 

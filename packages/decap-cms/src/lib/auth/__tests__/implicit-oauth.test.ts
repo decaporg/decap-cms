@@ -49,12 +49,12 @@ describe('ImplicitAuthenticator', () => {
   });
 
   function stubDocument(overrides: {
-    protocol?: string;
-    hostname?: string;
-    origin?: string;
-    pathname?: string;
-    hash?: string;
-    assign?: (url: string) => void;
+    protocol?: string,
+    hostname?: string,
+    origin?: string,
+    pathname?: string,
+    hash?: string,
+    assign?: (url: string) => void,
   }): void {
     vi.stubGlobal('document', {
       location: {
@@ -128,8 +128,8 @@ describe('ImplicitAuthenticator', () => {
       expect(redirectURL.searchParams.has('resource')).toBe(false);
 
       const state = JSON.parse(redirectURL.searchParams.get('state') as string) as {
-        auth_type: string;
-        nonce: string;
+        auth_type: string,
+        nonce: string,
       };
       expect(state.auth_type).toBe('implicit');
       expect(state.nonce).toEqual(expect.any(String));

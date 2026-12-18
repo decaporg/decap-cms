@@ -123,8 +123,8 @@ describe('useEditor delete-unpublished-changes prompt button labels (DCMS-2061)'
   });
 
   it(
-    'renders a distinct "Discard changes" / "Keep editing" step first when there are unsaved editor ' +
-      'changes, not the same pair as the no-unsaved-changes step (two-step delete flow, DCMS-2061 AC3)',
+    'renders a distinct "Discard changes" / "Keep editing" step first when there are unsaved editor '
+      + 'changes, not the same pair as the no-unsaved-changes step (two-step delete flow, DCMS-2061 AC3)',
     async () => {
       render(<ConfirmDialogHost />);
 

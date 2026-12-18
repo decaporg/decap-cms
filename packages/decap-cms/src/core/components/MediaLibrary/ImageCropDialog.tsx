@@ -3,12 +3,7 @@ import styled from '@emotion/styled';
 import React from 'react';
 
 import { Modal } from '@/core/components/UI';
-import {
-  clampCropRect,
-  constrainCropRectToAspectRatio,
-  cropImageFile,
-  initialCropRect,
-} from '@/lib/util/index';
+import { clampCropRect, constrainCropRectToAspectRatio, cropImageFile, initialCropRect } from '@/lib/util/index';
 import { buttons, colors } from '@/ui/default/index';
 
 import type { CropRect } from '@/lib/util/index';

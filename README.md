@@ -18,13 +18,15 @@ it.
 ## Install
 
 ```sh
-npm install decap-cms
+npm install decap-cms@next
 ```
 
-The root export bootstraps the classic app. Individual parts (backends, widgets, the core engine, UI
-primitives, plus the tree-shakeable `decap-cms/app/bare` entry) are importable through subpath
-exports so you can assemble your own build. See the [package README](packages/decap-cms/README.md)
-for usage, visual editing, and the config JSON Schema.
+`next` is the newest v4 beta; plain `npm install decap-cms` installs Decap CMS 3 until 4.0.0 is
+released. The root export bootstraps the classic app. Individual parts (backends, widgets, the core
+engine, UI primitives, plus the tree-shakeable `decap-cms/app/bare` entry) are importable through
+subpath exports so you can assemble your own build. See the
+[package README](packages/decap-cms/README.md) for usage, visual editing, and the config JSON
+Schema.
 
 ## Documentation
 
@@ -83,11 +85,13 @@ each package is otherwise self-contained (its own tsconfig, ESLint config, tests
 
 ## Decap Turbo
 
-Need centralized user management, advanced roles, a database proxy, or premium support? Explore [Decap Turbo](https://decapcms.org/turbo/).
+Need centralized user management, advanced roles, a database proxy, or premium support? Explore
+[Decap Turbo](https://decapcms.org/turbo/).
 
 ## Sponsors
 
-Help support Decap CMS development by becoming a sponsor! Your contributions help us maintain and improve this open-source project.
+Help support Decap CMS development by becoming a sponsor! Your contributions help us maintain and
+improve this open-source project.
 
 [![GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=for-the-badge&logo=github)](https://github.com/sponsors/decaporg)
 [![Open Collective](https://img.shields.io/badge/Sponsor-Open%20Collective-blue?style=for-the-badge&logo=opencollective)](https://opencollective.com/decap)
@@ -104,7 +108,8 @@ Thank you for your support!
 
 ## Expert Services
 
-Get hands-on help from Decap experts and partners for onboarding, custom feature development, website development and premium support.
+Get hands-on help from Decap experts and partners for onboarding, custom feature development,
+website development and premium support.
 
 [Explore expert services](https://www.p-m.si/en/code/decap/)
 

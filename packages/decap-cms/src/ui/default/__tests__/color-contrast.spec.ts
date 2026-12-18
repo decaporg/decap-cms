@@ -32,13 +32,12 @@ function resolveHex(value: string): string {
 
 function hexToRgb(hex: string): [number, number, number] {
   const normalized = resolveHex(hex).replace('#', '');
-  const full =
-    normalized.length === 3
-      ? normalized
-          .split('')
-          .map(c => c + c)
-          .join('')
-      : normalized;
+  const full = normalized.length === 3
+    ? normalized
+      .split('')
+      .map(c => c + c)
+      .join('')
+    : normalized;
 
   const r = parseInt(full.slice(0, 2), 16);
   const g = parseInt(full.slice(2, 4), 16);
@@ -78,9 +77,10 @@ describe('ui-default color-contrast (DCMS-1436)', () => {
 
   it.each(
     textTokens.flatMap(([tokenName, tokenValue]) =>
-      backdrops.map(([bgName, bgValue]) => [tokenName, tokenValue, bgName, bgValue] as const),
+      backdrops.map(([bgName, bgValue]) => [tokenName, tokenValue, bgName, bgValue] as const)
     ),
-  )('colors.%s (%s) reaches AA contrast (>= 4.5:1) against colors.%s (%s)',
+  )(
+    'colors.%s (%s) reaches AA contrast (>= 4.5:1) against colors.%s (%s)',
     (_tokenName, tokenValue, _bgName, bgValue) => {
       const ratio = contrastRatio(tokenValue, bgValue);
 

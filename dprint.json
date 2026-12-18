@@ -24,7 +24,7 @@
   },
   "markdown": {
     "lineWidth": 100,
-    "textWrap": "always"
+    "textWrap": "maintain"
   },
   "toml": {},
   "includes": [
