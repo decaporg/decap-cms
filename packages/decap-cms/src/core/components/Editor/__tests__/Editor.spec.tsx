@@ -25,7 +25,9 @@ vi.mock('../../../routing/context', () => ({
 }));
 vi.mock('../../../hooks/useEditor');
 
+import { createDraftFromEntry, discardDraft } from '@/core/actions/entries';
 import * as useEditorModule from '@/core/hooks/useEditor';
+import entryDraftReducer from '@/core/reducers/entryDraft';
 
 const mockSetup = vi.fn().mockReturnValue({ cleanup: vi.fn() });
 const mockHandleLocalBackupCheck = vi.fn();
@@ -86,6 +88,38 @@ describe('Editor', () => {
     } as any);
     render(<Editor collectionName="posts" slug="slug" />);
     expect(mockSetup).not.toHaveBeenCalled();
+  });
+});
+
+describe('Editor - while an existing entry loads', () => {
+  function renderWithDraft(entryDraft: ReturnType<typeof entryDraftReducer>) {
+    vi.mocked(useEditorModule.useEditor).mockReturnValue({
+      ...defaultEditorReturn,
+      entry: undefined,
+      entryDraft,
+      draftKey: entryDraft.key,
+    } as any);
+    return render(<Editor collectionName="posts" slug="slug" />);
+  }
+
+  // The store holds an empty draft until the entry arrives. Rendering the
+  // editor from it showed "Untitled", the toolbar of an unpublished entry and
+  // an empty notes pane.
+  it('shows the loader instead of an empty entry', () => {
+    const { container } = renderWithDraft(entryDraftReducer(undefined, discardDraft()));
+
+    expect(container.querySelector('mock-loader')).not.toBeNull();
+    expect(container.querySelector('mock-editor-interface')).toBeNull();
+  });
+
+  it('shows the entry once its draft is created', () => {
+    const empty = entryDraftReducer(undefined, discardDraft());
+    const loaded = entryDraftReducer(empty, createDraftFromEntry({ slug: 'slug', data: { title: 'Hello' } } as never));
+
+    const { container } = renderWithDraft(loaded);
+
+    expect(container.querySelector('mock-loader')).toBeNull();
+    expect(container.querySelector('mock-editor-interface')).not.toBeNull();
   });
 });
 

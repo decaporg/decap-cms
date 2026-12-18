@@ -182,9 +182,14 @@ function Editor({ newRecord = false, collectionName, slug, renderNotFound }: Edi
     );
   }
 
+  // Until the draft is created from the loaded entry, the store holds an empty
+  // one (no key): the reducer's initial state, which leaving the previous
+  // entry also resets to. Rendering the editor from it showed an untitled
+  // entry, the toolbar of an unpublished one and an empty notes pane while
+  // the entry loaded.
   if (
     entryDraft == null
-    || (entryDraft as any).entry === undefined
+    || !draftKey
     || (entry && (entry as any).isFetching)
   ) {
     return renderLoader
