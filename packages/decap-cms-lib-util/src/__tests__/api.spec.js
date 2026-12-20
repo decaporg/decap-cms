@@ -1,4 +1,5 @@
 import * as api from '../API';
+import AccessTokenError, { refreshTokenError } from '../AccessTokenError';
 
 describe('Api', () => {
   describe('getPreviewStatus', () => {
@@ -64,6 +65,56 @@ describe('Api', () => {
 
       await expect(api.requestWithBackoff(instance, { url: '/pulls' })).resolves.toBe(ok);
       expect(instance.requestFunction).toHaveBeenCalledTimes(2);
+    });
+
+    it('throws a permanent access token error at once instead of retrying', async () => {
+      const error = new AccessTokenError('Failed to refresh access token', { permanent: true });
+      const instance = {
+        buildRequest: jest.fn(req => req),
+        requestFunction: jest.fn().mockRejectedValue(error),
+      };
+
+      await expect(api.requestWithBackoff(instance, { url: '/pulls' })).rejects.toBe(error);
+      expect(instance.requestFunction).toHaveBeenCalledTimes(1);
+      expect(instance.rateLimiter).toBeUndefined();
+    });
+
+    it('still retries an access token error that is not permanent', async () => {
+      // git-gateway wraps any failure to get a token, network errors included
+      const ok = { status: 200, ok: true, headers: new Headers() };
+      const instance = {
+        buildRequest: jest.fn(req => req),
+        requestFunction: jest
+          .fn()
+          .mockRejectedValueOnce(new AccessTokenError('Failed getting access token'))
+          .mockResolvedValueOnce(ok),
+        rateLimiter: { acquire: jest.fn().mockResolvedValue(undefined), release: jest.fn() },
+      };
+
+      await expect(api.requestWithBackoff(instance, { url: '/pulls' })).resolves.toBe(ok);
+      expect(instance.requestFunction).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('refreshTokenError', () => {
+    function failure(status) {
+      return Object.assign(new Error('invalid_grant'), { status });
+    }
+
+    it.each([400, 401, 403, 200])('makes a refresh turned down with %i permanent', status => {
+      expect(refreshTokenError(failure(status))).toMatchObject({
+        name: 'ACCESS_TOKEN_ERROR',
+        permanent: true,
+        message: 'Failed to refresh access token: invalid_grant',
+      });
+    });
+
+    it.each([
+      ['an outage', failure(503)],
+      ['a rate limit', failure(429)],
+      ['a network error', new TypeError('Failed to fetch')],
+    ])('returns %s unchanged so it is retried', (_, error) => {
+      expect(refreshTokenError(error)).toBe(error);
     });
   });
 });

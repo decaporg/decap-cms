@@ -960,7 +960,7 @@ describe('github API', () => {
 
     api.request = jest.fn(() => Promise.resolve({ statuses }));
     const sha = 'sha';
-    api.getBranchPullRequest = jest.fn(() => Promise.resolve({ head: { sha } }));
+    api.getBranch = jest.fn(() => Promise.resolve({ commit: { sha } }));
 
     const collection = 'collection';
     const slug = 'slug';
@@ -969,8 +969,8 @@ describe('github API', () => {
       { context: 'build', state: 'other', target_url: '' },
     ]);
 
-    expect(api.getBranchPullRequest).toHaveBeenCalledTimes(1);
-    expect(api.getBranchPullRequest).toHaveBeenCalledWith('cms/collection/slug');
+    expect(api.getBranch).toHaveBeenCalledTimes(1);
+    expect(api.getBranch).toHaveBeenCalledWith('cms/collection/slug');
     expect(api.request).toHaveBeenCalledTimes(1);
     expect(api.request).toHaveBeenCalledWith(`/repos/repo/commits/${sha}/status`);
   });

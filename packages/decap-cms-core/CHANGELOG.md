@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.23.0](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.22.0...decap-cms-core@3.23.0) (2026-12-16)
+
+
+### Bug Fixes
+
+* **core:** keep editorial workflow deploy preview links current ([#8127](https://github.com/decaporg/decap-cms/issues/8127)) ([fc869da](https://github.com/decaporg/decap-cms/commit/fc869dad5ff60920d82d591c65888a30bbd4330a)), closes [decaporg/decap-turbo#17](https://github.com/decaporg/decap-turbo/issues/17) [decaporg/decap-turbo#17](https://github.com/decaporg/decap-turbo/issues/17)
+* **lib-widgets:** escape the collection folder when computing dirname ([#8122](https://github.com/decaporg/decap-cms/issues/8122)) ([9897e4d](https://github.com/decaporg/decap-cms/commit/9897e4d126dde2eaffc1b680577a15b59af9b83d))
+
+
+### Features
+
+* **core:** let widgets set a default value for new entries ([#8119](https://github.com/decaporg/decap-cms/issues/8119)) ([e35fcdd](https://github.com/decaporg/decap-cms/commit/e35fcddadae7bcd43d77d5a5551d406e8e800e5d)), closes [#1424](https://github.com/decaporg/decap-cms/issues/1424) [#1424](https://github.com/decaporg/decap-cms/issues/1424)
+
+
+
+
+
 # [3.22.0](https://github.com/decaporg/decap-cms/compare/decap-cms-core@3.21.0...decap-cms-core@3.22.0) (2026-12-03)
 
 ### Bug Fixes

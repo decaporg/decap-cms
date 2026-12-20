@@ -1,3 +1,4 @@
+import API from '../API';
 import GraphQLAPI from '../GraphQLAPI';
 
 global.fetch = jest.fn().mockRejectedValue(new Error('should not call fetch inside tests'));
@@ -102,6 +103,32 @@ describe('github GraphQL API', () => {
       expect(api.request).toHaveBeenCalledWith('/repos/owner/my-repo/git/trees/gh-pages:posts', {
         params: { recursive: 1 },
       });
+    });
+  });
+
+  describe('getStatuses', () => {
+    it("reads the statuses of the branch's latest commit over REST, not the Apollo cache", async () => {
+      const api = new GraphQLAPI({ branch: 'gh-pages', repo: 'owner/my-repo' });
+      const restGetBranch = jest
+        .spyOn(API.prototype, 'getBranch')
+        .mockResolvedValue({ commit: { sha: 'fresh-sha' } });
+      // This class's own getBranch reads from the Apollo cache, which can be stale.
+      api.getBranch = jest.fn().mockResolvedValue({ commit: { sha: 'cached-sha' } });
+      const contexts = [{ context: 'deploy/netlify', state: 'SUCCESS', target_url: 'https://x' }];
+      api.query = jest.fn().mockResolvedValue({
+        data: { repository: { object: { status: { contexts } } } },
+      });
+
+      await expect(api.getStatuses('posts', 'my-post')).resolves.toEqual(contexts);
+
+      expect(restGetBranch).toHaveBeenCalledWith('cms/posts/my-post');
+      expect(api.getBranch).not.toHaveBeenCalled();
+      expect(api.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: { owner: 'owner', name: 'my-repo', sha: 'fresh-sha' },
+        }),
+      );
+      restGetBranch.mockRestore();
     });
   });
 });

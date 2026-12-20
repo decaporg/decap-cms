@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.10.1](https://github.com/decaporg/decap-cms/compare/decap-cms-lib-util@3.10.0...decap-cms-lib-util@3.10.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **lib-auth:** reject failed Netlify token refreshes ([#8130](https://github.com/decaporg/decap-cms/issues/8130)) ([eebcc0e](https://github.com/decaporg/decap-cms/commit/eebcc0eaef2f0a2ac851da8bd23574a6b1440365))
+
+
+
+
+
 # [3.10.0](https://github.com/decaporg/decap-cms/compare/decap-cms-lib-util@3.9.2...decap-cms-lib-util@3.10.0) (2026-12-03)
 
 **Note:** Version bump only for package decap-cms-lib-util

@@ -22,3 +22,8 @@ export function isInsecureProtocol() {
     document.location.hostname !== '127.0.0.1'
   );
 }
+
+// A usable access or refresh token in a token endpoint's response
+export function isToken(value) {
+  return typeof value === 'string' && value.trim() !== '';
+}

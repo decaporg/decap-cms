@@ -118,11 +118,11 @@ describe('EditorToolbar', () => {
   });
 
   describe('deploy preview polling', () => {
-    it('should poll with maxAttempts: 24 and an AbortSignal on mount for existing entries', () => {
+    it('should poll with maxAttempts: 6 and an AbortSignal on mount for existing entries', () => {
       render(<EditorToolbar {...props} isNewEntry={false} />);
       expect(props.loadDeployPreview).toHaveBeenCalledTimes(1);
       const opts = props.loadDeployPreview.mock.calls[0][0];
-      expect(opts.maxAttempts).toBe(24);
+      expect(opts.maxAttempts).toBe(6);
       expect(opts.signal).toBeInstanceOf(AbortSignal);
     });
 
@@ -131,14 +131,26 @@ describe('EditorToolbar', () => {
       expect(props.loadDeployPreview).not.toHaveBeenCalled();
     });
 
-    it('should poll with maxAttempts: 3 after a save completes', () => {
+    it('should poll with maxAttempts: 6 after a save completes', () => {
       const { rerender } = render(<EditorToolbar {...props} isPersisting={true} />);
       props.loadDeployPreview.mockClear();
       rerender(<EditorToolbar {...props} isPersisting={false} />);
       expect(props.loadDeployPreview).toHaveBeenCalledTimes(1);
       const opts = props.loadDeployPreview.mock.calls[0][0];
-      expect(opts.maxAttempts).toBe(3);
+      expect(opts.maxAttempts).toBe(6);
       expect(opts.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it('should poll when a saved new entry stops being new', () => {
+      const { rerender } = render(<EditorToolbar {...props} isNewEntry={true} />);
+      rerender(<EditorToolbar {...props} isNewEntry={false} />);
+      expect(props.loadDeployPreview).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not poll on other renders', () => {
+      const { rerender } = render(<EditorToolbar {...props} />);
+      rerender(<EditorToolbar {...props} hasChanged={true} />);
+      expect(props.loadDeployPreview).toHaveBeenCalledTimes(1);
     });
 
     it('should abort polling on unmount', () => {

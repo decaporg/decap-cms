@@ -3,7 +3,7 @@ import winston from 'winston';
 
 import { validateRepo, getSchema, localGitMiddleware } from './index.js';
 
-import type Joi from '@hapi/joi';
+import type Joi from 'joi';
 import type express from 'express';
 
 jest.mock('decap-cms-lib-util', () => jest.fn());

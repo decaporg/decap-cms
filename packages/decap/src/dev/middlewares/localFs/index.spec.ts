@@ -8,7 +8,7 @@ jest.mock('../utils/fs.js', () => ({
 import { getSchema, localFsMiddleware } from './index.js';
 import { move } from '../utils/fs.js';
 
-import type Joi from '@hapi/joi';
+import type Joi from 'joi';
 import type express from 'express';
 import type winston from 'winston';
 

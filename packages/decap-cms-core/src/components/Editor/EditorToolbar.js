@@ -304,28 +304,25 @@ export class EditorToolbar extends Component {
     // Manually validate PropTypes - React 19 breaking change
     PropTypes.checkPropTypes(EditorToolbar.propTypes, this.props, 'prop', 'EditorToolbar');
 
-    const { isNewEntry, loadDeployPreview } = this.props;
-    if (!isNewEntry) {
-      // 24 attempts × 5s interval = ~2 min polling window.
-      // With editorial workflow, saving remounts the component (navigates to
-      // the unpublished entry view), so componentDidMount is the primary
-      // polling trigger — not componentDidUpdate.
-      this._pollController = new AbortController();
-      loadDeployPreview({ maxAttempts: 24, signal: this._pollController.signal });
+    if (!this.props.isNewEntry) {
+      this.pollDeployPreview();
     }
   }
 
   componentDidUpdate(prevProps) {
-    const { isNewEntry, isPersisting, loadDeployPreview } = this.props;
-    if (!isNewEntry && prevProps.isPersisting && !isPersisting) {
-      // Abort any in-flight poll before starting a new one.
-      this._pollController?.abort();
-      this._pollController = new AbortController();
-      // Fires on subsequent saves when the component survives (no remount).
-      // In editorial workflow the first save remounts, so this mainly
-      // covers the second-save-and-beyond case.
-      loadDeployPreview({ maxAttempts: 3, signal: this._pollController.signal });
+    // A new entry's first save ends while the address is still `/new`, and the router
+    // keeps this toolbar mounted, so that save shows up as the entry ceasing to be new.
+    const saved = (prevProps.isPersisting && !this.props.isPersisting) || prevProps.isNewEntry;
+    if (saved && !this.props.isNewEntry) {
+      this.pollDeployPreview();
     }
+  }
+
+  // Cancels any earlier poll. 6 attempts with back-off span ~2 min, enough for a site build.
+  pollDeployPreview() {
+    this._pollController?.abort();
+    this._pollController = new AbortController();
+    this.props.loadDeployPreview({ maxAttempts: 6, signal: this._pollController.signal });
   }
 
   componentWillUnmount() {

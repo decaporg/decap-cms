@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.5.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-boolean@3.4.0...decap-cms-widget-boolean@3.5.0) (2026-12-16)
+
+
+### Features
+
+* **core:** let widgets set a default value for new entries ([#8119](https://github.com/decaporg/decap-cms/issues/8119)) ([e35fcdd](https://github.com/decaporg/decap-cms/commit/e35fcddadae7bcd43d77d5a5551d406e8e800e5d)), closes [#1424](https://github.com/decaporg/decap-cms/issues/1424) [#1424](https://github.com/decaporg/decap-cms/issues/1424)
+
+
+
+
+
 # [3.4.0](https://github.com/decaporg/decap-cms/compare/decap-cms-widget-boolean@3.3.0...decap-cms-widget-boolean@3.4.0) (2026-12-03)
 
 ### Features

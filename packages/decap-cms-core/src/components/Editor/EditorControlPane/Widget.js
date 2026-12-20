@@ -3,6 +3,7 @@ import { createElement, Component } from 'react';
 import ImmutablePropTypes from 'react-immutable-proptypes';
 import { Map, List } from 'immutable';
 import { oneLine } from 'common-tags';
+import { fieldDefaults } from 'decap-cms-lib-widgets';
 
 import { getRemarkPlugins } from '../../../lib/registry';
 import ValidationErrorTypes from '../../../constants/validationErrorTypes';
@@ -174,9 +175,12 @@ export default class Widget extends Component {
   };
 
   validatePresence = (field, value) => {
-    const { t, parentIds } = this.props;
+    const { t, parentIds, resolveWidget } = this.props;
     const isRequired = field.get('required', true);
-    if (isRequired && isEmpty(value)) {
+    // Without a value, a control shows its widget's default, such as a boolean toggle
+    // that shows as off in an entry saved before the field existed. Accept that value.
+    const shownValue = value ?? fieldDefaults.getWidgetDefault(field, resolveWidget);
+    if (isRequired && isEmpty(shownValue)) {
       const error = {
         type: ValidationErrorTypes.PRESENCE,
         parentIds,

@@ -16,6 +16,7 @@ import {
   emptyDraftCreated,
 } from '../entries';
 import AssetProxy from '../../valueObjects/AssetProxy';
+import { registerWidget } from '../../lib/registry';
 
 jest.mock('../../backend');
 jest.mock('decap-cms-lib-util');
@@ -350,6 +351,40 @@ describe('entries', () => {
       ]);
       expect(createEmptyDraftData(fields)).toEqual({
         names: [{ object: { first: 'first', second: 'second' } }],
+      });
+    });
+
+    // The rules are tested with fieldDefaults in decap-cms-lib-widgets; these cover the registry.
+    describe('widget defaults', () => {
+      beforeAll(() => {
+        function controlComponent() {
+          return null;
+        }
+        registerWidget({ name: 'boolean', controlComponent, default: false });
+        registerWidget('toggle', 'boolean');
+      });
+
+      it('should use the default of the registered widget', () => {
+        const fields = fromJS([
+          { name: 'published', widget: 'boolean' },
+          { name: 'title', widget: 'string' },
+        ]);
+        expect(createEmptyDraftData(fields)).toEqual({ published: false });
+      });
+
+      it('should use the default of the widget an alias reuses the control of', () => {
+        const fields = fromJS([{ name: 'published', widget: 'toggle' }]);
+        expect(createEmptyDraftData(fields)).toEqual({ published: false });
+      });
+
+      it('should skip the fields it is told to skip', () => {
+        const fields = fromJS([
+          { name: 'published', widget: 'boolean' },
+          { name: 'featured', widget: 'boolean', i18n: 'none' },
+        ]);
+        expect(createEmptyDraftData(fields, field => field.get('i18n') === 'none')).toEqual({
+          published: false,
+        });
       });
     });
   });
