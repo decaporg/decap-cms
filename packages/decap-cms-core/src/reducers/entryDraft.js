@@ -166,7 +166,7 @@ function entryDraftReducer(state = Map(), action) {
         const newMeta = state.getIn(['entry', 'meta']);
         state.set(
           'hasChanged',
-          !entries.some(e => newData.equals(e.get(...dataPath))) ||
+          !entries.some(e => newData.equals(e.getIn(dataPath))) ||
             !entries.some(e => newMeta.equals(e.get('meta'))),
         );
       });

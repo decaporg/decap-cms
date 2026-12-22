@@ -195,6 +195,35 @@ describe('entryDraft reducer', () => {
     });
   });
 
+  describe('DRAFT_CHANGE_FIELD', () => {
+    const field = fromJS({ name: 'author', widget: 'relation', i18n: true });
+    const i18nEntry = fromJS({
+      ...entry,
+      data: { author: 'jane' },
+      i18n: { no: { data: { author: 'john' } }, de: { data: { author: 'jack' } } },
+      meta: {},
+    });
+
+    function changeAuthor(value, i18n) {
+      const draft = reducer(initialState, actions.createDraftFromEntry(i18nEntry));
+      return reducer(
+        draft,
+        actions.changeDraftField({ field, value, metadata: {}, entries: [i18nEntry], i18n }),
+      );
+    }
+
+    const locales = ['en', 'no', 'de'];
+
+    it.each([
+      ['without i18n', undefined, 'jane'],
+      ['in the default locale', { currentLocale: 'en', defaultLocale: 'en', locales }, 'jane'],
+      ['in another locale', { currentLocale: 'no', defaultLocale: 'en', locales }, 'john'],
+    ])('should compare the field with the saved entry %s', (_, i18n, savedValue) => {
+      expect(changeAuthor(savedValue, i18n).get('hasChanged')).toBe(false);
+      expect(changeAuthor('other', i18n).get('hasChanged')).toBe(true);
+    });
+  });
+
   describe('REMOVE_DRAFT_ENTRY_MEDIA_FILE', () => {
     it('should remove a media file', () => {
       const actualState = reducer(
