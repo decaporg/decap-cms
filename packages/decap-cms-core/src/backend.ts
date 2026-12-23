@@ -1284,10 +1284,15 @@ export class Backend {
 
     // if the unpublished entry has no diffs, return the original
     if (dataFiles.length <= 0) {
-      const loadedEntry = await this.implementation.getEntry(
-        selectEntryPath(collection, slug) as string,
-      );
-      return formatData(loadedEntry.data, loadedEntry.file.path, false);
+      const readAndFormatOriginal = async (path: string) => {
+        const loadedEntry = await this.implementation.getEntry(path);
+        return formatData(loadedEntry.data, loadedEntry.file.path, false);
+      };
+      const path = selectEntryPath(collection, slug) as string;
+      if (hasI18n(collection)) {
+        return getI18nEntry(collection, extension, path, slug, readAndFormatOriginal);
+      }
+      return readAndFormatOriginal(path);
     } else if (hasI18n(collection)) {
       // we need to read all locales files and not just the changes
       const path = selectEntryPath(collection, slug) as string;
