@@ -166,7 +166,8 @@ export function selectMediaFolders(config: CmsConfig, collection: Collection, en
   const folders = fields.map(f => selectMediaFolder(config, collection, entry, f));
   if (collection.has('files')) {
     const file = getFileFromSlug(collection, entry.get('slug'));
-    if (file) {
+    // without a global media_folder (e.g. only a media_library), a file might not have a folder
+    if (file && (config.media_folder !== undefined || file.has('media_folder'))) {
       folders.unshift(selectMediaFolder(config, collection, entry, undefined));
     }
   }
