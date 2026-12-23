@@ -318,6 +318,33 @@ describe('collections', () => {
         'static/img/general/customers/widgets',
       ]);
     });
+
+    describe('file without a media folder', () => {
+      const entry = fromJS({ slug: 'name', path: 'src/post/post1.md', data: {} });
+      const file = { name: 'name', file: 'src/post/post1.md', fields: [{ name: 'image' }] };
+
+      it('should return no folders when only a media library is configured', () => {
+        const config = { slug, media_library: { name: 'uploadcare' } };
+        expect(selectMediaFolders(config, fromJS({ files: [file] }), entry)).toEqual([]);
+      });
+
+      it('should return the global folder when configured', () => {
+        expect(selectMediaFolders(config, fromJS({ files: [file] }), entry)).toEqual([
+          'static/img',
+        ]);
+      });
+    });
+
+    it('should return the file folder when there is no global folder', () => {
+      const file = { name: 'name', file: 'src/post/post1.md', media_folder: '/logos', fields: [] };
+      expect(
+        selectMediaFolders(
+          { slug, media_library: { name: 'uploadcare' } },
+          fromJS({ files: [file] }),
+          fromJS({ slug: 'name', path: 'src/post/post1.md', data: {} }),
+        ),
+      ).toEqual(['logos']);
+    });
   });
 
   describe('getFieldsNames', () => {
