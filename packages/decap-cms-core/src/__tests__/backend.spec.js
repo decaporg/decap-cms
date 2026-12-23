@@ -874,6 +874,81 @@ describe('Backend', () => {
 
       await expect(backend.unpublishedEntries(collections)).rejects.toBe(error);
     });
+
+    describe('entry without changes', () => {
+      const en = '---\ntitle: Hello\n---\n';
+      const de = '---\ntitle: Hallo\n---\n';
+
+      function setup(files, i18n) {
+        const implementation = {
+          init: jest.fn(() => implementation),
+          unpublishedEntries: jest.fn().mockResolvedValue(['posts/hello']),
+          unpublishedEntry: jest.fn().mockResolvedValue({
+            collection: 'posts',
+            slug: 'hello',
+            status: 'draft',
+            diffs: [],
+            updatedAt: '2024-03-12T00:00:00Z',
+            pullRequestAuthor: 'author',
+          }),
+          getEntry: jest.fn(path =>
+            path in files
+              ? Promise.resolve({ file: { path, id: null }, data: files[path] })
+              : notFound(),
+          ),
+        };
+        const backend = new Backend(implementation, { config: {}, backendName: 'gitlab' });
+        const collections = fromJS([
+          {
+            name: 'posts',
+            type: FOLDER,
+            folder: 'posts',
+            fields: [{ name: 'title', i18n: 'translate' }],
+            ...(i18n && { i18n }),
+          },
+        ]);
+        return { backend, collections };
+      }
+
+      const original = {
+        slug: 'hello',
+        path: 'posts/hello.md',
+        data: { title: 'Hello' },
+        isModification: true,
+        status: 'draft',
+        updatedOn: '2024-03-12T00:00:00Z',
+        author: 'author',
+      };
+
+      it.each([
+        ['multiple_files', { 'posts/hello.en.md': en, 'posts/hello.de.md': de }],
+        ['multiple_folders', { 'posts/en/hello.md': en, 'posts/de/hello.md': de }],
+        [
+          'single_file',
+          { 'posts/hello.md': '---\nen:\n  title: Hello\nde:\n  title: Hallo\n---\n' },
+        ],
+      ])('loads the original of a %s i18n collection', async (structure, files) => {
+        const { backend, collections } = setup(files, {
+          structure,
+          locales: ['en', 'de'],
+          default_locale: 'en',
+        });
+
+        const { entries } = await backend.unpublishedEntries(collections);
+
+        expect(entries).toEqual([
+          expect.objectContaining({ ...original, i18n: { de: { data: { title: 'Hallo' } } } }),
+        ]);
+      });
+
+      it('loads the original of a collection without i18n', async () => {
+        const { backend, collections } = setup({ 'posts/hello.md': en });
+
+        const { entries } = await backend.unpublishedEntries(collections);
+
+        expect(entries).toEqual([expect.objectContaining({ ...original, i18n: {} })]);
+      });
+    });
   });
 
   describe('generateUniqueSlug', () => {
