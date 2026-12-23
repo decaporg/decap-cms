@@ -199,6 +199,11 @@ describe('Frontmatter', () => {
       ).toEqual('withLineBreak\n');
     });
 
+    it('should keep trailing dashes that belong to the last field', () => {
+      const data = { title: 'title', text: 'Intro\n\n---', body: 'Content' };
+      expect(FrontmatterInfer.fromFile(FrontmatterInfer.toFile(data))).toEqual(data);
+    });
+
     it('should keep field types', () => {
       const frontmatter = frontmatterYAML();
       const file = frontmatter.toFile({

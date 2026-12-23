@@ -38,11 +38,11 @@ const timestampTag = {
 
 export default {
   fromFile(content: string) {
-    if (content && content.trim().endsWith('---')) {
-      content = content.trim().slice(0, -3);
-    }
+    // Remove a closing separator, but only when it is on a line of its own,
+    // so that dashes at the end of the last value are kept.
+    const source = content && content.replace(/(^|\n)---\s*$/, '$1');
 
-    const doc = yaml.parseDocument(content, {
+    const doc = yaml.parseDocument(source, {
       customTags: [timestampTag],
       prettyErrors: true,
     });

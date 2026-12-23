@@ -61,6 +61,16 @@ describe('yaml', () => {
       expect(yaml.fromFile('---\n[]\n---')).toEqual([]);
     });
 
+    test.each([
+      ['a string', 'Breaking news ---'],
+      ['a markdown rule', 'Intro\n\n---'],
+      ['a markdown rule and a line break', 'Intro\n\n---\n'],
+      ['only dashes', '---'],
+    ])('keeps trailing dashes that belong to the last value: %s', (_, value) => {
+      const data = { title: 'title', text: value };
+      expect(yaml.fromFile(yaml.toFile(data))).toEqual(data);
+    });
+
     test('parses single quoted string as string', () => {
       expect(yaml.fromFile('name: y')).toEqual({ name: 'y' });
     });
