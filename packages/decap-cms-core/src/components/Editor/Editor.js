@@ -335,6 +335,7 @@ export class Editor extends Component {
       hasWorkflow,
       loadEntry,
       slug,
+      newEntry,
       createDraftDuplicateFromEntry,
       entryDraft,
     } = this.props;
@@ -345,7 +346,7 @@ export class Editor extends Component {
 
     if (createNew) {
       navigateToNewEntry(collection.get('name'));
-      this.createNewLocation = history.location;
+      if (newEntry) this.createNewLocation = history.location;
       duplicate && createDraftDuplicateFromEntry(entryDraft.get('entry'));
     } else if (slug && hasWorkflow && !currentStatus) {
       loadEntry(collection, slug);
