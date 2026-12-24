@@ -558,8 +558,11 @@ export function createDraftDuplicateFromEntry(entry: EntryMap) {
   return (dispatch: ThunkDispatch<State, {}, AnyAction>) => {
     dispatch(
       waitUntil({
-        predicate: ({ type }) => type === DRAFT_CREATE_EMPTY,
-        run: () => dispatch(draftDuplicateEntry(entry)),
+        // A discarded draft means the user left before the new one was ready.
+        predicate: ({ type }) => type === DRAFT_CREATE_EMPTY || type === DRAFT_DISCARD,
+        run: (_dispatch, _getState, { type }) => {
+          if (type === DRAFT_CREATE_EMPTY) dispatch(draftDuplicateEntry(entry));
+        },
       }),
     );
   };
@@ -616,6 +619,8 @@ export function deleteLocalBackup(collection: Collection, slug: string) {
  * `loadId` is only for a load that continues another one, such as an
  * editorial workflow entry that turns out to be published: it keeps the
  * original's place, so whatever superseded the original supersedes it too.
+ *
+ * Resolves to whether the entry is now in the editor.
  */
 export function loadEntry(collection: Collection, slug: string, loadId?: number) {
   return async (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {
@@ -623,13 +628,16 @@ export function loadEntry(collection: Collection, slug: string, loadId?: number)
     if (loadId === undefined) {
       loadId = dispatch(draftLoadRequested()).payload.loadId;
     }
+
     await waitForMediaLibraryToLoad(dispatch, getState());
     dispatch(entryLoading(collection, slug));
 
     try {
       const loadedEntry = await tryLoadEntry(getState(), collection, slug);
       dispatch(entryLoaded(collection, loadedEntry));
+      const previousDraft = getState().entryDraft;
       dispatch(createDraftFromEntry(loadedEntry, loadId));
+      return getState().entryDraft !== previousDraft;
     } catch (error) {
       dispatch(
         addNotification({
@@ -642,6 +650,7 @@ export function loadEntry(collection: Collection, slug: string, loadId?: number)
         }),
       );
       dispatch(entryLoadError(error, collection, slug));
+      return false;
     }
   };
 }
@@ -833,6 +842,8 @@ function getMetaFields(fields: EntryFields) {
 
 export function createEmptyDraft(collection: Collection, search: string) {
   return async (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {
+    // Before any await, so a draft the user moves on to meanwhile supersedes it.
+    const { loadId } = dispatch(draftLoadRequested()).payload;
     const params = new URLSearchParams(search);
     const uniqueKeys = Set([...params.keys()]).toArray();
 
@@ -876,6 +887,7 @@ export function createEmptyDraft(collection: Collection, search: string) {
       meta: meta as any,
     });
     newEntry = await backend.processEntry(state, collection, newEntry);
+    if (getState().entryDraft.get('pendingLoad') !== loadId) return;
     dispatch(emptyDraftCreated(newEntry));
   };
 }
@@ -995,8 +1007,13 @@ export function persistEntry(collection: Collection, { createNew = false } = {})
     const serializedEntry = getSerializedEntry(collection, entry);
     const serializedEntryDraft = entryDraft.set('entry', serializedEntry);
 
+    // Neither replaced by another draft nor waiting for one.
     function isDraftCurrent() {
-      return getState().entryDraft.get('key') === entryDraft.get('key');
+      const current = getState().entryDraft;
+      return (
+        current.get('key') === entryDraft.get('key') &&
+        current.get('pendingLoad') === entryDraft.get('pendingLoad')
+      );
     }
 
     dispatch(entryPersisting(collection, serializedEntry));
@@ -1033,19 +1050,13 @@ export function persistEntry(collection: Collection, { createNew = false } = {})
           await dispatch(loadEntries(collection));
         }
         if (entry.get('slug') !== newSlug) {
-          if (createNew && !isDraftCurrent()) {
-            // The draft ignores a load that was not requested; the collection gets the entry.
-            await dispatch(loadEntry(collection, newSlug, draftLoadRequested().payload.loadId));
-            return false;
-          }
-          await dispatch(loadEntry(collection, newSlug));
-          if (createNew) {
-            const draftEntry = getState().entryDraft.get('entry');
-            const isSavedEntry =
-              draftEntry?.get('slug') === newSlug &&
-              draftEntry.get('collection') === collection.get('name');
-            return isSavedEntry || isDraftCurrent();
-          }
+          // The draft ignores a load that was not requested; the collection gets the entry.
+          const loadRequest = draftLoadRequested();
+          const { loadId } = loadRequest.payload;
+          if (isDraftCurrent()) dispatch(loadRequest);
+          const isInEditor = await dispatch(loadEntry(collection, newSlug, loadId));
+          // After a failed load, the draft still waits for it.
+          if (createNew) return isInEditor || getState().entryDraft.get('pendingLoad') === loadId;
           navigateToEntry(collection.get('name'), newSlug);
         }
         return isDraftCurrent();

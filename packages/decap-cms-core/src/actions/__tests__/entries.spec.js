@@ -12,13 +12,16 @@ import {
   persistEntry,
   validateMetaField,
   loadEntry,
+  createDraftDuplicateFromEntry,
   createDraftFromEntry,
   discardDraft,
+  draftLoadRequested,
   emptyDraftCreated,
 } from '../entries';
 import AssetProxy from '../../valueObjects/AssetProxy';
 import { registerWidget } from '../../lib/registry';
 import { history } from '../../routing/history';
+import { waitUntilAction } from '../../redux/middleware/waitUntilAction';
 
 jest.mock('../../backend');
 jest.mock('decap-cms-lib-util');
@@ -38,11 +41,18 @@ describe('entries', () => {
 
     currentBackend.mockReturnValue(backend);
 
+    function newEntryStore() {
+      return mockStore(([loadRequest]) => ({
+        mediaLibrary: fromJS({ files: [] }),
+        entryDraft: Map({ pendingLoad: loadRequest?.payload.loadId }),
+      }));
+    }
+
     beforeEach(() => {
       jest.clearAllMocks();
     });
     it('should dispatch draft created action', () => {
-      const store = mockStore({ mediaLibrary: fromJS({ files: [] }) });
+      const store = newEntryStore();
 
       const collection = fromJS({
         fields: [{ name: 'title' }],
@@ -50,9 +60,9 @@ describe('entries', () => {
 
       return store.dispatch(createEmptyDraft(collection, '')).then(() => {
         const actions = store.getActions();
-        expect(actions).toHaveLength(1);
+        expect(actions).toHaveLength(2);
 
-        expect(actions[0]).toEqual({
+        expect(actions[1]).toEqual({
           payload: {
             author: '',
             collection: undefined,
@@ -75,7 +85,7 @@ describe('entries', () => {
     });
 
     it('should populate draft entry from URL param', () => {
-      const store = mockStore({ mediaLibrary: fromJS({ files: [] }) });
+      const store = newEntryStore();
 
       const collection = fromJS({
         fields: [{ name: 'title' }, { name: 'boolean' }],
@@ -83,9 +93,9 @@ describe('entries', () => {
 
       return store.dispatch(createEmptyDraft(collection, '?title=title&boolean=True')).then(() => {
         const actions = store.getActions();
-        expect(actions).toHaveLength(1);
+        expect(actions).toHaveLength(2);
 
-        expect(actions[0]).toEqual({
+        expect(actions[1]).toEqual({
           payload: {
             author: '',
             collection: undefined,
@@ -108,7 +118,7 @@ describe('entries', () => {
     });
 
     it('should populate draft entry from repeated URL param', () => {
-      const store = mockStore({ mediaLibrary: fromJS({ files: [] }) });
+      const store = newEntryStore();
 
       const collection = fromJS({
         fields: [{ name: 'post', multiple: true }],
@@ -118,9 +128,9 @@ describe('entries', () => {
         .dispatch(createEmptyDraft(collection, '?post=2026-05-07-test&post=2026-05-08-test'))
         .then(() => {
           const actions = store.getActions();
-          expect(actions).toHaveLength(1);
+          expect(actions).toHaveLength(2);
 
-          expect(actions[0]).toEqual({
+          expect(actions[1]).toEqual({
             payload: {
               author: '',
               collection: undefined,
@@ -143,7 +153,7 @@ describe('entries', () => {
     });
 
     it('should html escape URL params', () => {
-      const store = mockStore({ mediaLibrary: fromJS({ files: [] }) });
+      const store = newEntryStore();
 
       const collection = fromJS({
         fields: [{ name: 'title' }],
@@ -153,9 +163,9 @@ describe('entries', () => {
         .dispatch(createEmptyDraft(collection, "?title=<script>alert('hello')</script>"))
         .then(() => {
           const actions = store.getActions();
-          expect(actions).toHaveLength(1);
+          expect(actions).toHaveLength(2);
 
-          expect(actions[0]).toEqual({
+          expect(actions[1]).toEqual({
             payload: {
               author: '',
               collection: undefined,
@@ -941,6 +951,34 @@ describe('entries', () => {
       expect(titleOf(store)).toBe('another');
     });
 
+    it('reports that the user is waiting for another draft', async () => {
+      const { store, finishCommit, finishLoad } = setup({ slowLoad: true });
+
+      const saving = store.dispatch(persistEntry(collection, { createNew: true }));
+      finishCommit();
+      await finishLoad.started;
+      store.dispatch(draftLoadRequested());
+      finishLoad();
+
+      expect(await saving).toBe(false);
+      expect(titleOf(store)).toBe('typed');
+    });
+
+    it('does not take the saved entry for its own load when the user opened it', async () => {
+      const { store, finishCommit, finishLoad } = setup({ slowLoad: true });
+
+      const saving = store.dispatch(persistEntry(collection, { createNew: true }));
+      finishCommit();
+      await finishLoad.started;
+      store.dispatch(discardDraft());
+      store.dispatch(
+        createDraftFromEntry({ collection: 'posts', slug: 'a', data: {}, mediaFiles: [] }),
+      );
+      finishLoad();
+
+      expect(await saving).toBe(false);
+    });
+
     it('does not take an entry with the same slug in another collection for the saved one', async () => {
       const { store, finishCommit, finishLoad } = setup({ slowLoad: true });
 
@@ -974,6 +1012,77 @@ describe('entries', () => {
 
       expect(titleOf(store)).toBe('loaded');
       expect(history.location.pathname).toBe('/collections/posts/entries/a');
+    });
+  });
+
+  describe('createEmptyDraft after the user moved on', () => {
+    const { currentBackend } = require('../../backend');
+    const entryDraft = jest.requireActual('../../reducers/entryDraft').default;
+    const collection = fromJS({ name: 'posts' });
+    const saved = fromJS({ collection: 'posts', data: { title: 'saved' }, mediaFiles: [] });
+
+    function setup() {
+      let finishMedia;
+      currentBackend.mockReturnValue({
+        processEntry: (_state, _collection, entry) =>
+          new Promise(resolve => (finishMedia = () => resolve(entry))),
+      });
+      const store = createStore(
+        combineReducers({
+          config: (state = fromJS({})) => state,
+          mediaLibrary: (state = fromJS({ isLoading: false })) => state,
+          entryDraft,
+        }),
+        applyMiddleware(waitUntilAction, thunk),
+      );
+      store.dispatch(createDraftFromEntry(saved.set('slug', 'a').toJS()));
+      return { store, finishMedia: () => finishMedia() };
+    }
+
+    async function createLate({ store, finishMedia }, moveOn) {
+      store.dispatch(createDraftDuplicateFromEntry(saved));
+      const creating = store.dispatch(createEmptyDraft(collection, ''));
+      await new Promise(resolve => setTimeout(resolve));
+      moveOn();
+      finishMedia();
+      await creating;
+    }
+
+    function draftOf(store) {
+      return store.getState().entryDraft.get('entry');
+    }
+
+    function openEntryB(store) {
+      store.dispatch(discardDraft());
+      store.dispatch(
+        createDraftFromEntry({ collection: 'posts', slug: 'b', data: {}, mediaFiles: [] }),
+      );
+    }
+
+    it('applies the duplicate when the user stayed', async () => {
+      const context = setup();
+
+      await createLate(context, () => {});
+
+      expect(draftOf(context.store).get('newRecord')).toBe(true);
+      expect(draftOf(context.store).getIn(['data', 'title'])).toBe('saved');
+    });
+
+    it('keeps the entry the user opened meanwhile', async () => {
+      const context = setup();
+
+      await createLate(context, () => openEntryB(context.store));
+
+      expect(draftOf(context.store).get('slug')).toBe('b');
+    });
+
+    it('does not put the duplicate in a later new entry', async () => {
+      const context = setup();
+      await createLate(context, () => openEntryB(context.store));
+
+      context.store.dispatch(emptyDraftCreated({ collection: 'posts', slug: '', data: {} }));
+
+      expect(draftOf(context.store).getIn(['data', 'title'])).toBeUndefined();
     });
   });
 

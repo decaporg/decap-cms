@@ -226,7 +226,6 @@ export class Editor extends Component {
     const { newEntry, collection } = this.props;
 
     if (newEntry) {
-      this.holdsSavedEntry = false;
       prevProps.createEmptyDraft(collection, this.props.location.search);
     }
   }
@@ -292,7 +291,6 @@ export class Editor extends Component {
     }
 
     this.createBackup.flush();
-    this.holdsSavedEntry = false;
     this.props.discardDraft();
     window.removeEventListener('beforeunload', this.exitBlocker);
   }
@@ -339,7 +337,6 @@ export class Editor extends Component {
     } = this.props;
 
     if (createNew && newEntry) {
-      this.holdsSavedEntry = true;
       const isDraftCurrent = await persistEntry(collection, { createNew });
       this.deleteBackup();
       // The user has opened another draft during the save.
@@ -353,7 +350,7 @@ export class Editor extends Component {
 
       duplicate && createDraftDuplicateFromEntry(entryDraft.get('entry'));
       // Coming from an existing entry, componentDidUpdate does this.
-      if (isAtNewEntry && this.holdsSavedEntry) createEmptyDraft(collection, '');
+      if (isAtNewEntry) createEmptyDraft(collection, '');
       return;
     }
 

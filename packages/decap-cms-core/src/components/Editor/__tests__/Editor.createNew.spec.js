@@ -137,12 +137,12 @@ describe('Editor "create new" after a save', () => {
   });
 
   describe('when the user goes to another page during the save', () => {
-    async function saveAndMoveTo(path, isDraftCurrent) {
+    async function saveAndMoveTo(paths, isDraftCurrent) {
       const editor = renderEditorAt('/collections/posts/new');
       let finishSaving;
       props.persistEntry.mockReturnValueOnce(new Promise(resolve => (finishSaving = resolve)));
       const saving = editor.current.handlePersistEntry({ createNew: true, duplicate: true });
-      act(() => history.push(path));
+      paths.forEach(path => act(() => history.push(path)));
       jest.clearAllMocks();
 
       await act(async () => {
@@ -151,10 +151,10 @@ describe('Editor "create new" after a save', () => {
       });
     }
 
-    it.each(['/collections/posts/new', '/collections/posts/entries/other'])(
+    it.each(['/collections/posts/new', '/collections/posts/entries/another'])(
       'leaves another draft at %s alone',
       async path => {
-        await saveAndMoveTo(path, false);
+        await saveAndMoveTo(['/collections/posts/entries/other', path], false);
 
         expect(history.location.pathname).toBe(path);
         expect(props.createEmptyDraft).not.toHaveBeenCalled();
@@ -165,7 +165,7 @@ describe('Editor "create new" after a save', () => {
     it.each(['/collections/pages/new', '/collections/posts/entries/saved'])(
       'creates one empty draft when %s still holds the saved one',
       async path => {
-        await saveAndMoveTo(path, true);
+        await saveAndMoveTo([path], true);
 
         expect(history.location.pathname).toBe('/collections/posts/new');
         expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
@@ -173,23 +173,6 @@ describe('Editor "create new" after a save', () => {
         expect(props.createDraftDuplicateFromEntry).toHaveBeenCalledTimes(1);
       },
     );
-  });
-
-  it('waits for the empty draft that returning to a new entry already started', async () => {
-    const editor = renderEditorAt('/collections/posts/new');
-    let finishSaving;
-    props.persistEntry.mockReturnValueOnce(new Promise(resolve => (finishSaving = resolve)));
-    const saving = editor.current.handlePersistEntry({ createNew: true, duplicate: true });
-    act(() => history.push('/collections/posts/entries/saved'));
-    act(() => history.push('/collections/posts/new'));
-
-    await act(async () => {
-      finishSaving(true);
-      await saving;
-    });
-
-    expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
-    expect(props.createDraftDuplicateFromEntry).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the draft when the user chooses to stay on the page', async () => {
