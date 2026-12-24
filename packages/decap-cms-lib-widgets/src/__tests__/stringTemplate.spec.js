@@ -176,6 +176,35 @@ describe('stringTemplate', () => {
         ),
       ).toBe('bac***');
     });
+
+    it('should leave out fields without a value', () => {
+      const data = fromJS({ title: 'Title', subtitle: null });
+
+      expect(
+        compileStringTemplate(
+          "{{title}}:{{subtitle}}:{{fields.subtitle}}:{{subtitle | upper}}:{{subtitle | lower}}:{{subtitle | date('YYYY')}}:{{missing | date('YYYY')}}",
+          date,
+          'backendSlug',
+          data,
+        ),
+      ).toBe('Title::::::');
+      expect(
+        compileStringTemplate('{{title}}{{subtitle}}', date, 'backendSlug', data, value =>
+          String(value),
+        ),
+      ).toBe('Title');
+    });
+
+    it('should support number and boolean values', () => {
+      expect(
+        compileStringTemplate(
+          '{{title | upper}}-{{title | lower}}-{{count}}-{{fields.count}}-{{fields.draft}}',
+          date,
+          'backendSlug',
+          fromJS({ title: 1984, count: 0, draft: false }),
+        ),
+      ).toBe('1984-1984-0-0-false');
+    });
   });
 
   describe('expandPath', () => {
