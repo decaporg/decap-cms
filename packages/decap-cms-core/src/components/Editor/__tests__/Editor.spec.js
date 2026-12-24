@@ -1,12 +1,16 @@
+import { createRef } from 'react';
 import { render } from '@testing-library/react';
 import { fromJS } from 'immutable';
 
 import { Editor } from '../Editor';
+import { history, navigateToNewEntry } from '../../../routing/history';
 
 jest.mock('lodash/debounce', () => {
   const flush = jest.fn();
+  const cancel = jest.fn();
   return func => {
     func.flush = flush;
+    func.cancel = cancel;
     return func;
   };
 });
@@ -223,18 +227,46 @@ describe('Editor', () => {
     const newEntryProps = { ...props, newEntry: true, slug: undefined, entry: null };
     const savedDraft = fromJS({ entry: { collection: 'posts', slug: 'saved', data: {} } });
 
-    it('creates an empty draft when it leaves a new entry and returns before a render', () => {
-      const { rerender } = render(<Editor {...newEntryProps} entryDraft={savedDraft} />);
+    // Resolves like the real action: the address has moved, but React has not rendered it yet.
+    async function saveAndCreateNew(editor, location, opts) {
+      props.persistEntry.mockResolvedValueOnce();
+      navigateToNewEntry.mockImplementationOnce(() => {
+        history.location = location;
+      });
+      await editor.current.handlePersistEntry({ createNew: true, ...opts });
+    }
+
+    it.each([
+      ['create new', {}],
+      ['duplicate', { duplicate: true }],
+    ])('creates one empty draft after saving a new entry with "%s"', async (_, opts) => {
+      const editor = createRef();
+      const location = { ...props.location };
+      const newProps = { ...newEntryProps, deleteLocalBackup: jest.fn(), entryDraft: savedDraft };
+      const { rerender } = render(<Editor {...newProps} ref={editor} />);
       jest.clearAllMocks();
 
-      // Saving a new entry replaces the address twice, with the entry's and then with `/new`.
-      // React can batch the two, so only the location object differs.
-      rerender(
-        <Editor {...newEntryProps} entryDraft={savedDraft} location={{ ...props.location }} />,
-      );
+      await saveAndCreateNew(editor, location, opts);
+      rerender(<Editor {...newProps} ref={editor} location={location} />);
+      rerender(<Editor {...newProps} ref={editor} location={location} hasChanged={true} />);
 
       expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
       expect(props.createEmptyDraft).toHaveBeenCalledWith(props.collection, '?title=title');
+      expect(props.createDraftDuplicateFromEntry).toHaveBeenCalledTimes(opts.duplicate ? 1 : 0);
+    });
+
+    it('keeps the draft when the address moves again after "create new"', async () => {
+      const editor = createRef();
+      const location = { ...props.location };
+      const newProps = { ...newEntryProps, deleteLocalBackup: jest.fn(), entryDraft: savedDraft };
+      const { rerender } = render(<Editor {...newProps} ref={editor} />);
+      await saveAndCreateNew(editor, location);
+      rerender(<Editor {...newProps} ref={editor} location={location} />);
+      jest.clearAllMocks();
+
+      rerender(<Editor {...newProps} ref={editor} location={{ ...props.location }} />);
+
+      expect(props.createEmptyDraft).not.toHaveBeenCalled();
     });
 
     it('creates one empty draft when it comes from an existing entry', () => {
@@ -249,30 +281,11 @@ describe('Editor', () => {
       );
       jest.clearAllMocks();
 
-      rerender(<Editor {...newEntryProps} entryDraft={savedDraft} location={{ search: '' }} />);
-
-      expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
-    });
-
-    it('keeps a draft that was never saved when the address moves to a new entry again', () => {
-      const unsavedDraft = fromJS({ entry: { collection: 'posts', slug: '', data: {} } });
-      const { rerender } = render(<Editor {...newEntryProps} entryDraft={unsavedDraft} />);
-      jest.clearAllMocks();
-
       rerender(
-        <Editor {...newEntryProps} entryDraft={unsavedDraft} location={{ ...props.location }} />,
+        <Editor {...newEntryProps} entryDraft={savedDraft} location={{ ...props.location }} />,
       );
 
-      expect(props.createEmptyDraft).not.toHaveBeenCalled();
-    });
-
-    it('keeps the draft when the address stays the same', () => {
-      const { rerender } = render(<Editor {...newEntryProps} entryDraft={savedDraft} />);
-      jest.clearAllMocks();
-
-      rerender(<Editor {...newEntryProps} entryDraft={savedDraft} hasChanged={true} />);
-
-      expect(props.createEmptyDraft).not.toHaveBeenCalled();
+      expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
     });
   });
 

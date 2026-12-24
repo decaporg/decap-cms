@@ -221,15 +221,14 @@ export class Editor extends Component {
       this.createBackup(this.props.entryDraft.get('entry'), this.props.collection);
     }
 
-    const { newEntry, collection, entryDraft, location } = this.props;
+    const { newEntry, collection, location } = this.props;
 
     // Saving a new entry goes to its address, and "create new" goes straight back to `/new`.
-    // React can batch the two: `entry` is then empty before and after, and the draft still holds
-    // the saved entry. A draft that was never saved has no slug and is kept.
-    const returnedWithSavedDraft =
-      prevProps.location !== location && !!entryDraft.getIn(['entry', 'slug']);
+    // React can batch the two, and `entry` is then empty before and after.
+    const arrivedFromCreateNew =
+      prevProps.location !== location && location === this.createNewLocation;
 
-    if (prevProps.entry === this.props.entry && !returnedWithSavedDraft) return;
+    if (prevProps.entry === this.props.entry && !arrivedFromCreateNew) return;
 
     if (newEntry) {
       prevProps.createEmptyDraft(collection, location.search);
@@ -346,6 +345,7 @@ export class Editor extends Component {
 
     if (createNew) {
       navigateToNewEntry(collection.get('name'));
+      this.createNewLocation = history.location;
       duplicate && createDraftDuplicateFromEntry(entryDraft.get('entry'));
     } else if (slug && hasWorkflow && !currentStatus) {
       loadEntry(collection, slug);
