@@ -221,7 +221,9 @@ export class Editor extends Component {
       this.createBackup(this.props.entryDraft.get('entry'), this.props.collection);
     }
 
-    if (prevProps.entry === this.props.entry) return;
+    // Saving a new entry goes to its address, and "create new" goes straight back to `/new`.
+    // React can batch the two, and then only the location shows that the address moved.
+    if (prevProps.entry === this.props.entry && prevProps.location === this.props.location) return;
 
     const { newEntry, collection } = this.props;
 

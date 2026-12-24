@@ -219,6 +219,49 @@ describe('Editor', () => {
     );
   });
 
+  describe('when the address moves to a new entry', () => {
+    const newEntryProps = { ...props, newEntry: true, slug: undefined, entry: null };
+    const savedDraft = fromJS({ entry: { collection: 'posts', slug: 'saved', data: {} } });
+
+    it('creates an empty draft when it leaves a new entry and returns before a render', () => {
+      const { rerender } = render(<Editor {...newEntryProps} entryDraft={savedDraft} />);
+      jest.clearAllMocks();
+
+      // Saving a new entry replaces the address twice, with the entry's and then with `/new`.
+      // React can batch the two, so only the location object differs.
+      rerender(<Editor {...newEntryProps} entryDraft={savedDraft} location={{ search: '' }} />);
+
+      expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
+      expect(props.createEmptyDraft).toHaveBeenCalledWith(props.collection, '');
+    });
+
+    it('creates one empty draft when it comes from an existing entry', () => {
+      const { rerender } = render(
+        <Editor
+          {...props}
+          newEntry={false}
+          slug="saved"
+          entry={fromJS({ isFetching: false, data: {} })}
+          entryDraft={savedDraft}
+        />,
+      );
+      jest.clearAllMocks();
+
+      rerender(<Editor {...newEntryProps} entryDraft={savedDraft} location={{ search: '' }} />);
+
+      expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the draft when the address stays the same', () => {
+      const { rerender } = render(<Editor {...newEntryProps} entryDraft={savedDraft} />);
+      jest.clearAllMocks();
+
+      rerender(<Editor {...newEntryProps} entryDraft={savedDraft} hasChanged={true} />);
+
+      expect(props.createEmptyDraft).not.toHaveBeenCalled();
+    });
+  });
+
   describe('when the address moves to another entry', () => {
     function entryProps(slug) {
       return { ...props, newEntry: false, slug, entry: fromJS({ isFetching: false, data: {} }) };
