@@ -200,8 +200,8 @@ export function normalizeConfig(config: CmsConfig) {
 
     if (files) {
       const normalizedFiles = files.map(file => {
-        const normalizedFileFields = traverseFieldsJS(file.fields, setSnakeCaseConfig);
-        return { ...file, fields: normalizedFileFields };
+        const fileFields = file.field ? [file.field] : file.fields;
+        return { ...file, fields: traverseFieldsJS(fileFields, setSnakeCaseConfig) };
       });
       normalizedCollection = { ...normalizedCollection, files: normalizedFiles };
     }

@@ -413,6 +413,65 @@ describe('config', () => {
       }).toThrowError("'collections[1].files' files names must be unique");
     });
 
+    describe('a file with `field`', () => {
+      const field = { name: 'items', label: 'Items', widget: 'list' };
+
+      function validateFile(file, collection) {
+        const files = [{ name: 'a', label: 'a', file: 'a.yml', ...file }];
+        const { backend, media_folder } = validConfig;
+        validateConfig({
+          backend,
+          media_folder,
+          collections: [{ name: 'data', label: 'Data', files, ...collection }],
+        });
+      }
+
+      it('should allow a list', () => {
+        expect(() => validateFile({ field })).not.toThrow();
+        expect(() => validateFile({ field, file: 'a.md' }, { format: 'json' })).not.toThrow();
+      });
+
+      it('should throw if the widget is not a list', () => {
+        const message = "'collections[0].files[0].field' must have the widget 'list'";
+        expect(() => validateFile({ field: { ...field, widget: 'string' } })).toThrowError(message);
+        expect(() => validateFile({ field: { name: 'items' } })).toThrowError(message);
+      });
+
+      it('should throw if the field is not valid', () => {
+        expect(() => validateFile({ field: { widget: 'list' } })).toThrowError(
+          "'collections[0].files[0].field' must have required property 'name'",
+        );
+        expect(() => validateFile({ field: { ...field, pattern: [1, 'no'] } })).toThrowError(
+          "'collections[0].files[0].field.pattern[0]' must be a regular expression",
+        );
+      });
+
+      it('should throw if there is no field or both `field` and `fields`', () => {
+        expect(() => validateFile({})).toThrowError(
+          "'collections[0].files[0]' must have required property 'fields'",
+        );
+        expect(() => validateFile({ field, fields: [field] })).toThrowError(
+          "'collections[0].files[0].field' cannot be used together with 'fields'",
+        );
+      });
+
+      it.each([
+        ['a.md', undefined, 'md'],
+        ['a.toml', undefined, 'toml'],
+        ['a.yml', 'yaml-frontmatter', 'yaml-frontmatter'],
+      ])('should throw for %s with format %s', (file, format, name) => {
+        expect(() => validateFile({ field, file }, { format })).toThrowError(
+          `'collections[0].files[0].field' cannot be used with the '${name}' format`,
+        );
+      });
+
+      it('should throw in a collection with i18n', () => {
+        expect(() => validateFile({ field }, { i18n: true })).toThrowError(
+          "'collections[0].files[0].field' cannot be used in a collection with i18n",
+        );
+      });
+    });
+
     it('should throw if collection fields names are not unique', () => {
       expect(() => {
         validateConfig(

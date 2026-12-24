@@ -11,6 +11,15 @@ import { frontmatterFormats, extensionFormatters } from '../formats/formats';
 import { getWidgets } from '../lib/registry';
 import { I18N_STRUCTURE, I18N_FIELD } from '../lib/i18n';
 
+const formatsWithoutRootList = [
+  ...frontmatterFormats,
+  'frontmatter',
+  'md',
+  'markdown',
+  'html',
+  'toml',
+];
+
 const localeType = { type: 'string', minLength: 2, maxLength: 10, pattern: '^[a-zA-Z-_]+$' };
 
 const i18n = {
@@ -156,6 +165,7 @@ const viewGroups = {
  * where the imports get resolved asynchronously.
  */
 function getConfigSchema() {
+  const fileFields = fieldsConfig();
   return {
     type: 'object',
     properties: {
@@ -259,9 +269,12 @@ function getConfigSchema() {
                   preview_path: { type: 'string' },
                   preview_path_date_field: { type: 'string' },
                   preview_path_preserve_slashes: { type: 'boolean' },
-                  fields: fieldsConfig(),
+                  fields: fileFields,
+                  field: { $ref: fileFields.items.$id },
                 },
-                required: ['name', 'label', 'file', 'fields'],
+                required: ['name', 'label', 'file'],
+                if: { required: ['field'] },
+                else: { required: ['fields'] },
               },
               uniqueItemProperties: ['name'],
             },
@@ -445,6 +458,7 @@ export function validateConfig(config) {
     );
   }
   validateSortableFields(config);
+  validateRootLists(config);
 }
 
 function validateConfigSchema(config) {
@@ -475,7 +489,7 @@ function validateConfigSchema(config) {
         case 'instanceof': {
           const path = e.instancePath || '';
           let newError = e;
-          if (/fields\/\d+\/pattern\/\d+/.test(path)) {
+          if (/field(s\/\d+)?\/pattern\/\d+/.test(path)) {
             newError = {
               ...e,
               message: 'must be a regular expression',
@@ -511,4 +525,31 @@ function validateSortableFields(config) {
       }
     });
   }
+}
+
+function validateRootLists(config) {
+  config.collections?.forEach(({ files, format, i18n }, c) => {
+    files?.forEach(({ file, field, fields }, f) => {
+      const message =
+        field && rootListError({ format: format || file?.split('.').pop(), field, fields, i18n });
+      if (message) {
+        const error = { instancePath: `/collections/${c}/files/${f}/field`, message };
+        console.error('Config Errors', [error]);
+        throw new ConfigError([error]);
+      }
+    });
+  });
+}
+
+function rootListError({ format, field, fields, i18n }) {
+  if (fields) {
+    return "cannot be used together with 'fields'";
+  }
+  if (field.widget !== 'list') {
+    return "must have the widget 'list'";
+  }
+  if (i18n) {
+    return 'cannot be used in a collection with i18n';
+  }
+  return formatsWithoutRootList.includes(format) && `cannot be used with the '${format}' format`;
 }
