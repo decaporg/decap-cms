@@ -114,6 +114,15 @@ describe('Editor "create new" after a save', () => {
     expect(props.createDraftDuplicateFromEntry).toHaveBeenCalledTimes(duplicate ? 1 : 0);
   });
 
+  it('creates an empty draft when the address of the new entry ends with a slash', async () => {
+    const editor = renderEditorAt('/collections/posts/new/');
+    mockSave();
+
+    await act(() => editor.current.handlePersistEntry({ createNew: true }));
+
+    expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
+  });
+
   it('creates one empty draft after saving an existing entry', async () => {
     const editor = renderEditorAt('/collections/posts/entries/saved');
     mockSave();
@@ -141,6 +150,22 @@ describe('Editor "create new" after a save', () => {
       expect(props.createDraftDuplicateFromEntry).not.toHaveBeenCalled();
     },
   );
+
+  it('leaves a new entry opened during the save alone while its draft is still loading', async () => {
+    const editor = renderEditorAt('/collections/posts/entries/saved');
+    let finishSaving;
+    props.persistEntry.mockReturnValueOnce(new Promise(resolve => (finishSaving = resolve)));
+    const saving = editor.current.handlePersistEntry({ createNew: true, duplicate: true });
+    act(() => history.push('/collections/posts/new'));
+
+    await act(async () => {
+      finishSaving(true);
+      await saving;
+    });
+
+    expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
+    expect(props.createDraftDuplicateFromEntry).not.toHaveBeenCalled();
+  });
 
   it('keeps the draft when the user chooses to stay on the page', async () => {
     const editor = renderEditorAt('/collections/posts/new', { hasChanged: true });

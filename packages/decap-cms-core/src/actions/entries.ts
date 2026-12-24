@@ -954,8 +954,8 @@ export function getSerializedEntry(collection: Collection, entry: Entry) {
 }
 
 /**
- * With `createNew` the caller goes on to a new entry, so the saved one stays out of the editor
- * and the address does not change. Resolves to whether the saved draft is still in the editor.
+ * With `createNew` the caller goes on to a new entry, so the address does not change. Resolves to
+ * whether the editor still holds the saved entry, and not a draft the user opened meanwhile.
  */
 export function persistEntry(collection: Collection, { createNew = false } = {}) {
   return async (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {
@@ -993,6 +993,11 @@ export function persistEntry(collection: Collection, { createNew = false } = {})
 
     const serializedEntry = getSerializedEntry(collection, entry);
     const serializedEntryDraft = entryDraft.set('entry', serializedEntry);
+
+    function isDraftCurrent() {
+      return getState().entryDraft.get('key') === entryDraft.get('key');
+    }
+
     dispatch(entryPersisting(collection, serializedEntry));
     return backend
       .persistEntry({
@@ -1027,12 +1032,19 @@ export function persistEntry(collection: Collection, { createNew = false } = {})
           await dispatch(loadEntries(collection));
         }
         if (entry.get('slug') !== newSlug) {
-          // The draft ignores a load that was not requested; the collection still gets the entry.
-          const loadId = createNew ? draftLoadRequested().payload.loadId : undefined;
-          await dispatch(loadEntry(collection, newSlug, loadId));
-          if (!createNew) navigateToEntry(collection.get('name'), newSlug);
+          if (createNew && !isDraftCurrent()) {
+            // The draft ignores a load that was not requested; the collection gets the entry.
+            await dispatch(loadEntry(collection, newSlug, draftLoadRequested().payload.loadId));
+            return false;
+          }
+          await dispatch(loadEntry(collection, newSlug));
+          if (createNew) {
+            const draftSlug = getState().entryDraft.getIn(['entry', 'slug']);
+            return draftSlug === newSlug || isDraftCurrent();
+          }
+          navigateToEntry(collection.get('name'), newSlug);
         }
-        return getState().entryDraft.get('key') === entryDraft.get('key');
+        return isDraftCurrent();
       })
       .catch((error: Error) => {
         console.error(error);

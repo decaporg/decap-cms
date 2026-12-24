@@ -851,16 +851,20 @@ describe('entries', () => {
     const entryDraft = jest.requireActual('../../reducers/entryDraft').default;
     const collection = fromJS({ name: 'posts' });
 
-    function setup() {
+    function setup({ slowLoad = false, failLoad = false } = {}) {
       let finishCommit;
+      let finishLoad;
+      let loadStarted;
+      const loadGate = new Promise(resolve => (finishLoad = resolve));
+      finishLoad.started = new Promise(resolve => (loadStarted = resolve));
       currentBackend.mockReturnValue({
         persistEntry: () => new Promise(resolve => (finishCommit = () => resolve('a'))),
-        getEntry: async (_state, _collection, slug) => ({
-          collection: 'posts',
-          slug,
-          data: { title: 'loaded' },
-          mediaFiles: [],
-        }),
+        getEntry: async (_state, _collection, slug) => {
+          loadStarted();
+          if (slowLoad) await loadGate;
+          if (failLoad) throw new Error('not found');
+          return { collection: 'posts', slug, data: { title: 'loaded' }, mediaFiles: [] };
+        },
         implementation: {},
       });
       const types = [];
@@ -878,7 +882,7 @@ describe('entries', () => {
       );
       startDraft(store, 'typed');
       history.push('/collections/posts/new');
-      return { store, types, finishCommit: () => finishCommit() };
+      return { store, types, finishLoad, finishCommit: () => finishCommit() };
     }
 
     function startDraft(store, title) {
@@ -900,28 +904,49 @@ describe('entries', () => {
       jest.restoreAllMocks();
     });
 
-    it('loads the saved entry for the collection, but not into the editor', async () => {
-      const { store, types, finishCommit } = setup();
+    it('loads the saved entry without going to its address', async () => {
+      const { store, finishCommit } = setup();
 
       const saving = store.dispatch(persistEntry(collection, { createNew: true }));
       finishCommit();
 
       expect(await saving).toBe(true);
-      expect(types).toContain('ENTRY_SUCCESS');
-      expect(titleOf(store)).toBe('typed');
+      expect(titleOf(store)).toBe('loaded');
       expect(history.location.pathname).toBe('/collections/posts/new');
     });
 
-    it('reports that the user started another draft during the save', async () => {
-      const { store, finishCommit } = setup();
+    it('keeps a draft started before the commit and still loads the entry for the collection', async () => {
+      const { store, types, finishCommit } = setup();
 
       const saving = store.dispatch(persistEntry(collection, { createNew: true }));
       startDraft(store, 'another');
       finishCommit();
 
       expect(await saving).toBe(false);
+      expect(types).toContain('ENTRY_SUCCESS');
       expect(titleOf(store)).toBe('another');
-      expect(history.location.pathname).toBe('/collections/posts/new');
+    });
+
+    it('keeps a draft started while the saved entry loads', async () => {
+      const { store, finishCommit, finishLoad } = setup({ slowLoad: true });
+
+      const saving = store.dispatch(persistEntry(collection, { createNew: true }));
+      finishCommit();
+      await finishLoad.started;
+      startDraft(store, 'another');
+      finishLoad();
+
+      expect(await saving).toBe(false);
+      expect(titleOf(store)).toBe('another');
+    });
+
+    it('still reports the saved draft when the saved entry cannot be loaded', async () => {
+      const { store, finishCommit } = setup({ failLoad: true });
+
+      const saving = store.dispatch(persistEntry(collection, { createNew: true }));
+      finishCommit();
+
+      expect(await saving).toBe(true);
     });
 
     it('opens the saved entry after a save without it', async () => {

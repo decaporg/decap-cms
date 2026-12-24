@@ -330,26 +330,29 @@ export class Editor extends Component {
       hasWorkflow,
       loadEntry,
       slug,
+      newEntry,
       createDraftDuplicateFromEntry,
       createEmptyDraft,
       entryDraft,
     } = this.props;
+    const { pathname } = history.location;
 
     const isDraftCurrent = await persistEntry(collection, { createNew });
 
     this.deleteBackup();
 
     if (createNew) {
-      if (!isDraftCurrent) return;
-
       const { location } = history;
+      // The user moved on during the save.
+      if (!isDraftCurrent || location.pathname !== pathname) return;
+
       navigateToNewEntry(collection.get('name'));
       // The user chose to stay on the page.
       if (history.location === location) return;
 
       duplicate && createDraftDuplicateFromEntry(entryDraft.get('entry'));
       // Coming from an existing entry, componentDidUpdate does this.
-      if (location.pathname === history.location.pathname) createEmptyDraft(collection, '');
+      if (newEntry) createEmptyDraft(collection, '');
     } else if (slug && hasWorkflow && !currentStatus) {
       loadEntry(collection, slug);
     }
