@@ -12,6 +12,7 @@ import {
   persistEntry,
   validateMetaField,
   loadEntry,
+  createDraftFromEntry,
   discardDraft,
   emptyDraftCreated,
 } from '../entries';
@@ -938,6 +939,21 @@ describe('entries', () => {
 
       expect(await saving).toBe(false);
       expect(titleOf(store)).toBe('another');
+    });
+
+    it('does not take an entry with the same slug in another collection for the saved one', async () => {
+      const { store, finishCommit, finishLoad } = setup({ slowLoad: true });
+
+      const saving = store.dispatch(persistEntry(collection, { createNew: true }));
+      finishCommit();
+      await finishLoad.started;
+      store.dispatch(discardDraft());
+      store.dispatch(
+        createDraftFromEntry({ collection: 'pages', slug: 'a', data: {}, mediaFiles: [] }),
+      );
+      finishLoad();
+
+      expect(await saving).toBe(false);
     });
 
     it('still reports the saved draft when the saved entry cannot be loaded', async () => {

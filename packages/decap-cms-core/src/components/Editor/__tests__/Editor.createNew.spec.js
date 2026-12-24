@@ -133,38 +133,43 @@ describe('Editor "create new" after a save', () => {
     expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['/collections/posts/new', '/collections/posts/entries/other'])(
-    'stays at %s when the user moved on during the save',
-    async path => {
+  describe('when the user goes to another page during the save', () => {
+    async function saveAndMoveTo(path, isDraftCurrent) {
       const editor = renderEditorAt('/collections/posts/new');
-      act(() => history.push('/collections/posts/entries/saved'));
+      let finishSaving;
+      props.persistEntry.mockReturnValueOnce(new Promise(resolve => (finishSaving = resolve)));
+      const saving = editor.current.handlePersistEntry({ createNew: true, duplicate: true });
       act(() => history.push(path));
       jest.clearAllMocks();
-      const { location } = history;
-      mockSave(false);
 
-      await act(() => editor.current.handlePersistEntry({ createNew: true, duplicate: true }));
+      await act(async () => {
+        finishSaving(isDraftCurrent);
+        await saving;
+      });
+    }
 
-      expect(history.location).toBe(location);
-      expect(props.createEmptyDraft).not.toHaveBeenCalled();
-      expect(props.createDraftDuplicateFromEntry).not.toHaveBeenCalled();
-    },
-  );
+    it.each(['/collections/posts/new', '/collections/posts/entries/other'])(
+      'leaves another draft at %s alone',
+      async path => {
+        await saveAndMoveTo(path, false);
 
-  it('leaves a new entry opened during the save alone while its draft is still loading', async () => {
-    const editor = renderEditorAt('/collections/posts/entries/saved');
-    let finishSaving;
-    props.persistEntry.mockReturnValueOnce(new Promise(resolve => (finishSaving = resolve)));
-    const saving = editor.current.handlePersistEntry({ createNew: true, duplicate: true });
-    act(() => history.push('/collections/posts/new'));
+        expect(history.location.pathname).toBe(path);
+        expect(props.createEmptyDraft).not.toHaveBeenCalled();
+        expect(props.createDraftDuplicateFromEntry).not.toHaveBeenCalled();
+      },
+    );
 
-    await act(async () => {
-      finishSaving(true);
-      await saving;
-    });
+    it.each(['/collections/pages/new', '/collections/posts/entries/saved'])(
+      'creates one empty draft when %s still holds the saved one',
+      async path => {
+        await saveAndMoveTo(path, true);
 
-    expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
-    expect(props.createDraftDuplicateFromEntry).not.toHaveBeenCalled();
+        expect(history.location.pathname).toBe('/collections/posts/new');
+        expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
+        expect(props.createEmptyDraft).toHaveBeenCalledWith(props.collection, '');
+        expect(props.createDraftDuplicateFromEntry).toHaveBeenCalledTimes(1);
+      },
+    );
   });
 
   it('keeps the draft when the user chooses to stay on the page', async () => {

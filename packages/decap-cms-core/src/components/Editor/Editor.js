@@ -335,24 +335,32 @@ export class Editor extends Component {
       createEmptyDraft,
       entryDraft,
     } = this.props;
-    const { pathname } = history.location;
 
-    const isDraftCurrent = await persistEntry(collection, { createNew });
+    if (createNew && newEntry) {
+      const isDraftCurrent = await persistEntry(collection, { createNew });
+      this.deleteBackup();
+      // The user has opened another draft during the save.
+      if (!isDraftCurrent) return;
 
-    this.deleteBackup();
-
-    if (createNew) {
       const { location } = history;
-      // The user moved on during the save.
-      if (!isDraftCurrent || location.pathname !== pathname) return;
-
       navigateToNewEntry(collection.get('name'));
       // The user chose to stay on the page.
       if (history.location === location) return;
 
       duplicate && createDraftDuplicateFromEntry(entryDraft.get('entry'));
       // Coming from an existing entry, componentDidUpdate does this.
-      if (newEntry) createEmptyDraft(collection, '');
+      const [, , , view] = location.pathname.split('/');
+      if (view === 'new') createEmptyDraft(collection, '');
+      return;
+    }
+
+    await persistEntry(collection);
+
+    this.deleteBackup();
+
+    if (createNew) {
+      navigateToNewEntry(collection.get('name'));
+      duplicate && createDraftDuplicateFromEntry(entryDraft.get('entry'));
     } else if (slug && hasWorkflow && !currentStatus) {
       loadEntry(collection, slug);
     }
