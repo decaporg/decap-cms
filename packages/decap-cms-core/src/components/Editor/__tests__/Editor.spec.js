@@ -229,10 +229,12 @@ describe('Editor', () => {
 
       // Saving a new entry replaces the address twice, with the entry's and then with `/new`.
       // React can batch the two, so only the location object differs.
-      rerender(<Editor {...newEntryProps} entryDraft={savedDraft} location={{ search: '' }} />);
+      rerender(
+        <Editor {...newEntryProps} entryDraft={savedDraft} location={{ ...props.location }} />,
+      );
 
       expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
-      expect(props.createEmptyDraft).toHaveBeenCalledWith(props.collection, '');
+      expect(props.createEmptyDraft).toHaveBeenCalledWith(props.collection, '?title=title');
     });
 
     it('creates one empty draft when it comes from an existing entry', () => {
@@ -250,6 +252,18 @@ describe('Editor', () => {
       rerender(<Editor {...newEntryProps} entryDraft={savedDraft} location={{ search: '' }} />);
 
       expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a draft that was never saved when the address moves to a new entry again', () => {
+      const unsavedDraft = fromJS({ entry: { collection: 'posts', slug: '', data: {} } });
+      const { rerender } = render(<Editor {...newEntryProps} entryDraft={unsavedDraft} />);
+      jest.clearAllMocks();
+
+      rerender(
+        <Editor {...newEntryProps} entryDraft={unsavedDraft} location={{ ...props.location }} />,
+      );
+
+      expect(props.createEmptyDraft).not.toHaveBeenCalled();
     });
 
     it('keeps the draft when the address stays the same', () => {
