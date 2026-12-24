@@ -221,17 +221,12 @@ export class Editor extends Component {
       this.createBackup(this.props.entryDraft.get('entry'), this.props.collection);
     }
 
-    const { newEntry, collection, location } = this.props;
+    if (prevProps.entry === this.props.entry) return;
 
-    // Saving a new entry goes to its address, and "create new" goes straight back to `/new`.
-    // React can batch the two, and `entry` is then empty before and after.
-    const arrivedFromCreateNew =
-      prevProps.location !== location && location === this.createNewLocation;
-
-    if (prevProps.entry === this.props.entry && !arrivedFromCreateNew) return;
+    const { newEntry, collection } = this.props;
 
     if (newEntry) {
-      prevProps.createEmptyDraft(collection, location.search);
+      prevProps.createEmptyDraft(collection, this.props.location.search);
     }
   }
 
@@ -335,19 +330,26 @@ export class Editor extends Component {
       hasWorkflow,
       loadEntry,
       slug,
-      newEntry,
       createDraftDuplicateFromEntry,
+      createEmptyDraft,
       entryDraft,
     } = this.props;
 
-    await persistEntry(collection);
+    const isDraftCurrent = await persistEntry(collection, { createNew });
 
     this.deleteBackup();
 
     if (createNew) {
+      if (!isDraftCurrent) return;
+
+      const { location } = history;
       navigateToNewEntry(collection.get('name'));
-      if (newEntry) this.createNewLocation = history.location;
+      // The user chose to stay on the page.
+      if (history.location === location) return;
+
       duplicate && createDraftDuplicateFromEntry(entryDraft.get('entry'));
+      // Coming from an existing entry, componentDidUpdate does this.
+      if (location.pathname === history.location.pathname) createEmptyDraft(collection, '');
     } else if (slug && hasWorkflow && !currentStatus) {
       loadEntry(collection, slug);
     }

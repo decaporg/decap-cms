@@ -17,6 +17,7 @@ import {
 } from '../entries';
 import AssetProxy from '../../valueObjects/AssetProxy';
 import { registerWidget } from '../../lib/registry';
+import { history } from '../../routing/history';
 
 jest.mock('../../backend');
 jest.mock('decap-cms-lib-util');
@@ -840,6 +841,98 @@ describe('entries', () => {
       expect(types).toContain('ENTRY_PERSIST_FAILURE');
       expect(types).not.toContain('ENTRY_PERSIST_SUCCESS');
       expect(loadMedia).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('persistEntry with "create new"', () => {
+    const { currentBackend } = require('../../backend');
+    const { selectPublishedSlugs } = require('../../reducers/entries');
+    const collections = require('../../reducers/collections');
+    const entryDraft = jest.requireActual('../../reducers/entryDraft').default;
+    const collection = fromJS({ name: 'posts' });
+
+    function setup() {
+      let finishCommit;
+      currentBackend.mockReturnValue({
+        persistEntry: () => new Promise(resolve => (finishCommit = () => resolve('a'))),
+        getEntry: async (_state, _collection, slug) => ({
+          collection: 'posts',
+          slug,
+          data: { title: 'loaded' },
+          mediaFiles: [],
+        }),
+        implementation: {},
+      });
+      const types = [];
+      const store = createStore(
+        combineReducers({
+          config: (state = fromJS({})) => state,
+          collections: (state = fromJS({ posts: collection })) => state,
+          mediaLibrary: (state = fromJS({ isLoading: false })) => state,
+          entryDraft,
+        }),
+        applyMiddleware(thunk, () => next => action => {
+          types.push(action.type);
+          return next(action);
+        }),
+      );
+      startDraft(store, 'typed');
+      history.push('/collections/posts/new');
+      return { store, types, finishCommit: () => finishCommit() };
+    }
+
+    function startDraft(store, title) {
+      store.dispatch(
+        emptyDraftCreated({ collection: 'posts', slug: '', data: { title }, mediaFiles: [] }),
+      );
+    }
+
+    function titleOf(store) {
+      return store.getState().entryDraft.getIn(['entry', 'data', 'title']);
+    }
+
+    beforeEach(() => {
+      selectPublishedSlugs.mockReturnValue(List());
+      jest.spyOn(collections, 'selectFields').mockReturnValue(List());
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('loads the saved entry for the collection, but not into the editor', async () => {
+      const { store, types, finishCommit } = setup();
+
+      const saving = store.dispatch(persistEntry(collection, { createNew: true }));
+      finishCommit();
+
+      expect(await saving).toBe(true);
+      expect(types).toContain('ENTRY_SUCCESS');
+      expect(titleOf(store)).toBe('typed');
+      expect(history.location.pathname).toBe('/collections/posts/new');
+    });
+
+    it('reports that the user started another draft during the save', async () => {
+      const { store, finishCommit } = setup();
+
+      const saving = store.dispatch(persistEntry(collection, { createNew: true }));
+      startDraft(store, 'another');
+      finishCommit();
+
+      expect(await saving).toBe(false);
+      expect(titleOf(store)).toBe('another');
+      expect(history.location.pathname).toBe('/collections/posts/new');
+    });
+
+    it('opens the saved entry after a save without it', async () => {
+      const { store, finishCommit } = setup();
+
+      const saving = store.dispatch(persistEntry(collection));
+      finishCommit();
+      await saving;
+
+      expect(titleOf(store)).toBe('loaded');
+      expect(history.location.pathname).toBe('/collections/posts/entries/a');
     });
   });
 

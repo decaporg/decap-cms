@@ -953,7 +953,11 @@ export function getSerializedEntry(collection: Collection, entry: Entry) {
   return serializedEntry;
 }
 
-export function persistEntry(collection: Collection) {
+/**
+ * With `createNew` the caller goes on to a new entry, so the saved one stays out of the editor
+ * and the address does not change. Resolves to whether the saved draft is still in the editor.
+ */
+export function persistEntry(collection: Collection, { createNew = false } = {}) {
   return async (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {
     const state = getState();
     const entryDraft = state.entryDraft;
@@ -1023,9 +1027,12 @@ export function persistEntry(collection: Collection) {
           await dispatch(loadEntries(collection));
         }
         if (entry.get('slug') !== newSlug) {
-          await dispatch(loadEntry(collection, newSlug));
-          navigateToEntry(collection.get('name'), newSlug);
+          // The draft ignores a load that was not requested; the collection still gets the entry.
+          const loadId = createNew ? draftLoadRequested().payload.loadId : undefined;
+          await dispatch(loadEntry(collection, newSlug, loadId));
+          if (!createNew) navigateToEntry(collection.get('name'), newSlug);
         }
+        return getState().entryDraft.get('key') === entryDraft.get('key');
       })
       .catch((error: Error) => {
         console.error(error);

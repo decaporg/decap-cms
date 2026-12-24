@@ -651,6 +651,7 @@ export type FieldsErrors = StaticallyTypedRecord<{ [field: string]: { type: stri
 
 export type EntryDraft = StaticallyTypedRecord<{
   entry: Entry;
+  key: string;
   fieldsErrors: FieldsErrors;
   fieldsMetaData?: Map<string, Map<string, string>>;
   notes: Notes;

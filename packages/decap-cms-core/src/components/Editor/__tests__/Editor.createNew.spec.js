@@ -42,7 +42,7 @@ describe('Editor "create new" after a save', () => {
   const savedEntry = fromJS({ isFetching: false, data: {} });
 
   // The routes keep one Editor mounted between a new and an existing entry, as in App.
-  function renderEditorAt(path) {
+  function renderEditorAt(path, extraProps) {
     history.push(path);
     const editor = createRef();
     render(
@@ -51,7 +51,14 @@ describe('Editor "create new" after a save', () => {
           <Route
             path="/collections/:name/new"
             render={({ location }) => (
-              <Editor {...props} ref={editor} location={location} newEntry={true} entry={null} />
+              <Editor
+                {...props}
+                {...extraProps}
+                ref={editor}
+                location={location}
+                newEntry={true}
+                entry={null}
+              />
             )}
           />
           <Route
@@ -59,6 +66,7 @@ describe('Editor "create new" after a save', () => {
             render={({ location, match }) => (
               <Editor
                 {...props}
+                {...extraProps}
                 ref={editor}
                 location={location}
                 newEntry={false}
@@ -74,8 +82,22 @@ describe('Editor "create new" after a save', () => {
     return editor;
   }
 
+  // The save itself: only "create new" stays at the address it was started from.
+  function mockSave(isDraftCurrent = true) {
+    props.persistEntry.mockImplementationOnce(async (collection, { createNew } = {}) => {
+      if (!createNew) navigateToEntry('posts', 'saved');
+      return isDraftCurrent;
+    });
+  }
+
+  beforeEach(() => {
+    jest.spyOn(window, 'confirm').mockReturnValue(true);
+  });
+
   afterEach(() => {
+    window.confirm.mockReturnValue(true);
     act(() => history.push('/'));
+    window.confirm.mockRestore();
   });
 
   it.each([
@@ -83,7 +105,7 @@ describe('Editor "create new" after a save', () => {
     ['duplicate', true],
   ])('creates one empty draft after saving a new entry with "%s"', async (_, duplicate) => {
     const editor = renderEditorAt('/collections/posts/new');
-    props.persistEntry.mockImplementationOnce(async () => navigateToEntry('posts', 'saved'));
+    mockSave();
 
     await act(() => editor.current.handlePersistEntry({ createNew: true, duplicate }));
 
@@ -94,36 +116,41 @@ describe('Editor "create new" after a save', () => {
 
   it('creates one empty draft after saving an existing entry', async () => {
     const editor = renderEditorAt('/collections/posts/entries/saved');
-    props.persistEntry.mockResolvedValueOnce();
+    mockSave();
 
     await act(() => editor.current.handlePersistEntry({ createNew: true }));
 
+    expect(history.location.pathname).toBe('/collections/posts/new');
     expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps a draft started while an existing entry was still being saved', async () => {
-    const editor = renderEditorAt('/collections/posts/entries/saved');
-    let finishSaving;
-    props.persistEntry.mockReturnValueOnce(new Promise(resolve => (finishSaving = resolve)));
-    const saving = editor.current.handlePersistEntry({ createNew: true });
-    act(() => history.push('/collections/posts/new'));
-    expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
+  it.each(['/collections/posts/new', '/collections/posts/entries/other'])(
+    'stays at %s when the user moved on during the save',
+    async path => {
+      const editor = renderEditorAt('/collections/posts/new');
+      act(() => history.push('/collections/posts/entries/saved'));
+      act(() => history.push(path));
+      jest.clearAllMocks();
+      const { location } = history;
+      mockSave(false);
 
-    await act(async () => {
-      finishSaving();
-      await saving;
-    });
+      await act(() => editor.current.handlePersistEntry({ createNew: true, duplicate: true }));
 
-    expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
-  });
+      expect(history.location).toBe(location);
+      expect(props.createEmptyDraft).not.toHaveBeenCalled();
+      expect(props.createDraftDuplicateFromEntry).not.toHaveBeenCalled();
+    },
+  );
 
-  it('keeps the draft when the address moves again after "create new"', async () => {
-    const editor = renderEditorAt('/collections/posts/new');
-    props.persistEntry.mockImplementationOnce(async () => navigateToEntry('posts', 'saved'));
-    await act(() => editor.current.handlePersistEntry({ createNew: true }));
+  it('keeps the draft when the user chooses to stay on the page', async () => {
+    const editor = renderEditorAt('/collections/posts/new', { hasChanged: true });
+    window.confirm.mockReturnValue(false);
+    mockSave();
 
-    act(() => history.push('/collections/posts/new?title=other'));
+    await act(() => editor.current.handlePersistEntry({ createNew: true, duplicate: true }));
 
-    expect(props.createEmptyDraft).toHaveBeenCalledTimes(1);
+    expect(window.confirm).toHaveBeenCalledTimes(1);
+    expect(props.createEmptyDraft).not.toHaveBeenCalled();
+    expect(props.createDraftDuplicateFromEntry).not.toHaveBeenCalled();
   });
 });
