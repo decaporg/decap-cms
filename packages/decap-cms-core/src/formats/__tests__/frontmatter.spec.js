@@ -448,6 +448,26 @@ describe('Frontmatter', () => {
     });
   });
 
+  describe('body that starts like front matter', () => {
+    it('should stringify the body as is', () => {
+      expect(
+        FrontmatterInfer.toFile({ title: 'Post', body: '---\n\nFirst\n\n---\n\nSecond' }),
+      ).toEqual('---\ntitle: Post\n---\n---\n\nFirst\n\n---\n\nSecond');
+    });
+
+    it.each([
+      ['YAML', FrontmatterInfer, '---\n\nFirst paragraph\n\n---\n\nSecond paragraph'],
+      ['YAML', frontmatterYAML(), '---\ntitle: Not the title\nextra: 1\n---\nText'],
+      ['YAML', frontmatterYAML(), '---\n\nNo second rule'],
+      ['YAML with custom delimiters', frontmatterYAML('~~~'), '~~~\ncode: 1\n~~~\nText'],
+      ['TOML', frontmatterTOML(), '+++\nextra = 1\n+++\nText'],
+      ['JSON', frontmatterJSON(), '{% include intro.html %}\nText'],
+    ])('should read back the same entry from %s', (_format, formatter, body) => {
+      const entry = { title: 'Post', body };
+      expect(formatter.fromFile(formatter.toFile(entry))).toEqual(entry);
+    });
+  });
+
   describe('javascript', () => {
     afterEach(() => {
       delete global.frontmatterEvaluated;

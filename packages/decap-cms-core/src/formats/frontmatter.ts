@@ -138,7 +138,9 @@ export class FrontmatterFormatter {
     // change detection logic
     // https://github.com/jonschlinkert/gray-matter/issues/96
     const trimLastLineBreak = body.slice(-1) !== '\n';
-    const file = matter.stringify(body, meta, {
+    // Given the body as a string, gray-matter would parse it for front matter of its
+    // own, and move text after a leading `---` rule out of the body.
+    const file = matter.stringify({ content: body }, meta, {
       engines: parsers,
       // eslint-disable-next-line @typescript-eslint/ban-ts-comment
       // @ts-ignore `sortedKeys` is not recognized by gray-matter, so it gets passed through to the parser
