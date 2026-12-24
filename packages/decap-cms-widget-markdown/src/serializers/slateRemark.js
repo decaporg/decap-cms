@@ -341,10 +341,18 @@ export default function slateToRemark(value, { voidCodeBlock }) {
       case 'paragraph':
       case 'quote':
       case 'list-item':
-      case 'table':
       case 'table-row':
       case 'table-cell': {
         return u(typeMap[node.type], children);
+      }
+
+      /**
+       * Tables
+       *
+       * The alignment of the columns is stored in the "align" data property.
+       */
+      case 'table': {
+        return u(typeMap[node.type], { align: get(node.data, 'align') }, children);
       }
 
       /**
