@@ -131,6 +131,42 @@ describe('slate', () => {
     );
   });
 
+  describe('tables', () => {
+    it('should keep the alignment of columns', () => {
+      const markdown = [
+        '| Default | Left | Center | Right |',
+        '| ------- | :--- | :----: | ----: |',
+        '| D1      | L1   |   C1   |    R1 |',
+      ].join('\n');
+
+      expect(process(markdown)).toEqual(markdown);
+    });
+
+    it('should not add alignment to tables without it', () => {
+      const markdown = ['| A   | B   |', '| --- | --- |', '| a1  | b1  |'].join('\n');
+
+      expect(process(markdown)).toEqual(markdown);
+    });
+
+    it('should handle table nodes without data', () => {
+      function cell(text) {
+        return { type: 'table-cell', children: [{ text }] };
+      }
+
+      const slate = [
+        {
+          type: 'table',
+          children: [
+            { type: 'table-row', children: [cell('A')] },
+            { type: 'table-row', children: [cell('a1')] },
+          ],
+        },
+      ];
+
+      expect(slateToMarkdown(slate)).toEqual(['| A   |', '| --- |', '| a1  |'].join('\n'));
+    });
+  });
+
   describe('links', () => {
     it('should handle inline code in link content', () => {
       // prettier-ignore
