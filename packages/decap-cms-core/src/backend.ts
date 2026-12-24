@@ -1,5 +1,6 @@
 import attempt from 'lodash/attempt';
 import flatten from 'lodash/flatten';
+import isEmpty from 'lodash/isEmpty';
 import isError from 'lodash/isError';
 import uniq from 'lodash/uniq';
 import sortBy from 'lodash/sortBy';
@@ -34,6 +35,7 @@ import {
   selectInferredField,
   selectMediaFolders,
   selectFieldsComments,
+  selectRootListName,
   selectHasMetaPath,
   selectRejectsSlugCollisions,
   selectEntryCollectionTitle,
@@ -1214,6 +1216,8 @@ export class Backend {
       if (entry && entry.raw !== undefined) {
         const data = (format && attempt(format.fromFile.bind(format, entry.raw))) || {};
         if (isError(data)) console.error(data);
+        const rootList = Array.isArray(data) && selectRootListName(collection, entry.slug);
+        if (rootList) return Object.assign(entry, { data: { [rootList]: data } });
         return Object.assign(entry, { data: isError(data) ? {} : data });
       }
       return format.fromFile(entry);
@@ -1753,7 +1757,14 @@ export class Backend {
     const format = resolveFormat(collection, entry.toJS());
     const fieldsOrder = this.fieldsOrder(collection, entry);
     const fieldsComments = selectFieldsComments(collection, entry);
-    let content = format.toFile(entry.get('data').toJS(), fieldsOrder, fieldsComments);
+    const rootList = selectRootListName(collection, entry.get('slug'));
+    let data = entry.get('data').toJS();
+    if (rootList) {
+      const { [rootList]: list = [], ...otherData } = data;
+      // Data other than the list, such as other keys of an object, is written as it is.
+      data = Array.isArray(list) && isEmpty(otherData) ? list : data;
+    }
+    let content = format.toFile(data, fieldsOrder, fieldsComments);
     if (content.slice(-1) != '\n') {
       // add the EOL if it does not exist.
       content += '\n';

@@ -149,6 +149,11 @@ export function getFileFromSlug(collection: Collection, slug: string) {
     .find(f => f.get('name') === slug);
 }
 
+/** The name of the field whose list is the whole file `slug`, if it has one. */
+export function selectRootListName(collection: Collection, slug: string) {
+  return getFileFromSlug(collection, slug)?.get('field')?.get('name');
+}
+
 export function selectFieldsWithMediaFolders(collection: Collection, slug: string) {
   if (collection.has('folder')) {
     const fields = collection.get('fields').toArray();

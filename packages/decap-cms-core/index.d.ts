@@ -292,7 +292,9 @@ declare module 'decap-cms-core' {
     name: string;
     label: string;
     file: string;
-    fields: CmsField[];
+    fields?: CmsField[];
+    /** In place of `fields`: a list field whose value is the whole file. */
+    field?: CmsFieldBase & CmsFieldList;
     label_singular?: string;
     description?: string;
     preview_path?: string;

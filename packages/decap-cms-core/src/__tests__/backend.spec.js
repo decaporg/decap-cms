@@ -7,6 +7,8 @@ import {
   expandSearchEntries,
   mergeExpandedEntries,
 } from '../backend';
+import { normalizeConfig } from '../actions/config';
+import { createEntry } from '../valueObjects/Entry';
 import { getBackend } from '../lib/registry';
 import { FOLDER, FILES } from '../constants/collectionTypes';
 import { EDITORIAL_WORKFLOW } from '../constants/publishModes';
@@ -222,6 +224,68 @@ describe('Backend', () => {
       expect(result).toHaveLength(1);
       expect(result[0].slug).toBe('published');
       expect(result[0].data).toEqual({ title: 'Published', draft: false });
+    });
+  });
+
+  describe('a file with a list at the root', () => {
+    const authors = [
+      { name: 'Ada', born: 1815 },
+      { name: 'Grace', born: 1906 },
+    ];
+
+    function setup(file) {
+      getBackend.mockReturnValue({ init: jest.fn(() => ({})) });
+      const field = {
+        name: 'authors',
+        widget: 'list',
+        fields: [{ name: 'name' }, { name: 'born', widget: 'number', value_type: 'int' }],
+      };
+      const { collections } = normalizeConfig({
+        collections: [{ name: 'data', type: FILES, files: [{ name: 'authors', file, field }] }],
+      });
+      const collection = fromJS(collections[0]);
+      const backend = resolveBackend({ backend: { name: 'git-gateway' } });
+      return {
+        read: raw =>
+          backend.entryWithFormat(collection)(createEntry('data', 'authors', file, { raw })).data,
+        write: data =>
+          backend.entryToRaw(collection, fromJS({ slug: 'authors', path: file, data })),
+      };
+    }
+
+    it.each([
+      ['authors.yml', '- name: Ada\n  born: 1815\n- name: Grace\n  born: 1906\n'],
+      ['authors.json', `${JSON.stringify(authors, null, 2)}\n`],
+    ])('reads and writes %s', (file, raw) => {
+      const { read, write } = setup(file);
+      expect(read(raw)).toEqual({ authors });
+      expect(write({ authors })).toBe(raw);
+    });
+
+    it.each([
+      ['authors.yml', '[]\n'],
+      ['authors.json', '[]\n'],
+    ])('writes an empty list to %s when the field has no value', (file, raw) => {
+      const { read, write } = setup(file);
+      expect(write({})).toBe(raw);
+      expect(read(raw)).toEqual({ authors: [] });
+    });
+
+    it('moves a list under the name of the field to the root', () => {
+      const { read, write } = setup('authors.json');
+      expect(write(read(JSON.stringify({ authors })))).toBe(
+        `${JSON.stringify(authors, null, 2)}\n`,
+      );
+    });
+
+    it.each([
+      ['other keys', { authors, version: 2 }],
+      ['another key', { people: authors }],
+      ['a value that is not a list', { authors: 'Ada' }],
+    ])('keeps an object with %s', (_, data) => {
+      const { read, write } = setup('authors.json');
+      const raw = `${JSON.stringify(data, null, 2)}\n`;
+      expect(write(read(raw))).toBe(raw);
     });
   });
 

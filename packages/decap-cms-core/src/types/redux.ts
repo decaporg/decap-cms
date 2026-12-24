@@ -310,6 +310,7 @@ export interface CmsCollectionFile {
   label: string;
   file: string;
   fields: CmsField[];
+  field?: CmsFieldBase & CmsFieldList;
   label_singular?: string;
   description?: string;
   preview_path?: string;
@@ -690,6 +691,7 @@ export type CollectionFile = StaticallyTypedRecord<{
   file: string;
   name: string;
   fields: EntryFields;
+  field?: EntryField;
   label: string;
   media_folder?: string;
   public_folder?: string;
