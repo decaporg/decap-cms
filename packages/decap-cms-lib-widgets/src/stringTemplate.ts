@@ -6,15 +6,18 @@ import truncate from 'lodash/truncate';
 import dayjs from 'dayjs';
 import { basename, dirname, extname } from 'path';
 
+// The value to transform is typed as a string, but it can also be a number or boolean from
+// the entry data. Blank values are always an empty string.
 const filters = [
-  { pattern: /^upper$/, transform: (str: string) => str.toUpperCase() },
+  { pattern: /^upper$/, transform: (str: string) => String(str).toUpperCase() },
   {
     pattern: /^lower$/,
-    transform: (str: string) => str.toLowerCase(),
+    transform: (str: string) => String(str).toLowerCase(),
   },
   {
     pattern: /^date\('(.+)'\)$/,
-    transform: (str: string, match: RegExpMatchArray) => dayjs(str).format(match[1]),
+    transform: (str: string, match: RegExpMatchArray) =>
+      str === '' ? '' : dayjs(str).format(match[1]),
   },
   {
     pattern: /^default\('(.+)'\)$/,
@@ -191,7 +194,7 @@ export function compileStringTemplate(
       let replacement: string;
       const explicitFieldReplacement = getExplicitFieldReplacement(key, data);
 
-      if (explicitFieldReplacement) {
+      if (explicitFieldReplacement !== undefined) {
         replacement = explicitFieldReplacement as string;
       } else if (dateParsers[key] && !date) {
         missingRequiredDate = true;
@@ -203,6 +206,9 @@ export function compileStringTemplate(
       } else {
         replacement = data.getIn(keyToPathArray(key), '') as string;
       }
+
+      // A field left blank in the file is null in the entry data.
+      replacement = replacement ?? '';
 
       const filterFunction = getFilterFunction(filter);
       if (filterFunction) {
