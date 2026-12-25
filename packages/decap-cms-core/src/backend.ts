@@ -1,6 +1,9 @@
 import attempt from 'lodash/attempt';
+import chunk from 'lodash/chunk';
 import flatten from 'lodash/flatten';
+import isEmpty from 'lodash/isEmpty';
 import isError from 'lodash/isError';
+import pick from 'lodash/pick';
 import uniq from 'lodash/uniq';
 import sortBy from 'lodash/sortBy';
 import get from 'lodash/get';
@@ -37,6 +40,7 @@ import {
   selectHasMetaPath,
   selectRejectsSlugCollisions,
   selectEntryCollectionTitle,
+  selectField,
 } from './reducers/collections';
 import { createEntry } from './valueObjects/Entry';
 import { sanitizeChar } from './lib/urlHelper';
@@ -49,6 +53,7 @@ import {
   truncateSlug,
   utf8ByteLength,
 } from './lib/formatters';
+import { getOrderNumbers } from './lib/entryOrder';
 import { status } from './constants/publishModes';
 import { FOLDER, FILES } from './constants/collectionTypes';
 import { selectCustomPath } from './reducers/entryDraft';
@@ -64,6 +69,7 @@ import {
   getI18nBackup,
   formatI18nBackup,
   getI18nInfo,
+  duplicateI18nFields,
   I18N_STRUCTURE,
 } from './lib/i18n';
 
@@ -79,6 +85,7 @@ import type {
   CollectionFile,
   State,
   EntryField,
+  Entry,
 } from './types/redux';
 import type { EntryValue } from './valueObjects/Entry';
 import type {
@@ -1159,7 +1166,7 @@ export class Backend {
     return localForage.removeItem(getEntryBackupKey());
   }
 
-  async getEntry(state: State, collection: Collection, slug: string) {
+  async getEntry(state: State, collection: Collection, slug: string, withMediaFiles = true) {
     const path = selectEntryPath(collection, slug) as string;
     const label = selectFileEntryLabel(collection, slug);
     const extension = selectFolderEntryExtension(collection);
@@ -1174,7 +1181,9 @@ export class Backend {
       });
 
       entry = this.entryWithFormat(collection)(entry);
-      entry = await this.processEntry(state, collection, entry);
+      if (withMediaFiles) {
+        entry = await this.processEntry(state, collection, entry);
+      }
 
       return entry;
     };
@@ -1214,7 +1223,7 @@ export class Backend {
       if (entry && entry.raw !== undefined) {
         const data = (format && attempt(format.fromFile.bind(format, entry.raw))) || {};
         if (isError(data)) console.error(data);
-        return Object.assign(entry, { data: isError(data) ? {} : data });
+        return Object.assign(entry, isError(data) ? { data: {}, unreadable: true } : { data });
       }
       return format.fromFile(entry);
     };
@@ -1474,14 +1483,7 @@ export class Backend {
     unpublished = false,
     status,
   }: PersistArgs) {
-    const updatedEntity = await this.invokePreSaveEvent(draft.get('entry'));
-
-    let entryDraft;
-    if (updatedEntity.get('data') === undefined) {
-      entryDraft = (updatedEntity && draft.setIn(['entry', 'data'], updatedEntity)) || draft;
-    } else {
-      entryDraft = (updatedEntity && draft.setIn(['entry'], updatedEntity)) || draft;
-    }
+    const entryDraft = draft.set('entry', (await this.preSaveEntry(draft.get('entry'))) as Entry);
 
     const newEntry = entryDraft.getIn(['entry', 'newRecord']) || false;
 
@@ -1609,6 +1611,117 @@ export class Backend {
     }
 
     return slug;
+  }
+
+  /**
+   * Saves the entries in the given order, in one commit. The collection is read
+   * again, so that a change by someone else since the page was opened is kept.
+   * An entry that is not in `slugs` keeps its place.
+   */
+  async reorderEntries(state: State, collection: Collection, slugs: string[]) {
+    const { config } = state;
+    const orderField = collection.get('order_field') as string;
+    const saved = sortBy(await this.listAllEntries(collection), ({ data }) => data[orderField]);
+    const inOrder = sortBy(
+      saved.filter(({ slug }) => slugs.includes(slug)),
+      ({ slug }) => slugs.indexOf(slug),
+    );
+    const entries = saved.map(entry =>
+      slugs.includes(entry.slug) ? (inOrder.shift() as EntryValue) : entry,
+    );
+    const numbers = getOrderNumbers(entries.map(({ data }) => data[orderField]));
+    const moved = entries
+      .map(({ slug, data }, index) => ({ slug, current: data[orderField], number: numbers[index] }))
+      .filter(({ current, number }) => current !== number);
+    if (moved.length === 0) {
+      return;
+    }
+
+    const drafts: EntryMap[] = [];
+    for (const batch of chunk(moved, 10)) {
+      const loaded = batch.map(({ slug, number }) =>
+        this.setEntryOrder(state, collection, slug, number),
+      );
+      drafts.push(...(await Promise.all(loaded)));
+    }
+
+    const reordered: EntryMap[] = [];
+    for (const draft of drafts) {
+      reordered.push(await this.preSaveEntry(draft));
+    }
+
+    const user = (await this.currentUser()) as User;
+    const commitMessage = commitMessageFormatter('reorder', config, {
+      collection,
+      authorLogin: user.login,
+      authorName: user.name,
+      authorEmail: user.email,
+    });
+
+    for (const entry of reordered) {
+      await this.invokePrePublishEvent(entry);
+    }
+
+    await this.implementation.persistEntry(
+      { dataFiles: reordered.flatMap(entry => this.entryToFiles(collection, entry)), assets: [] },
+      {
+        newEntry: false,
+        commitMessage,
+        collectionName: collection.get('name'),
+        useWorkflow: false,
+        hasSubfolders: false,
+      },
+    );
+
+    for (const entry of reordered) {
+      await this.invokePostSaveEvent(entry);
+      await this.invokePostPublishEvent(entry);
+    }
+  }
+
+  async setEntryOrder(state: State, collection: Collection, slug: string, number: number) {
+    const orderField = collection.get('order_field') as string;
+    const { defaultLocale } = getI18nInfo(collection) as I18nInfo;
+    // A listing can come from a cache, and it does not have the other locale files.
+    const entry = await this.getEntry(state, collection, slug, false);
+    const { i18nLocales } = entry;
+    const i18n = i18nLocales ? pick(entry.i18n, i18nLocales) : entry.i18n;
+
+    // Saving an entry without what is in its file would empty the file.
+    const hasDefaultLocale = !i18nLocales || i18nLocales.includes(defaultLocale);
+    if (entry.unreadable || isEmpty(entry.data) || !hasDefaultLocale) {
+      throw new Error(`Could not read ${selectEntryPath(collection, slug)}`);
+    }
+
+    const draft = fromJS({ entry: { ...entry, ...(i18n && { i18n }) } }) as unknown as EntryDraft;
+    return duplicateI18nFields(
+      draft.setIn(['entry', 'data', orderField], number),
+      selectField(collection, orderField) as EntryField,
+      Object.keys(i18n ?? {}),
+      defaultLocale,
+    ).get('entry');
+  }
+
+  entryToFiles(collection: Collection, entry: EntryMap): DataFile[] {
+    const path = entry.get('path');
+    const slug = entry.get('slug');
+    if (!hasI18n(collection)) {
+      return [{ path, slug, raw: this.entryToRaw(collection, entry) }];
+    }
+    return getI18nFiles(
+      collection,
+      selectFolderEntryExtension(collection),
+      entry,
+      (draftData: EntryMap) => this.entryToRaw(collection, draftData),
+      path,
+      slug,
+    );
+  }
+
+  /** A preSave handler returns the entry or only its data. */
+  async preSaveEntry(entry: EntryMap): Promise<EntryMap> {
+    const updated = await this.invokePreSaveEvent(entry);
+    return updated.get('data') === undefined ? entry.set('data', updated) : updated;
   }
 
   async invokeEventWithEntry(event: string, entry: EntryMap) {

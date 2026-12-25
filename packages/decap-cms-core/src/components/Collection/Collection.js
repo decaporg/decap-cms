@@ -13,6 +13,7 @@ import CollectionTop from './CollectionTop';
 import EntriesCollection from './Entries/EntriesCollection';
 import EntriesSearch from './Entries/EntriesSearch';
 import CollectionControls from './CollectionControls';
+import EntriesOrder from './EntriesOrder';
 import { sortByField, filterByField, changeViewStyle, groupByField } from '../../actions/entries';
 import {
   selectSortableFields,
@@ -25,7 +26,7 @@ import {
   selectEntriesGroup,
   selectViewStyle,
 } from '../../reducers/entries';
-import { selectCanCreateNewEntry } from '../../reducers';
+import { selectCanCreateNewEntry, selectCanReorderEntries } from '../../reducers';
 
 const CollectionContainer = styled.div`
   display: flex;
@@ -63,14 +64,26 @@ export class Collection extends Component {
     sort: ImmutablePropTypes.orderedMap,
     onSortClick: PropTypes.func.isRequired,
     canCreate: PropTypes.bool.isRequired,
+    canReorder: PropTypes.bool,
+    location: PropTypes.object,
     filterTerm: PropTypes.string,
     viewStyle: PropTypes.string,
   };
+
+  // Each navigation makes a new location, so leaving the page also ends the reordering.
+  state = { reorderLocation: null };
 
   componentDidMount() {
     // Manually validate PropTypes - React 19 breaking change
     PropTypes.checkPropTypes(Collection.propTypes, this.props, 'prop', 'Collection');
   }
+
+  handleReorderStart = () => this.setState({ reorderLocation: this.props.location });
+
+  handleReorderEnd = location =>
+    this.setState(({ reorderLocation }) =>
+      reorderLocation === location ? { reorderLocation: null } : null,
+    );
 
   renderEntriesCollection = () => {
     const { collection, filterTerm, viewStyle } = this.props;
@@ -112,7 +125,10 @@ export class Collection extends Component {
       onChangeViewStyle,
       viewStyle,
       canCreate,
+      canReorder,
+      location,
     } = this.props;
+    const isReordering = this.state.reorderLocation === location;
 
     let newEntryUrl = canCreate ? getNewEntryUrl(collectionName) : '';
     if (newEntryUrl && filterTerm) {
@@ -143,24 +159,34 @@ export class Collection extends Component {
             </SearchResultContainer>
           ) : (
             <>
-              <CollectionTop collection={collection} newEntryUrl={newEntryUrl} />
-              <CollectionControls
-                viewStyle={viewStyle}
-                onChangeViewStyle={onChangeViewStyle}
-                sortableFields={sortableFields}
-                onSortClick={onSortClick}
-                sort={sort}
-                viewFilters={viewFilters}
-                viewGroups={viewGroups}
-                t={t}
-                onFilterClick={onFilterClick}
-                onGroupClick={onGroupClick}
-                filter={filter}
-                group={group}
+              <CollectionTop
+                collection={collection}
+                newEntryUrl={isReordering ? '' : newEntryUrl}
               />
+              {!isReordering && (
+                <CollectionControls
+                  viewStyle={viewStyle}
+                  onChangeViewStyle={onChangeViewStyle}
+                  sortableFields={sortableFields}
+                  onSortClick={onSortClick}
+                  sort={sort}
+                  viewFilters={viewFilters}
+                  viewGroups={viewGroups}
+                  t={t}
+                  onFilterClick={onFilterClick}
+                  onGroupClick={onGroupClick}
+                  onReorderClick={canReorder ? this.handleReorderStart : undefined}
+                  filter={filter}
+                  group={group}
+                />
+              )}
             </>
           )}
-          {isSearchResults ? this.renderEntriesSearch() : this.renderEntriesCollection()}
+          {isSearchResults && this.renderEntriesSearch()}
+          {isReordering && (
+            <EntriesOrder collection={collection} onClose={() => this.handleReorderEnd(location)} />
+          )}
+          {!isSearchResults && !isReordering && this.renderEntriesCollection()}
         </CollectionMain>
       </CollectionContainer>
     );
@@ -181,6 +207,7 @@ function mapStateToProps(state, ownProps) {
   const group = selectEntriesGroup(state.entries, collection.get('name'));
   const viewStyle = selectViewStyle(state.entries);
   const canCreate = selectCanCreateNewEntry(state, name);
+  const canReorder = selectCanReorderEntries(state, collection);
 
   return {
     collection,
@@ -198,6 +225,7 @@ function mapStateToProps(state, ownProps) {
     group,
     viewStyle,
     canCreate,
+    canReorder,
   };
 }
 

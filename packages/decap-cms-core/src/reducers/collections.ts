@@ -466,7 +466,8 @@ export function selectDefaultSortField(collection: Collection) {
   const defaultField = sortableFields.find(field => field.get('default_sort') !== undefined);
 
   if (!defaultField) {
-    return null;
+    const orderField = collection.get('order_field');
+    return orderField ? { field: orderField, direction: 'asc' } : null;
   }
 
   const fieldName = defaultField.get('field');

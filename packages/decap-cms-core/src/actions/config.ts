@@ -5,6 +5,7 @@ import { produce } from 'immer';
 import trimStart from 'lodash/trimStart';
 import trim from 'lodash/trim';
 import isEmpty from 'lodash/isEmpty';
+import uniqBy from 'lodash/uniqBy';
 
 import { SIMPLE as SIMPLE_PUBLISH_MODE } from '../constants/publishModes';
 import { validateConfig } from '../constants/configSchema';
@@ -374,6 +375,13 @@ export function applyDefaults(originalConfig: CmsConfig) {
           fromJS(collection) as unknown as Collection,
           backend,
           hasIntegration(config, collection),
+        );
+      }
+
+      if (collection.order_field && collection.sortable_fields.length > 0) {
+        collection.sortable_fields = uniqBy(
+          [...collection.sortable_fields, { field: collection.order_field }],
+          'field',
         );
       }
 

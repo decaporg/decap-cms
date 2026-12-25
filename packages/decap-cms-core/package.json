@@ -28,6 +28,10 @@
   ],
   "license": "MIT",
   "dependencies": {
+    "@dnd-kit/core": "catalog:",
+    "@dnd-kit/modifiers": "catalog:",
+    "@dnd-kit/sortable": "catalog:",
+    "@dnd-kit/utilities": "catalog:",
     "@iarna/toml": "catalog:",
     "@jsquash/webp": "catalog:",
     "@reduxjs/toolkit": "catalog:",

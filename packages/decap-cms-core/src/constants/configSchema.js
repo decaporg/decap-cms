@@ -319,6 +319,7 @@ function getConfigSchema() {
                 type: 'string',
               },
             },
+            order_field: { type: 'string', minLength: 1 },
             view_filters: viewFilters,
             view_groups: viewGroups,
             nested: {
@@ -445,6 +446,7 @@ export function validateConfig(config) {
     );
   }
   validateSortableFields(config);
+  validateOrderField(config);
 }
 
 function validateConfigSchema(config) {
@@ -511,4 +513,17 @@ function validateSortableFields(config) {
       }
     });
   }
+}
+
+function validateOrderField(config) {
+  config.collections?.forEach(({ order_field: orderField, fields = [] }, index) => {
+    if (orderField && !fields.some(({ name }) => name === orderField)) {
+      const error = {
+        instancePath: `/collections/${index}/order_field`,
+        message: 'must be the name of a field in the collection',
+      };
+      console.error('Config Errors', [error]);
+      throw new ConfigError([error]);
+    }
+  });
 }

@@ -1,5 +1,5 @@
 import styled from '@emotion/styled';
-import { lengths } from 'decap-cms-ui-default';
+import { buttons, lengths } from 'decap-cms-ui-default';
 
 import ViewStyleControl from './ViewStyleControl';
 import SortControl from './SortControl';
@@ -20,6 +20,14 @@ const CollectionControlsContainer = styled.div`
   }
 `;
 
+const ReorderButton = styled.button`
+  ${buttons.button};
+  ${buttons.medium};
+  ${buttons.grayText};
+  padding: 0 14px;
+  font-size: 14px;
+`;
+
 function CollectionControls({
   viewStyle,
   onChangeViewStyle,
@@ -30,6 +38,7 @@ function CollectionControls({
   viewGroups,
   onFilterClick,
   onGroupClick,
+  onReorderClick,
   t,
   filter,
   group,
@@ -50,6 +59,11 @@ function CollectionControls({
       )}
       {sortableFields.length > 0 && (
         <SortControl fields={sortableFields} sort={sort} onSortClick={onSortClick} />
+      )}
+      {onReorderClick && (
+        <ReorderButton onClick={onReorderClick}>
+          {t('collection.collectionTop.reorder')}
+        </ReorderButton>
       )}
     </CollectionControlsContainer>
   );

@@ -404,6 +404,7 @@ export interface CmsCollection {
   media_folder?: string;
   public_folder?: string;
   sortable_fields?: (string | SortableField)[];
+  order_field?: string;
   view_filters?: ViewFilter[];
   view_groups?: ViewGroup[];
   i18n?: boolean | CmsI18nConfig;
@@ -433,6 +434,7 @@ export interface CmsBackend {
     create?: string;
     update?: string;
     delete?: string;
+    reorder?: string;
     uploadMedia?: string;
     deleteMedia?: string;
     openAuthoring?: string;
@@ -747,6 +749,8 @@ type CollectionObject = {
   label_singular?: string;
   label: string;
   sortable_fields: List<StaticallyTypedRecord<SortableField>>;
+  publish?: boolean;
+  order_field?: string;
   view_filters: List<StaticallyTypedRecord<ViewFilter>>;
   view_groups: List<StaticallyTypedRecord<ViewGroup>>;
   nested?: Nested;
