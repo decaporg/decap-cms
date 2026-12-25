@@ -200,8 +200,8 @@ export function getI18nFiles(
 
   if (structure === I18N_STRUCTURE.SINGLE_FILE) {
     const data = locales.reduce((map, locale) => {
-      const dataPath = getDataPath(locale, defaultLocale);
-      return map.set(locale, entryDraft.getIn(dataPath));
+      const localeData = entryDraft.getIn(getDataPath(locale, defaultLocale));
+      return localeData ? map.set(locale, localeData) : map;
     }, Map<string, unknown>({}));
     const draft = entryDraft.set('data', data);
 
@@ -326,6 +326,7 @@ function mergeValues(
     path,
     slug,
     i18nLocales,
+    ...(values.some(({ value }) => value.unreadable) && { unreadable: true }),
   };
 
   return entryValue;

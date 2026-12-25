@@ -749,6 +749,247 @@ describe('Backend', () => {
     });
   });
 
+  describe('reorderEntries', () => {
+    const user = { login: 'login', name: 'name' };
+    const config = { backend: { name: 'github' } };
+    const state = { config, integrations: Map(), mediaLibrary: Map() };
+
+    function setup(files, collectionConfig = {}) {
+      const collection = fromJS({
+        name: 'pages',
+        label: 'Pages',
+        type: FOLDER,
+        folder: 'pages',
+        extension: 'md',
+        order_field: 'position',
+        fields: [
+          { name: 'title', widget: 'string' },
+          { name: 'position', widget: 'number', i18n: 'duplicate' },
+          { name: 'body', widget: 'markdown' },
+        ],
+        ...collectionConfig,
+      });
+      const implementation = {
+        init: jest.fn(() => implementation),
+        allEntriesByFolder: jest.fn((folder, extension, depth, regex) =>
+          Promise.resolve(
+            Object.entries(files)
+              .filter(([path]) => !regex || regex.test(path))
+              .map(([path, data]) => ({ file: { path }, data })),
+          ),
+        ),
+        // GitHub answers a missing file with empty content, not a 404.
+        getEntry: jest.fn(path => Promise.resolve({ file: { path }, data: files[path] || '' })),
+        persistEntry: jest.fn().mockResolvedValue(),
+      };
+      const backend = new Backend(implementation, { config, backendName: 'github' });
+      backend.currentUser = jest.fn().mockResolvedValue(user);
+      backend.invokeEventWithEntry = jest.fn((name, entry) => Promise.resolve(entry));
+      async function reorder(slugs) {
+        await backend.reorderEntries(state, collection, slugs);
+        return implementation.persistEntry.mock.calls.map(([{ dataFiles }]) =>
+          Object.fromEntries(dataFiles.map(({ path, raw }) => [path, raw])),
+        );
+      }
+      return { backend, implementation, reorder };
+    }
+
+    function page(position, title = 'Title') {
+      const order = position === undefined ? '' : `position: ${position}\n`;
+      return `---\ntitle: ${title}\n${order}---\nThe *body*\n`;
+    }
+
+    it('saves only the entries between the old and the new place, in one commit', async () => {
+      const { backend, implementation, reorder } = setup({
+        'pages/a.md': page(5),
+        'pages/b.md': page(9),
+        'pages/c.md': page(10),
+        'pages/d.md': page(20),
+      });
+
+      expect(await reorder(['a', 'c', 'b', 'd'])).toEqual([
+        { 'pages/c.md': page(9), 'pages/b.md': page(10) },
+      ]);
+      expect(implementation.persistEntry).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          commitMessage: 'Reorder Pages entries',
+          collectionName: 'pages',
+          useWorkflow: false,
+        }),
+      );
+      expect(
+        backend.invokeEventWithEntry.mock.calls.map(([name, entry]) => [name, entry.get('slug')]),
+      ).toEqual([
+        ['preSave', 'c'],
+        ['preSave', 'b'],
+        ['prePublish', 'c'],
+        ['prePublish', 'b'],
+        ['postSave', 'c'],
+        ['postPublish', 'c'],
+        ['postSave', 'b'],
+        ['postPublish', 'b'],
+      ]);
+    });
+
+    it('numbers an entry without a number after the last one', async () => {
+      const { reorder } = setup({
+        'pages/a.md': page(10),
+        'pages/b.md': page(20),
+        'pages/new.md': page(),
+      });
+
+      expect(await reorder(['a', 'b', 'new'])).toEqual([{ 'pages/new.md': page(21) }]);
+    });
+
+    it('numbers all entries when a number is used twice', async () => {
+      const { reorder } = setup({
+        'pages/a.md': page(1),
+        'pages/b.md': page(1),
+        'pages/c.md': page(3),
+      });
+
+      expect(await reorder(['b', 'a', 'c'])).toEqual([{ 'pages/a.md': page(2) }]);
+    });
+
+    it('numbers all entries when no entry has a number', async () => {
+      const { reorder } = setup({ 'pages/a.md': page(), 'pages/b.md': page() });
+
+      expect(await reorder(['b', 'a'])).toEqual([{ 'pages/b.md': page(1), 'pages/a.md': page(2) }]);
+    });
+
+    it('saves what a preSave handler returns', async () => {
+      const { backend, reorder } = setup({ 'pages/a.md': page(1), 'pages/b.md': page() });
+      backend.invokeEventWithEntry.mockImplementation(async (name, entry) =>
+        name === 'preSave' ? entry.get('data').set('title', 'From the handler') : entry,
+      );
+
+      expect(await reorder(['a', 'b'])).toEqual([{ 'pages/b.md': page(2, 'From the handler') }]);
+    });
+
+    it('does not commit when the order is the saved one', async () => {
+      const { reorder } = setup({ 'pages/a.md': page(1), 'pages/b.md': page(2) });
+
+      expect(await reorder(['a', 'b'])).toEqual([]);
+    });
+
+    it('keeps changes made after the page was opened', async () => {
+      const files = { 'pages/a.md': page(1), 'pages/b.md': page(2), 'pages/c.md': page(3) };
+      const { reorder } = setup(files);
+      files['pages/b.md'] = page(2, 'New title');
+      files['pages/new.md'] = page(4);
+      delete files['pages/c.md'];
+
+      expect(await reorder(['c', 'b', 'a'])).toEqual([
+        { 'pages/b.md': page(1, 'New title'), 'pages/a.md': page(2) },
+      ]);
+    });
+
+    it('keeps a change that is not in the listing yet', async () => {
+      const { implementation, reorder } = setup({
+        'pages/a.md': page(1),
+        'pages/b.md': page(2, 'New title'),
+      });
+      implementation.allEntriesByFolder.mockResolvedValue([
+        { file: { path: 'pages/a.md' }, data: page(1) },
+        { file: { path: 'pages/b.md' }, data: page(2) },
+      ]);
+
+      expect(await reorder(['b', 'a'])).toEqual([
+        { 'pages/b.md': page(1, 'New title'), 'pages/a.md': page(2) },
+      ]);
+    });
+
+    it('keeps the place of an entry that was not on the page', async () => {
+      const { reorder } = setup({
+        'pages/a.md': page(1),
+        'pages/new.md': page(2),
+        'pages/b.md': page(3),
+      });
+
+      expect(await reorder(['b', 'a'])).toEqual([{ 'pages/b.md': page(1), 'pages/a.md': page(3) }]);
+    });
+
+    it('does not save anything when a file cannot be parsed', async () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const { implementation, reorder } = setup({
+        'pages/a.md': page(1),
+        'pages/b.md': '---\ntitle: "Unclosed\nposition: 2\n---\nThe body\n',
+      });
+
+      await expect(reorder(['b', 'a'])).rejects.toThrow('Could not read pages/b.md');
+      expect(implementation.persistEntry).not.toHaveBeenCalled();
+      consoleError.mockRestore();
+    });
+
+    it('saves the number in the translations that exist', async () => {
+      const { reorder } = setup(
+        {
+          'pages/a.en.md': page(1, 'One'),
+          'pages/a.de.md': page(1, 'Eins'),
+          'pages/b.en.md': page(2, 'Two'),
+        },
+        { i18n: { structure: 'multiple_files', locales: ['en', 'de'], default_locale: 'en' } },
+      );
+
+      expect(await reorder(['b', 'a'])).toEqual([
+        {
+          'pages/b.en.md': page(1, 'Two'),
+          'pages/a.en.md': page(2, 'One'),
+          'pages/a.de.md': page(2, 'Eins'),
+        },
+      ]);
+    });
+
+    it('does not save anything when a translation cannot be parsed', async () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const { implementation, reorder } = setup(
+        {
+          'pages/a.en.md': page(1),
+          'pages/a.de.md': '---\ntitle: "Unclosed\nposition: 1\n---\nThe body\n',
+          'pages/b.en.md': page(2),
+        },
+        { i18n: { structure: 'multiple_files', locales: ['en', 'de'], default_locale: 'en' } },
+      );
+
+      await expect(reorder(['b', 'a'])).rejects.toThrow('Could not read pages/a.md');
+      expect(implementation.persistEntry).not.toHaveBeenCalled();
+      consoleError.mockRestore();
+    });
+
+    it('does not save anything when the default locale cannot be loaded', async () => {
+      const { implementation, reorder } = setup(
+        {
+          'pages/a.en.md': page(1),
+          'pages/a.de.md': page(1),
+          'pages/b.en.md': page(2),
+        },
+        { i18n: { structure: 'multiple_files', locales: ['en', 'de'], default_locale: 'en' } },
+      );
+      const { getEntry } = implementation;
+      implementation.getEntry = path =>
+        path === 'pages/a.en.md' ? Promise.reject(new Error('Server error')) : getEntry(path);
+
+      await expect(reorder(['b', 'a'])).rejects.toThrow('Could not read pages/a.md');
+      expect(implementation.persistEntry).not.toHaveBeenCalled();
+    });
+
+    it('saves the number for each locale of a single file', async () => {
+      function post(en, de) {
+        const german = de ? `de:\n  title: Eins\n  position: ${de}\n` : '';
+        return `---\nen:\n  title: One\n  position: ${en}\n${german}---\n`;
+      }
+      const { reorder } = setup(
+        { 'pages/a.md': post(1, 1), 'pages/b.md': post(2) },
+        { i18n: { structure: 'single_file', locales: ['en', 'de'], default_locale: 'en' } },
+      );
+
+      expect(await reorder(['b', 'a'])).toEqual([
+        { 'pages/b.md': post(1), 'pages/a.md': post(2, 2) },
+      ]);
+    });
+  });
+
   describe('persistMedia', () => {
     it('should persist media', async () => {
       const persistMediaResult = {};

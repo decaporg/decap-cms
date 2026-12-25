@@ -410,6 +410,21 @@ describe('config', () => {
         });
       });
 
+      it('should make it possible to sort by the order field', () => {
+        const { collections } = applyDefaults({
+          collections: [
+            {
+              folder: 'foo',
+              order_field: 'position',
+              sortable_fields: [{ field: 'title' }],
+              fields: [{ name: 'title' }, { name: 'position', widget: 'number' }],
+            },
+          ],
+        });
+
+        expect(collections[0].sortable_fields).toEqual([{ field: 'title' }, { field: 'position' }]);
+      });
+
       describe('editor preview', () => {
         it('should set editor preview honoring global config before and specific config after', () => {
           const config = applyDefaults({

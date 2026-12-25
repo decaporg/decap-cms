@@ -41,6 +41,8 @@ export interface EntryValue {
   };
   /** Locales whose file was found on load; multi-file i18n only. */
   i18nLocales?: string[];
+  /** Whether a file of the entry could not be parsed on load. */
+  unreadable?: boolean;
 }
 
 export function createEntry(collection: string, slug = '', path = '', options: Options = {}) {

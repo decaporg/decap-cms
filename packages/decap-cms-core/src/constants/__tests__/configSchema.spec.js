@@ -277,6 +277,26 @@ describe('config', () => {
       }).not.toThrow();
     });
 
+    it('should allow order_field to be the name of a field', () => {
+      expect(() => {
+        validateConfig(
+          merge({}, validConfig, {
+            collections: [
+              { order_field: 'position', fields: [{}, { name: 'position', widget: 'number' }] },
+            ],
+          }),
+        );
+      }).not.toThrow();
+    });
+
+    it('should throw if order_field is not the name of a field', () => {
+      const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+      expect(() => {
+        validateConfig(merge({}, validConfig, { collections: [{ order_field: 'position' }] }));
+      }).toThrowError("'collections[0].order_field' must be the name of a field in the collection");
+      consoleError.mockRestore();
+    });
+
     it('should allow sortableFields instead of sortable_fields', () => {
       expect(() => {
         validateConfig(merge({}, validConfig, { collections: [{ sortableFields: [] }] }));

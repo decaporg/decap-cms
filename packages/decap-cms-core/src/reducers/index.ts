@@ -1,7 +1,7 @@
 import { List, Set } from 'immutable';
 
 import auth from './auth';
-import config from './config';
+import config, { selectUseWorkflow } from './config';
 import collections, * as fromCollections from './collections';
 import integrations, * as fromIntegrations from './integrations';
 import entries, * as fromEntries from './entries';
@@ -79,6 +79,17 @@ export function selectUnpublishedEntriesByStatus(state: State, status: Status) {
 
 export function selectUnpublishedSlugs(state: State, collection: string) {
   return fromEditorialWorkflow.selectUnpublishedSlugs(state.editorialWorkflow, collection);
+}
+
+export function selectCanReorderEntries(state: State, collection: Collection) {
+  return (
+    Boolean(collection.get('order_field') && collection.get('publish')) &&
+    !collection.has('nested') &&
+    !selectIntegration(state, collection.get('name'), 'listEntries') &&
+    !selectUseWorkflow(state.config) &&
+    !fromEntries.selectIsFetching(state.entries, collection.get('name')) &&
+    selectPublishedSlugs(state, collection.get('name')).size > 1
+  );
 }
 
 export function selectCanCreateNewEntry(state: State, collectionName: string) {

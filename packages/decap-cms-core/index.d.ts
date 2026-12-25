@@ -363,6 +363,7 @@ declare module 'decap-cms-core' {
     media_folder?: string;
     public_folder?: string;
     sortable_fields?: (string | SortableField)[];
+    order_field?: string;
     view_filters?: ViewFilter[];
     view_groups?: ViewGroup[];
     i18n?: boolean | CmsI18nConfig;
@@ -404,6 +405,7 @@ declare module 'decap-cms-core' {
       create?: string;
       update?: string;
       delete?: string;
+      reorder?: string;
       uploadMedia?: string;
       deleteMedia?: string;
       openAuthoring?: string;

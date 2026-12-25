@@ -1044,6 +1044,33 @@ export function persistEntry(collection: Collection) {
   };
 }
 
+export function reorderEntries(collection: Collection, slugs: string[]) {
+  return async (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {
+    const state = getState();
+    try {
+      await currentBackend(state.config).reorderEntries(state, collection, slugs);
+    } catch (error) {
+      console.error(error);
+      dispatch(
+        addNotification({
+          message: { details: error, key: 'ui.toast.onFailToReorder' },
+          type: 'error',
+          dismissAfter: 8000,
+        }),
+      );
+      throw error;
+    }
+    dispatch(
+      addNotification({
+        message: { key: 'ui.toast.entriesReordered' },
+        type: 'success',
+        dismissAfter: 4000,
+      }),
+    );
+    await dispatch(sortByField(collection, collection.get('order_field') as string));
+  };
+}
+
 export function deleteEntry(collection: Collection, slug: string) {
   return (dispatch: ThunkDispatch<State, {}, AnyAction>, getState: () => State) => {
     const state = getState();

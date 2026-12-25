@@ -463,6 +463,13 @@ export function selectEntries(state: Entries, collection: Collection) {
   return entries;
 }
 
+/** All entries of the collection in the saved order, without the active filters. */
+export function selectOrderedEntries(state: Entries, collection: Collection) {
+  const entries = getPublishedEntries(state, collection.get('name'));
+  const orderPath = ['data', collection.get('order_field') as string];
+  return sortBy(entries.toArray(), entry => entry.getIn(orderPath) as number);
+}
+
 function getGroup(entry: EntryMap, selectedGroup: GroupMap) {
   const label = selectedGroup.get('label');
   const field = selectedGroup.get('field');
