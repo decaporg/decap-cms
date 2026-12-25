@@ -145,6 +145,29 @@ describe('NoteItem', () => {
       expect(onUpdate).not.toHaveBeenCalled();
       expect(screen.getByText('original')).toBeInTheDocument();
     });
+
+    it('discards the edit on Escape', () => {
+      renderNote({ content: 'original' });
+
+      fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    });
+
+    // Escape cancels the composition there; it must not throw the edit away.
+    it.each([
+      ['isComposing', { isComposing: true }],
+      ['keyCode 229', { keyCode: 229 }],
+    ])('keeps the edit on an Escape an IME is using (%s)', (_, composing) => {
+      renderNote({ content: 'original' });
+
+      fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'original 한글' } });
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape', ...composing });
+
+      expect(screen.getByRole('textbox')).toHaveValue('original 한글');
+    });
   });
 
   it('asks before deleting, since a note cannot be recovered', () => {
