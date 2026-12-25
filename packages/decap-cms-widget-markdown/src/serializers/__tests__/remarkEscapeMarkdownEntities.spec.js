@@ -10,6 +10,13 @@ function process(text) {
   return escapedMdast.children[0].value;
 }
 
+function processIn(type, text) {
+  const tree = u('root', [u(type, [u('text', text)])]);
+  const escapedMdast = unified().use(remarkEscapeMarkdownEntities).runSync(tree);
+
+  return escapedMdast.children[0].children[0].value;
+}
+
 describe('remarkEscapeMarkdownEntities', () => {
   it('should escape common markdown entities', () => {
     expect(process('*a*')).toEqual('\\*a\\*');
@@ -53,6 +60,21 @@ describe('remarkEscapeMarkdownEntities', () => {
   it('should not escape leading markdown entities preceded by non-whitespace characters', () => {
     expect(process('a# # b #')).toEqual('a# # b #');
     expect(process('a- - b -')).toEqual('a- - b -');
+  });
+
+  it('should escape list markers at the start of a paragraph', () => {
+    expect(processIn('paragraph', '2020. was good')).toEqual('2020\\. was good');
+    expect(processIn('paragraph', '1) a')).toEqual('1\\) a');
+    expect(processIn('paragraph', '1.')).toEqual('1\\.');
+    expect(processIn('paragraph', '+ a')).toEqual('\\+ a');
+  });
+
+  it('should not escape numbers and plus signs that do not start a list', () => {
+    expect(processIn('heading', '1. Introduction')).toEqual('1. Introduction');
+    expect(processIn('paragraph', '1.5 liters')).toEqual('1.5 liters');
+    expect(processIn('paragraph', '+1 a')).toEqual('+1 a');
+    expect(processIn('paragraph', '1234567890. a')).toEqual('1234567890. a');
+    expect(processIn('paragraph', 'In 2020. a + b')).toEqual('In 2020. a + b');
   });
 
   it('should not escape html tags', () => {
