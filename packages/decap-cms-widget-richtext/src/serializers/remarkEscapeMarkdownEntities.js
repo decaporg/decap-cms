@@ -176,6 +176,17 @@ function escapeLeadingChars(text) {
 }
 
 /**
+ * escapeListMarker
+ *
+ * Escapes a leading '+', or the '.' or ')' after a leading number, which would turn
+ * a paragraph into a list. Other blocks, such as headings, cannot start a list, so
+ * their numbers are left alone.
+ */
+function escapeListMarker(text) {
+  return text.replace(/^(\s*\d{1,9})([.)])(?=\s|$)|^(\s*)(\+)(?=\s|$)/, '$1$3\\$2$4');
+}
+
+/**
  * escapeCommonChars
  *
  * Escapes active markdown entities. See escape pattern groups for details on
@@ -240,14 +251,16 @@ function escape(delim) {
  * stringification.
  */
 export default function remarkEscapeMarkdownEntities() {
-  function transform(node, index) {
+  function transform(node, index, parent) {
     /**
      * Shortcode nodes will intentionally inject markdown entities in text node
      * children not be escaped.
      */
     if (has(node.data, 'shortcode')) return node;
 
-    const children = node.children ? { children: node.children.map(transform) } : {};
+    const children = node.children
+      ? { children: node.children.map((child, i) => transform(child, i, node)) }
+      : {};
 
     /**
      * Escape characters in text and html nodes only. We store a lot of normal
@@ -259,6 +272,9 @@ export default function remarkEscapeMarkdownEntities() {
        * common characters.
        */
       const value = index === 0 ? escapeAllChars(node.value) : escapeCommonChars(node.value);
+      if (index === 0 && parent?.type === 'paragraph') {
+        return { ...node, value: escapeListMarker(value), ...children };
+      }
       return { ...node, value, ...children };
     }
 
@@ -268,5 +284,6 @@ export default function remarkEscapeMarkdownEntities() {
     return { ...node, ...children };
   }
 
-  return transform;
+  // Unified treats a transformer with a third parameter as one that takes a callback.
+  return tree => transform(tree);
 }
