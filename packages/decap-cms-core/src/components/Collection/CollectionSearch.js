@@ -5,6 +5,8 @@ import { Component } from 'react';
 import PropTypes from 'prop-types';
 import ImmutablePropTypes from 'react-immutable-proptypes';
 
+import { isImeKeyDown } from '../../lib/ime';
+
 const SearchContainer = styled.div`
   margin: 0 12px;
   position: relative;
@@ -157,6 +159,10 @@ class CollectionSearch extends Component {
   };
 
   handleKeyDown = event => {
+    if (isImeKeyDown(event)) {
+      return;
+    }
+
     const { suggestionsVisible } = this.state;
 
     if (event.key === 'Enter') {

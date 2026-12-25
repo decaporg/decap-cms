@@ -17,6 +17,7 @@ import {
   closeMediaLibrary as closeMediaLibraryAction,
 } from '../../actions/mediaLibrary';
 import { selectMediaFiles } from '../../reducers/mediaLibrary';
+import { isImeKeyDown } from '../../lib/ime';
 import MediaLibraryModal, { fileShape } from './MediaLibraryModal';
 
 /**
@@ -284,7 +285,7 @@ class MediaLibrary extends Component {
    */
   handleSearchKeyDown = async event => {
     const { dynamicSearch, loadMedia, privateUpload } = this.props;
-    if (event.key === 'Enter' && dynamicSearch) {
+    if (event.key === 'Enter' && dynamicSearch && !isImeKeyDown(event)) {
       await loadMedia({ query: this.state.query, privateUpload });
       this.scrollToTop();
     }

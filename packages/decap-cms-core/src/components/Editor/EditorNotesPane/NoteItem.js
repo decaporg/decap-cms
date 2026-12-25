@@ -4,6 +4,8 @@ import ImmutablePropTypes from 'react-immutable-proptypes';
 import styled from '@emotion/styled';
 import { colors, transitions } from 'decap-cms-ui-default';
 
+import { isImeKeyDown } from '../../../lib/ime';
+
 const NoteCard = styled.div`
   background-color: ${props => (props.resolved ? colors.inputBackground : 'white')};
   border: 1px solid ${props => (props.resolved ? colors.textFieldBorder : colors.textFieldBorder)};
@@ -214,6 +216,10 @@ class NoteItem extends Component {
   };
 
   handleEditKeyDown = e => {
+    if (isImeKeyDown(e)) {
+      return;
+    }
+
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       this.handleEditSave();
