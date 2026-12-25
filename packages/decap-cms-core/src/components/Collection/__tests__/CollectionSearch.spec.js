@@ -4,7 +4,12 @@ import { fromJS } from 'immutable';
 import CollectionSearch from '../CollectionSearch';
 
 jest.mock('react-polyglot', () => ({
-  translate: () => Component => props => <Component {...props} t={key => key} />,
+  translate: () => Component => {
+    function Translated(props) {
+      return <Component {...props} t={key => key} />;
+    }
+    return Translated;
+  },
 }));
 
 function renderSearch() {

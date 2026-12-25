@@ -4,7 +4,12 @@ import MediaLibrary from '../MediaLibrary';
 
 jest.mock('react-redux', () => ({ connect: () => Component => Component }));
 jest.mock('react-polyglot', () => ({
-  translate: () => Component => props => <Component {...props} t={key => key} />,
+  translate: () => Component => {
+    function Translated(props) {
+      return <Component {...props} t={key => key} />;
+    }
+    return Translated;
+  },
 }));
 jest.mock('../../../actions/mediaLibrary', () => ({}));
 jest.mock('../../../reducers/mediaLibrary', () => ({}));
