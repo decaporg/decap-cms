@@ -93,7 +93,7 @@ const ToolbarContainer = styled.div`
   width: 100%;
   min-width: 800px;
   z-index: ${zIndex.zIndex300};
-  background-color: #fff;
+  background-color: ${colors.foreground};
   height: 66px;
   display: flex;
   justify-content: space-between;
@@ -208,13 +208,13 @@ const StatusButton = styled(DropdownButton)`
 
 const PreviewButtonContainer = styled.div`
   margin-right: 12px;
-  color: ${colorsRaw.blue};
+  color: ${colors.active};
   display: flex;
   align-items: center;
 
   a,
   ${Icon} {
-    color: ${colorsRaw.blue};
+    color: ${colors.active};
   }
 
   ${Icon} {
@@ -227,7 +227,7 @@ const RefreshPreviewButton = styled.button`
   background: none;
   border: 0;
   cursor: pointer;
-  color: ${colorsRaw.blue};
+  color: ${colors.active};
 
   span {
     margin-right: 6px;

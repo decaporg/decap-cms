@@ -2,8 +2,16 @@ import { render } from '@testing-library/react';
 import { fromJS } from 'immutable';
 import { I18n } from 'react-polyglot';
 import { MemoryRouter } from 'react-router-dom';
+import TopBarProgress from 'react-topbar-progress-indicator';
 
 import { App } from '../App';
+
+jest.mock('react-topbar-progress-indicator', () =>
+  Object.assign(
+    jest.fn(() => null),
+    { config: jest.fn() },
+  ),
+);
 
 /**
  * Regression cover for the wiring, not the rendering: at mount the config is
@@ -111,5 +119,28 @@ describe('App deploy watching', () => {
     );
 
     expect(startDeployStatus).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('App progress bar', () => {
+  // The bar is drawn on a canvas, where `var()` throws and takes the app down.
+  it('never gets a CSS variable as its color', () => {
+    const [[initial]] = TopBarProgress.config.mock.calls;
+    expect(Object.values(initial.barColors)).toEqual(['#3a69c7', '#3a69c7']);
+  });
+
+  it('gets the computed theme color once the config has a theme', () => {
+    const getComputedStyle = jest
+      .spyOn(window, 'getComputedStyle')
+      .mockReturnValue({ color: 'rgb(17, 47, 78)' });
+
+    renderApp({
+      config: { error: 'stop here', backend: {}, branding: { theme: { primary: '#112f4e' } } },
+    });
+
+    expect(TopBarProgress.config).toHaveBeenLastCalledWith({
+      barColors: { 0: 'rgb(17, 47, 78)', '1.0': 'rgb(17, 47, 78)' },
+    });
+    getComputedStyle.mockRestore();
   });
 });

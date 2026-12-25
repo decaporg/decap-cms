@@ -32,7 +32,7 @@ exports[`NetlifyAuthenticationPage should render with identity error 1`] = `
 
 .emotion-4 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   box-shadow: 0 4px 12px 0 rgba(68, 74, 87, 0.15),0 1px 3px 0 rgba(68, 74, 87, 0.25);
   height: 36px;
@@ -172,7 +172,7 @@ exports[`NetlifyAuthenticationPage should render with no identity error 1`] = `
 
 .emotion-4 {
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--decap-radius, 5px);
   cursor: pointer;
   box-shadow: 0 4px 12px 0 rgba(68, 74, 87, 0.15),0 1px 3px 0 rgba(68, 74, 87, 0.25);
   height: 36px;

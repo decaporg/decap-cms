@@ -30,6 +30,7 @@ import {
   reactSelectStyles,
   GlobalStyles,
 } from './styles';
+import ThemeStyles from './ThemeStyles';
 
 export const DecapCmsUiDefault = {
   Dropdown,
@@ -63,6 +64,7 @@ export const DecapCmsUiDefault = {
   zIndex,
   reactSelectStyles,
   GlobalStyles,
+  ThemeStyles,
   renderPageLogo,
 };
 export {
@@ -97,6 +99,7 @@ export {
   zIndex,
   reactSelectStyles,
   GlobalStyles,
+  ThemeStyles,
   GoBackButton,
   renderPageLogo,
 };

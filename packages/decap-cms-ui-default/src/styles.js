@@ -1,10 +1,14 @@
 import { css, Global } from '@emotion/react';
 
+import { themeVar } from './themeTokens';
+
 /**
  * Font Stacks
  */
 const fonts = {
-  primary: `
+  primary: themeVar(
+    'fontFamily',
+    `
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
@@ -17,6 +21,7 @@ const fonts = {
     "Segoe UI Emoji",
     "Segoe UI Symbol"
   `,
+  ),
   mono: `
     'SFMono-Regular',
     Consolas,
@@ -51,26 +56,32 @@ const colorsRaw = {
   tealLight: '#ddf5f9',
 };
 
+/**
+ * Some of these are `var()` references, so that `branding.theme` can override
+ * them. They only work inside CSS: use `colorsRaw` where a real color value is
+ * needed, such as in a canvas or for color math.
+ */
 const colors = {
-  statusDraftText: colorsRaw.purple,
+  statusDraftText: themeVar('status.draft', colorsRaw.purple),
   statusDraftBackground: colorsRaw.purpleLight,
-  statusReviewText: colorsRaw.brown,
+  statusReviewText: themeVar('status.in_review', colorsRaw.brown),
   statusReviewBackground: colorsRaw.yellow,
-  statusReadyText: colorsRaw.green,
+  statusReadyText: themeVar('status.ready', colorsRaw.green),
   statusReadyBackground: colorsRaw.greenLight,
-  text: colorsRaw.gray,
+  text: themeVar('text', colorsRaw.gray),
   textLight: colorsRaw.white,
-  textLead: colorsRaw.grayDark,
-  background: colorsRaw.grayLight,
-  foreground: colorsRaw.white,
-  active: colorsRaw.blue,
-  activeBackground: colorsRaw.blueLight,
+  textLead: themeVar('textLead', colorsRaw.grayDark),
+  background: themeVar('background', colorsRaw.grayLight),
+  foreground: themeVar('foreground', colorsRaw.white),
+  active: themeVar('primary', colorsRaw.blue),
+  activeBorder: themeVar('primary', '#4863c6'),
+  activeBackground: themeVar('activeBackground', colorsRaw.blueLight),
   inactive: colorsRaw.gray,
   button: colorsRaw.grayDark,
   buttonText: colorsRaw.white,
   inputBackground: colorsRaw.white,
-  infoText: colorsRaw.blue,
-  infoBackground: colorsRaw.blueLight,
+  infoText: themeVar('primary', colorsRaw.blue),
+  infoBackground: themeVar('activeBackground', colorsRaw.blueLight),
   successText: colorsRaw.green,
   successBackground: colorsRaw.greenLight,
   warnText: colorsRaw.brown,
@@ -81,14 +92,14 @@ const colors = {
   controlLabel: '#5D626F',
   checkerboardLight: '#f2f2f2',
   checkerboardDark: '#e6e6e6',
-  mediaDraftText: colorsRaw.purple,
+  mediaDraftText: themeVar('status.draft', colorsRaw.purple),
   mediaDraftBackground: colorsRaw.purpleLight,
 };
 
 const lengths = {
   topBarHeight: '56px',
   inputPadding: '16px 20px',
-  borderRadius: '5px',
+  borderRadius: themeVar('borderRadius', '5px'),
   richTextEditorMinHeight: '300px',
   borderWidth: '2px',
   topCardWidth: '682px',
@@ -176,8 +187,8 @@ const textBadge = css`
 
 const card = css`
   ${shadows.dropMain};
-  border-radius: 5px;
-  background-color: #fff;
+  border-radius: ${lengths.borderRadius};
+  background-color: ${colors.foreground};
 `;
 
 const buttons = {
@@ -228,7 +239,7 @@ const buttons = {
   `,
   grayText: css`
     background-color: transparent;
-    color: ${colorsRaw.gray};
+    color: ${colors.text};
   `,
   green: css`
     background-color: #aae31f;
@@ -239,8 +250,8 @@ const buttons = {
     color: ${colorsRaw.redDark};
   `,
   lightBlue: css`
-    background-color: ${colorsRaw.blueLight};
-    color: ${colorsRaw.blue};
+    background-color: ${colors.activeBackground};
+    color: ${colors.active};
   `,
   lightTeal: css`
     background-color: ${colorsRaw.tealLight};
@@ -338,7 +349,7 @@ const components = {
   `,
   dropdownList: css`
     ${shadows.dropDeep};
-    background-color: ${colorsRaw.white};
+    background-color: ${colors.foreground};
     border-radius: ${lengths.borderRadius};
     overflow: hidden;
   `,
@@ -346,7 +357,7 @@ const components = {
     ${buttons.button};
     background-color: transparent;
     border-radius: 0;
-    color: ${colorsRaw.grayDark};
+    color: ${colors.textLead};
     font-weight: 500;
     border-bottom: 1px solid #eaebf1;
     padding: 8px 14px;
@@ -446,7 +457,7 @@ function GlobalStyles() {
         }
 
         :focus {
-          outline: -webkit-focus-ring-color auto ${lengths.borderRadius};
+          outline: -webkit-focus-ring-color auto 5px;
         }
 
         /**
