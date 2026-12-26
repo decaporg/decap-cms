@@ -50,6 +50,74 @@ describe('bitbucket API', () => {
     expect(api.getPullRequestStatuses).toHaveBeenCalledWith(pr);
   });
 
+  describe('branchCommitSha', () => {
+    test('shares simultaneous lookups but resolves the next operation again', async () => {
+      const api = new API({});
+      let resolveBranch;
+      api.getBranch = jest
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise(resolve => {
+              resolveBranch = resolve;
+            }),
+        )
+        .mockResolvedValueOnce({ target: { hash: 'updated' } });
+
+      const first = api.branchCommitSha('main');
+      const second = api.branchCommitSha('main');
+      expect(api.getBranch).toHaveBeenCalledTimes(1);
+      resolveBranch({ target: { hash: 'initial' } });
+      await expect(Promise.all([first, second])).resolves.toEqual(['initial', 'initial']);
+      await expect(api.branchCommitSha('main')).resolves.toEqual('updated');
+      expect(api.getBranch).toHaveBeenCalledTimes(2);
+    });
+
+    test('does not share lookups between different branches or API instances', async () => {
+      const api = new API({});
+      const other = new API({});
+      api.getBranch = jest.fn(branch => Promise.resolve({ target: { hash: branch } }));
+      other.getBranch = jest.fn().mockResolvedValue({ target: { hash: 'other' } });
+
+      await expect(
+        Promise.all([
+          api.branchCommitSha('main'),
+          api.branchCommitSha('feature/topic'),
+          other.branchCommitSha('main'),
+        ]),
+      ).resolves.toEqual(['main', 'feature/topic', 'other']);
+      expect(api.getBranch.mock.calls).toEqual([['main'], ['feature/topic']]);
+      expect(other.getBranch).toHaveBeenCalledTimes(1);
+    });
+
+    test('passes a request failure to all waiters and allows a fresh retry', async () => {
+      const api = new API({});
+      let rejectBranch;
+      const error = new Error('temporary failure');
+      api.getBranch = jest
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise((_, reject) => {
+              rejectBranch = reject;
+            }),
+        )
+        .mockResolvedValueOnce({ target: { hash: 'retry' } });
+
+      const first = api.branchCommitSha('main');
+      const second = api.branchCommitSha('main');
+      expect(api.getBranch).toHaveBeenCalledTimes(1);
+      const results = Promise.allSettled([first, second]);
+      rejectBranch(error);
+      await expect(results).resolves.toEqual([
+        { status: 'rejected', reason: error },
+        { status: 'rejected', reason: error },
+      ]);
+      await expect(api.branchCommitSha('main')).resolves.toEqual('retry');
+      expect(api.getBranch).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('requestAllValues', () => {
     test('should send later pages to the configured api root', async () => {
       const api = new API({ apiRoot: 'https://proxy.example.com/bitbucket/2.0' });
