@@ -193,6 +193,7 @@ export default class API {
   mergeStrategy: string;
   initialWorkflowStatus: string;
   cmsLabelPrefix: string;
+  private branchCommitLookups = new Map<string, Promise<string>>();
 
   constructor(config: Config) {
     this.apiRoot = config.apiRoot || DEFAULT_API_ROOT;
@@ -272,11 +273,18 @@ export default class API {
   };
 
   branchCommitSha = async (branch: string) => {
-    const {
-      target: { hash: branchSha },
-    }: BitBucketBranch = await this.getBranch(branch);
+    const pending = this.branchCommitLookups.get(branch);
+    if (pending) {
+      return pending;
+    }
 
-    return branchSha;
+    // Share concurrent requests, but never keep a settled branch SHA: the next
+    // operation must resolve the current commit, including after a write or failure.
+    const lookup = this.getBranch(branch)
+      .then(({ target: { hash } }) => hash)
+      .finally(() => this.branchCommitLookups.delete(branch));
+    this.branchCommitLookups.set(branch, lookup);
+    return lookup;
   };
 
   defaultBranchCommitSha = () => {
