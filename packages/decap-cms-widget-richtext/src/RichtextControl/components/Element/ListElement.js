@@ -9,6 +9,10 @@ const StyledList = styled.li`
 const StyledListElement = styled.ul`
   margin-top: 8px;
   margin-bottom: 8px;
+
+  & > * + p {
+    margin-top: 16px;
+  }
 `;
 
 function ListElement({ children, variant, ...props }) {

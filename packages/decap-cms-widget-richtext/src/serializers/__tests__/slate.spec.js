@@ -47,6 +47,12 @@ describe('slate', () => {
     expect(process('a ![b](c)')).toEqual('a ![b](c)');
   });
 
+  it('should keep text after a leading thematic break', () => {
+    expect(process('---\n\ntext')).toEqual('- - -\n\ntext');
+    expect(process('> ---\n>\n> text')).toEqual('> - - -\n>\n> text');
+    expect(process('* - - -\n\n  text')).toEqual('* - - -\n\n  text');
+  });
+
   it('should not escape markdown entities in html', () => {
     expect(process('<span>*</span>')).toEqual('<span>*</span>');
   });
@@ -82,6 +88,21 @@ describe('slate', () => {
       </editor>
     );
     expect(slateToMarkdown(slateAst.children)).toMatchInlineSnapshot(`"foobarbaz"`);
+  });
+
+  it('should not output empty text before other blocks of a list item', () => {
+    // prettier-ignore
+    const slateAst = (
+      <editor>
+        <element type="ul">
+          <element type="li">
+            <element type="lic"><text></text></element>
+            <element type="blockquote"><element type="p">quote</element></element>
+          </element>
+        </element>
+      </editor>
+    );
+    expect(slateToMarkdown(slateAst.children)).toMatchInlineSnapshot(`"* > quote"`);
   });
 
   it('should not produce invalid markdown when a styled block has trailing whitespace', () => {

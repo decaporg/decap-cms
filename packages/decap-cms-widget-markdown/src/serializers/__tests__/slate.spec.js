@@ -48,6 +48,12 @@ describe('slate', () => {
     expect(process('a ![b](c)')).toEqual('a ![b](c)');
   });
 
+  it('should keep text after a leading thematic break', () => {
+    expect(process('---\n\ntext')).toEqual('- - -\n\ntext');
+    expect(process('> ---\n>\n> text')).toEqual('> - - -\n>\n> text');
+    expect(process('* - - -\n\n  text')).toEqual('* - - -\n\n  text');
+  });
+
   it('should not escape markdown entities in html', () => {
     expect(process('<span>*</span>')).toEqual('<span>*</span>');
   });

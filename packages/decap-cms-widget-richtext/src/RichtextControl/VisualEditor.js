@@ -31,6 +31,7 @@ import ListPlugin from './plugins/ListPlugin';
 import BreakPlugin from './plugins/BreakPlugin';
 import ShortcodePlugin from './plugins/ShortcodePlugin';
 import { TablePlugin, TableRowPlugin, TableCellPlugin } from './plugins/TablePlugin';
+import ThematicBreakPlugin from './plugins/ThematicBreakPlugin';
 import defaultEmptyBlock from './defaultEmptyBlock';
 import { mergeMediaConfig } from './mergeMediaConfig';
 import filterInlineEditorComponents from '../filterInlineEditorComponents';
@@ -166,6 +167,7 @@ export default function VisualEditor(props) {
       TablePlugin,
       TableRowPlugin,
       TableCellPlugin,
+      ThematicBreakPlugin,
     ],
     value: initialValue,
   });

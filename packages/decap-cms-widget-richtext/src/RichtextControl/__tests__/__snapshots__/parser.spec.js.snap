@@ -144,7 +144,7 @@ become anything else.",
                 "text": "Item 1 2. A second item 3. Number 3 4. Ⅳ",
               },
             ],
-            "type": "p",
+            "type": "lic",
           },
         ],
         "type": "li",
@@ -187,7 +187,7 @@ become anything else.",
                 "text": "An item Another item Yet another item And there's more...",
               },
             ],
-            "type": "p",
+            "type": "lic",
           },
         ],
         "type": "li",
@@ -386,7 +386,7 @@ more important, there there are only so many sizes that you can use.",
                 "text": "A named link to MarkItDown. The easiest way to do these is to select what you",
               },
             ],
-            "type": "p",
+            "type": "lic",
           },
         ],
         "type": "li",
@@ -411,7 +411,7 @@ more important, there there are only so many sizes that you can use.",
                 "text": ".  Another named link to",
               },
             ],
-            "type": "p",
+            "type": "lic",
           },
         ],
         "type": "li",
@@ -420,6 +420,9 @@ more important, there there are only so many sizes that you can use.",
         "children": Array [
           Object {
             "children": Array [
+              Object {
+                "text": "",
+              },
               Object {
                 "children": Array [
                   Object {
@@ -436,7 +439,7 @@ more important, there there are only so many sizes that you can use.",
                 "text": " Sometimes you just want a URL like",
               },
             ],
-            "type": "p",
+            "type": "lic",
           },
         ],
         "type": "li",
@@ -445,6 +448,9 @@ more important, there there are only so many sizes that you can use.",
         "children": Array [
           Object {
             "children": Array [
+              Object {
+                "text": "",
+              },
               Object {
                 "children": Array [
                   Object {
@@ -461,7 +467,7 @@ more important, there there are only so many sizes that you can use.",
                 "text": ".",
               },
             ],
-            "type": "p",
+            "type": "lic",
           },
         ],
         "type": "li",

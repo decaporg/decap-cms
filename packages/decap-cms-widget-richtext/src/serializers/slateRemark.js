@@ -62,6 +62,7 @@ const blockTypes = [
   'table',
   'table-row',
   'table-cell',
+  'thematic-break',
 ];
 
 const inlineTypes = ['a', 'image', 'break'];
@@ -89,6 +90,13 @@ export default function slateToRemark(value, { voidCodeBlock }) {
    */
   function transform(node) {
     /**
+     * Markdown list items can't have an empty paragraph before other blocks.
+     */
+    if (node.type === 'li' && node.children.length > 1 && isEmptyText(node.children[0])) {
+      return transform({ ...node, children: node.children.slice(1) });
+    }
+
+    /**
      * Combine adjacent text and inline nodes before processing so they can
      * share marks.
      */
@@ -101,6 +109,10 @@ export default function slateToRemark(value, { voidCodeBlock }) {
     const output = convertBlockNode(node, children);
     //console.log(JSON.stringify(output, null, 2));
     return output;
+  }
+
+  function isEmptyText(node) {
+    return node.type === 'lic' && node.children.every(child => child.text === '');
   }
 
   function removeMarkFromNodes(nodes, markType) {
@@ -135,6 +147,17 @@ export default function slateToRemark(value, { voidCodeBlock }) {
     });
   }
 
+  /**
+   * Slate puts empty texts around inline nodes. They must not split a mark or get one of their own.
+   */
+  function withoutEmptyTexts(nodes) {
+    return nodes.filter((node, index) => {
+      const siblings = [nodes[index - 1], nodes[index + 1]];
+      const isBesideInline = siblings.some(sibling => sibling && isNodeInline(sibling));
+      return node.text !== '' || (!isBesideInline && getNodeMarkArray(node).length > 0);
+    });
+  }
+
   function getNodeMarks(node) {
     switch (node.type) {
       case 'a': {
@@ -143,7 +166,7 @@ export default function slateToRemark(value, { voidCodeBlock }) {
         // ends up nested inside of that mark. Code marks sometimes can't do
         // that, like when they wrap all of the text content of a link. Here we
         // remove code marks before processing so that they stay put.
-        const nodesWithoutCode = node.children.map(n => {
+        const nodesWithoutCode = withoutEmptyTexts(node.children).map(n => {
           const newNode = { ...n };
           (newNode.marks = n.marks ? n.marks.filter(({ type }) => type !== 'code') : n.marks),
             delete newNode.code;
@@ -261,7 +284,7 @@ export default function slateToRemark(value, { voidCodeBlock }) {
 
   function convertInlineAndTextChildren(nodes = []) {
     const convertedNodes = [];
-    let remainingNodes = [...nodes];
+    let remainingNodes = withoutEmptyTexts(nodes);
 
     while (remainingNodes.length > 0) {
       const nextNode = remainingNodes[0];
