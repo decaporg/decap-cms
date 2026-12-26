@@ -78,29 +78,21 @@ class DateTimeControl extends React.Component {
 
   isUtc = this.props.field.get('picker_utc') || false;
 
-  escapeZ(str) {
-    if (/Z(?![\]])/.test(str)) {
-      return str.replace('Z', '[Z]');
-    }
-    return str;
+  // Writes the UTC offset as a literal `Z`, leaves `ZZ` and escaped text as they are.
+  escapeZ(format) {
+    return format.replace(/(\[[^\]]*\]|ZZ+)|Z/g, (match, keep) => keep || '[Z]');
   }
 
   getFormat() {
     const { field } = this.props;
     let inputType = 'datetime-local';
     let inputFormat = 'YYYY-MM-DDTHH:mm';
-    let format = `YYYY-MM-DDTHH:mm:ss.SSS${this.isUtc ? '[Z]' : 'Z'}`;
-    let userFormat = field?.get('format');
+    let format = 'YYYY-MM-DDTHH:mm:ss.SSSZ';
+    const userFormat = field?.get('format');
     let dateFormat = field?.get('date_format');
     let timeFormat = field?.get('time_format');
     if (dateFormat === true) dateFormat = 'YYYY-MM-DD';
     if (timeFormat === true) timeFormat = 'HH:mm';
-
-    if (this.isUtc) {
-      userFormat = this.escapeZ(userFormat);
-      dateFormat = this.escapeZ(dateFormat);
-      timeFormat = this.escapeZ(timeFormat);
-    }
 
     if (typeof dateFormat === 'string' && typeof timeFormat === 'string') {
       format = `${dateFormat}T${timeFormat}`;
@@ -155,7 +147,9 @@ class DateTimeControl extends React.Component {
       onChange('');
     } else {
       const { format, inputFormat } = this.getFormat();
-      const formattedValue = dayjs(datetime, inputFormat).format(format);
+      const formattedValue = this.isUtc
+        ? dayjs.utc(datetime, inputFormat).format(this.escapeZ(format))
+        : dayjs(datetime, inputFormat).format(format);
       onChange(formattedValue);
     }
   };
