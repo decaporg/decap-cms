@@ -1,3 +1,4 @@
+import get from 'lodash/get';
 import trimEnd from 'lodash/trimEnd';
 import unified from 'unified';
 import u from 'unist-builder';
@@ -128,12 +129,31 @@ export function remarkToMarkdown(obj, remarkPlugins, editorComponents) {
     rule: '-',
   };
 
+  /**
+   * A table cell is one line, and a pipe ends it.
+   */
+  function remarkTableCells() {
+    const visitors = this.Compiler.prototype.visitors;
+    const { break: visitBreak, tableCell: visitTableCell } = visitors;
+
+    visitors.break = function (node) {
+      return this.inTable ? get(node.data, 'html', '<br />') : visitBreak.call(this, node);
+    };
+
+    visitors.tableCell = function (node) {
+      return visitTableCell
+        .call(this, node)
+        .replace(/(\\*)\|/g, (pipe, slashes) => (slashes.length % 2 ? pipe : `${slashes}\\|`));
+    };
+  }
+
   const processor = unified()
     .use({ settings: remarkToMarkdownPluginOpts })
     .use(remarkEscapeMarkdownEntities)
     .use(remarkStripTrailingBreaks)
     .use(remarkToMarkdownPlugin)
     .use(remarkAllowAllText)
+    .use(remarkTableCells)
     .use(createRemarkShortcodeStringifier({ plugins: editorComponents }))
     .use(remarkPlugins);
 

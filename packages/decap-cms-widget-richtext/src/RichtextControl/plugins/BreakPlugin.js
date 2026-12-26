@@ -17,6 +17,9 @@ const BreakPlugin = createPlatePlugin({
         return;
       }
 
+      if (editor.api.isExpanded()) {
+        editor.tf.deleteFragment();
+      }
       editor.tf.insertNodes([{ type: 'break', children: [{ text: '' }] }, { text: '' }]);
       event.preventDefault();
       event.stopPropagation();
