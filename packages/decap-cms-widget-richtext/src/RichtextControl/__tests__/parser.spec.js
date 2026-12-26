@@ -59,7 +59,7 @@ Array [
                 "text": "yo",
               },
             ],
-            "type": "p",
+            "type": "lic",
           },
         ],
         "type": "li",
@@ -72,7 +72,7 @@ Array [
                 "text": "bro",
               },
             ],
-            "type": "p",
+            "type": "lic",
           },
         ],
         "type": "li",
@@ -85,7 +85,7 @@ Array [
                 "text": "fro",
               },
             ],
-            "type": "p",
+            "type": "lic",
           },
         ],
         "type": "li",
@@ -128,7 +128,7 @@ Array [
                 "text": "yo",
               },
             ],
-            "type": "p",
+            "type": "lic",
           },
         ],
         "type": "li",
@@ -141,7 +141,7 @@ Array [
                 "text": "bro",
               },
             ],
-            "type": "p",
+            "type": "lic",
           },
         ],
         "type": "li",
@@ -154,7 +154,7 @@ Array [
                 "text": "fro",
               },
             ],
-            "type": "p",
+            "type": "lic",
           },
         ],
         "type": "li",
@@ -323,6 +323,9 @@ Array [
   Object {
     "children": Array [
       Object {
+        "text": "",
+      },
+      Object {
         "children": Array [
           Object {
             "text": "",
@@ -334,6 +337,9 @@ Array [
           "url": "duper.jpg",
         },
         "type": "image",
+      },
+      Object {
+        "text": "",
       },
     ],
     "type": "p",
@@ -543,7 +549,13 @@ Array [
   Object {
     "children": Array [
       Object {
+        "text": "",
+      },
+      Object {
         "children": Array [
+          Object {
+            "text": "",
+          },
           Object {
             "children": Array [
               Object {
@@ -557,12 +569,18 @@ Array [
             },
             "type": "image",
           },
+          Object {
+            "text": "",
+          },
         ],
         "data": Object {
           "title": null,
           "url": "https://decapcms.org",
         },
         "type": "a",
+      },
+      Object {
+        "text": "",
       },
     ],
     "type": "p",
@@ -582,6 +600,9 @@ Array [
   Object {
     "children": Array [
       Object {
+        "text": "",
+      },
+      Object {
         "children": Array [
           Object {
             "text": "",
@@ -593,6 +614,9 @@ Array [
           "url": "test.png",
         },
         "type": "image",
+      },
+      Object {
+        "text": "",
       },
     ],
     "type": "p",

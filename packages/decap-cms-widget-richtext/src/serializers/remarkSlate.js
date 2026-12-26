@@ -37,6 +37,10 @@ function isText(node) {
   return !!node.text;
 }
 
+function isInline(node) {
+  return ['a', 'image', 'break'].includes(node.type);
+}
+
 function isMarksEqual(node1, node2) {
   return isEqual(node1.marks, node2.marks);
 }
@@ -114,6 +118,24 @@ export default function remarkToSlate({ voidCodeBlock } = {}) {
   }
 
   /**
+   * Slate needs a text in each node and on both sides of an inline node. If it adds them after
+   * the first change, undo and redo use wrong positions.
+   */
+  function addEmptyTexts(nodes) {
+    if (isEmpty(nodes)) {
+      return [createText('')];
+    }
+    return nodes.flatMap((node, index) => {
+      if (!isInline(node)) {
+        return node;
+      }
+      const isAfterText = index > 0 && !isInline(nodes[index - 1]);
+      const isLast = index === nodes.length - 1;
+      return [...(isAfterText ? [] : [createText('')]), node, ...(isLast ? [createText('')] : [])];
+    });
+  }
+
+  /**
    * Create a Slate Block node.
    */
   function createBlock(type, nodes, props = {}) {
@@ -122,10 +144,8 @@ export default function remarkToSlate({ voidCodeBlock } = {}) {
       nodes = undefined;
     }
 
-    // Ensure block nodes have at least one text child to conform to slate schema
-    const children = isEmpty(nodes) ? [createText('')] : nodes;
     const node = { type, ...props };
-    return addNodes(node, children);
+    return addNodes(node, addEmptyTexts(nodes));
   }
 
   /**
@@ -133,10 +153,7 @@ export default function remarkToSlate({ voidCodeBlock } = {}) {
    */
   function createInline(type, props = {}, nodes) {
     const node = { type, ...props };
-
-    // Ensure inline nodes have at least one text child to conform to slate schema
-    const children = isEmpty(nodes) ? [createText('')] : nodes;
-    return addNodes(node, children);
+    return addNodes(node, addEmptyTexts(nodes));
   }
 
   /**
@@ -251,11 +268,13 @@ export default function remarkToSlate({ voidCodeBlock } = {}) {
        * List Items
        *
        * Markdown list items can be empty, but a list item in the Slate schema
-       * should at least have an empty paragraph node.
+       * should at least have an empty paragraph node. The list plugin has its
+       * own type for the first paragraph.
        */
       case 'listItem': {
-        const children = isEmpty(nodes) ? [createBlock('paragraph')] : nodes;
-        return createBlock(typeMap[node.type], children);
+        const [firstChild, ...otherChildren] = isEmpty(nodes) ? [createBlock('lic')] : nodes;
+        const text = firstChild.type === 'p' ? { ...firstChild, type: 'lic' } : firstChild;
+        return createBlock(typeMap[node.type], [text, ...otherChildren]);
       }
 
       /**

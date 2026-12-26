@@ -90,6 +90,21 @@ describe('slate', () => {
     expect(slateToMarkdown(slateAst.children)).toMatchInlineSnapshot(`"foobarbaz"`);
   });
 
+  it('should not output empty text before other blocks of a list item', () => {
+    // prettier-ignore
+    const slateAst = (
+      <editor>
+        <element type="ul">
+          <element type="li">
+            <element type="lic"><text></text></element>
+            <element type="blockquote"><element type="p">quote</element></element>
+          </element>
+        </element>
+      </editor>
+    );
+    expect(slateToMarkdown(slateAst.children)).toMatchInlineSnapshot(`"* > quote"`);
+  });
+
   it('should not produce invalid markdown when a styled block has trailing whitespace', () => {
     // prettier-ignore
     const slateAst = (
