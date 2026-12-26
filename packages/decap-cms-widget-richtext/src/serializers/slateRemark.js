@@ -62,6 +62,7 @@ const blockTypes = [
   'table',
   'table-row',
   'table-cell',
+  'thematic-break',
 ];
 
 const inlineTypes = ['a', 'image', 'break'];
