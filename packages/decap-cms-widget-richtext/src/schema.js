@@ -20,6 +20,7 @@ export default {
           'quote',
           'bulleted-list',
           'numbered-list',
+          'table',
         ],
       },
     },

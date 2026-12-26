@@ -179,7 +179,7 @@ declare module 'decap-cms-core' {
     default?: string;
 
     minimal?: boolean;
-    buttons?: CmsMarkdownWidgetButton[];
+    buttons?: (CmsMarkdownWidgetButton | 'table')[];
     editor_components?: string[];
     modes?: ('raw' | 'rich_text')[];
 

@@ -37,6 +37,19 @@ function isText(node) {
   return !!node.text;
 }
 
+/**
+ * A table cell is one line of Markdown, so a line break in a cell is HTML, and a pipe has a backslash.
+ */
+function convertCellContent(node) {
+  if (node.type === 'html' && /^<br\s*\/?>$/i.test(node.value)) {
+    return { type: 'break', data: { html: node.value } };
+  }
+  if (node.type === 'inlineCode') {
+    return { ...node, value: node.value.replace(/\\\|/g, '|') };
+  }
+  return node.children ? { ...node, children: node.children.map(convertCellContent) } : node;
+}
+
 function isMarksEqual(node1, node2) {
   return isEqual(node1.marks, node2.marks);
 }
@@ -82,6 +95,10 @@ export default function remarkToSlate({ voidCodeBlock } = {}) {
   return transformNode;
 
   function transformNode(node) {
+    if (node.type === 'tableCell') {
+      node = convertCellContent(node);
+    }
+
     /**
      * Call `transformNode` recursively on child nodes.
      *
