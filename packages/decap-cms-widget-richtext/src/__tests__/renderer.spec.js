@@ -123,6 +123,15 @@ Text with **bold** & _em_ elements
       });
     });
 
+    describe('Tables', () => {
+      it('should render the cells after a backtick without a closing one', () => {
+        const value = '| h1 | h2 |\n|---|---|\n| x ` y | z |';
+
+        render(<RichtextPreview value={value} getAsset={jest.fn()} resolveWidget={jest.fn()} />);
+        expect(screen.getAllByRole('cell').map(cell => cell.textContent)).toEqual(['x ` y', 'z']);
+      });
+    });
+
     describe('Links', () => {
       it('should render links', async () => {
         const value = `

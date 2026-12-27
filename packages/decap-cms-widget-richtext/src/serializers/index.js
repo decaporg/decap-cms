@@ -71,6 +71,7 @@ export function markdownToRemark(markdown, remarkPlugins = [], editorComponents 
     .use(remarkParseShortcodes, { plugins: editorComponents })
     .use(remarkAllowHtmlEntities)
     .use(remarkSquashReferences)
+    .use(remarkSplitTableCells)
     .use(remarkPlugins);
 
   /**
@@ -250,7 +251,6 @@ export function markdownToSlate(
   const mdast = markdownToRemark(markdown, remarkPlugins, editorComponents);
 
   const slateRaw = unified()
-    .use(remarkSplitTableCells)
     .use(remarkWrapHtml)
     .use(remarkToSlate, { voidCodeBlock })
     .runSync(mdast);
