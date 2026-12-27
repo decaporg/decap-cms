@@ -178,7 +178,7 @@ exports[`ListControl should add to list when add button is clicked 1`] = `
             </svg>
           </span>
         </button>
-        1 list
+        1 List
       </div>
       <button
         class="emotion-10 emotion-11"
@@ -431,7 +431,7 @@ exports[`ListControl should remove from list when remove button is clicked 1`] =
             </svg>
           </span>
         </button>
-        2 list
+        2 List
       </div>
       <button
         class="emotion-10 emotion-11"
@@ -714,7 +714,7 @@ exports[`ListControl should remove from list when remove button is clicked 2`] =
             </svg>
           </span>
         </button>
-        1 list
+        1 List
       </div>
       <button
         class="emotion-10 emotion-11"
@@ -980,7 +980,7 @@ exports[`ListControl should render list with fields with collapse = "false" and 
             </svg>
           </span>
         </button>
-        2 list
+        2 List
       </div>
       <button
         class="emotion-10 emotion-11"
@@ -1263,7 +1263,7 @@ exports[`ListControl should render list with fields with collapse = "false" and 
             </svg>
           </span>
         </button>
-        2 list
+        2 List
       </div>
       <button
         class="emotion-10 emotion-11"
@@ -1546,7 +1546,7 @@ exports[`ListControl should render list with fields with default collapse ("true
             </svg>
           </span>
         </button>
-        2 list
+        2 List
       </div>
       <button
         class="emotion-10 emotion-11"
@@ -1812,7 +1812,7 @@ exports[`ListControl should render list with fields with default collapse ("true
             </svg>
           </span>
         </button>
-        2 list
+        2 List
       </div>
       <button
         class="emotion-10 emotion-11"
@@ -2016,7 +2016,7 @@ exports[`ListControl should render list with nested object 1`] = `
             </svg>
           </span>
         </button>
-        2 list
+        2 List
       </div>
       <button
         class="emotion-10 emotion-11"
@@ -2303,7 +2303,7 @@ exports[`ListControl should render list with nested object with collapse = false
             </svg>
           </span>
         </button>
-        2 list
+        2 List
       </div>
       <button
         class="emotion-10 emotion-11"

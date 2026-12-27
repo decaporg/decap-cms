@@ -773,7 +773,7 @@ export default class ListControl extends Component {
     const items = value || List();
     const label = field.get('label', field.get('name'));
     const labelSingular = field.get('label_singular') || field.get('label', field.get('name'));
-    const listLabel = items.size === 1 ? labelSingular.toLowerCase() : label.toLowerCase();
+    const listLabel = items.size === 1 ? labelSingular : label;
     const minimizeCollapsedItems = field.get('minimize_collapsed', false);
     const allItemsCollapsed = itemsCollapsed.every(val => val === true);
     const selfCollapsed = allItemsCollapsed && (listCollapsed || !minimizeCollapsedItems);
@@ -798,7 +798,7 @@ export default class ListControl extends Component {
               types={field.get(TYPES_KEY, null)}
               onAddType={type => this.handleAddType(type, resolveFieldKeyType(field))}
               heading={`${items.size} ${listLabel}`}
-              label={labelSingular.toLowerCase()}
+              label={labelSingular}
               onCollapseToggle={this.handleCollapseAllToggle}
               collapsed={selfCollapsed}
               t={t}
