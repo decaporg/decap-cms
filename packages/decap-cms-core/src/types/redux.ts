@@ -654,6 +654,7 @@ export type EntryDraft = StaticallyTypedRecord<{
   fieldsErrors: FieldsErrors;
   fieldsMetaData?: Map<string, Map<string, string>>;
   notes: Notes;
+  pendingLoad?: number;
 }>;
 
 export type EntryField = StaticallyTypedRecord<{

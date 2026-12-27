@@ -523,6 +523,9 @@ export function publishUnpublishedEntry(collectionName: string, slug: string) {
     const backend = currentBackend(state.config);
     const entry = selectUnpublishedEntry(state, collectionName, slug);
     dispatch(unpublishedEntryPublishRequest(collectionName, slug));
+    // Before any await, so an entry the user opens meanwhile keeps the editor;
+    // see `draftLoadRequested`.
+    const { loadId } = dispatch(draftLoadRequested()).payload;
     try {
       await backend.publishUnpublishedEntry(entry);
       // re-load media after entry was published
@@ -539,12 +542,16 @@ export function publishUnpublishedEntry(collectionName: string, slug: string) {
       if (collection.has('nested')) {
         dispatch(loadEntries(collection));
         const newSlug = slugFromCustomPath(collection, entry.get('path'));
-        dispatch(loadEntry(collection, newSlug));
-        if (slug !== newSlug && selectEditingDraft(state.entryDraft)) {
+        dispatch(loadEntry(collection, newSlug, loadId));
+        // Follow the entry to its new slug, unless the user has left its editor.
+        const { entryDraft } = getState();
+        const isStillOpen =
+          selectEditingDraft(entryDraft) && entryDraft.get('pendingLoad') === loadId;
+        if (slug !== newSlug && isStillOpen) {
           navigateToEntry(collection.get('name'), newSlug);
         }
       } else {
-        return dispatch(loadEntry(collection, slug));
+        return dispatch(loadEntry(collection, slug, loadId));
       }
     } catch (error) {
       dispatch(

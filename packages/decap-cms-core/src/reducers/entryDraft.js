@@ -40,6 +40,7 @@ import {
   UNPUBLISHED_ENTRY_PUBLISH_FAILURE,
 } from '../actions/editorialWorkflow';
 import { selectFolderEntryExtension, selectHasMetaPath } from './collections';
+import { selectEditingDraft } from './entries';
 import { getDataPath, duplicateI18nFields } from '../lib/i18n';
 
 const initialState = Map({
@@ -212,15 +213,17 @@ function entryDraftReducer(state = Map(), action) {
       return state.deleteIn(['entry', 'isPersisting']);
     }
 
+    // The workflow board changes the status of entries and publishes them with no draft open.
+    // Writing to `entry` then leaves a draft without a collection, which the editor can't render.
     case UNPUBLISHED_ENTRY_STATUS_CHANGE_REQUEST:
-      return state.setIn(['entry', 'isUpdatingStatus'], true);
+      return selectEditingDraft(state) ? state.setIn(['entry', 'isUpdatingStatus'], true) : state;
 
     case UNPUBLISHED_ENTRY_STATUS_CHANGE_FAILURE:
     case UNPUBLISHED_ENTRY_STATUS_CHANGE_SUCCESS:
       return state.deleteIn(['entry', 'isUpdatingStatus']);
 
     case UNPUBLISHED_ENTRY_PUBLISH_REQUEST:
-      return state.setIn(['entry', 'isPublishing'], true);
+      return selectEditingDraft(state) ? state.setIn(['entry', 'isPublishing'], true) : state;
 
     case UNPUBLISHED_ENTRY_PUBLISH_SUCCESS:
     case UNPUBLISHED_ENTRY_PUBLISH_FAILURE:
@@ -231,7 +234,8 @@ function entryDraftReducer(state = Map(), action) {
       return state.withMutations(state => {
         state.deleteIn(['entry', 'isPersisting']);
         state.set('hasChanged', false);
-        if (!state.getIn(['entry', 'slug'])) {
+        // The user can leave the editor before the save finishes; don't bring the draft back.
+        if (selectEditingDraft(state) && !state.getIn(['entry', 'slug'])) {
           state.setIn(['entry', 'slug'], action.payload.slug);
         }
       });

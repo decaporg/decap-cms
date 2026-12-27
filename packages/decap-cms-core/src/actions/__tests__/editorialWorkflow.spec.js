@@ -4,11 +4,13 @@ import thunk from 'redux-thunk';
 import { fromJS } from 'immutable';
 import { generateContentKey } from 'decap-cms-lib-util';
 
+import { navigateToEntry } from '../../routing/history';
 import { addAssets } from '../media';
 import * as actions from '../editorialWorkflow';
 
 jest.mock('../../backend');
 jest.mock('../../valueObjects/AssetProxy');
+jest.mock('../../routing/history');
 jest.mock('decap-cms-lib-util');
 global.crypto.randomUUID = jest.fn().mockReturnValue('000000000000000000000');
 
@@ -462,12 +464,16 @@ describe('editorialWorkflow actions', () => {
           },
         });
         expect(actions[1]).toEqual({
+          type: 'DRAFT_LOAD_REQUEST',
+          payload: { loadId: expect.any(Number) },
+        });
+        expect(actions[2]).toEqual({
           type: 'MEDIA_LOAD_REQUEST',
           payload: {
             page: 1,
           },
         });
-        expect(actions[2]).toEqual({
+        expect(actions[3]).toEqual({
           type: 'NOTIFICATION_SEND',
           payload: {
             message: { key: 'ui.toast.entryPublished' },
@@ -475,17 +481,12 @@ describe('editorialWorkflow actions', () => {
             dismissAfter: 4000,
           },
         });
-        expect(actions[3]).toEqual({
+        expect(actions[4]).toEqual({
           type: 'UNPUBLISHED_ENTRY_PUBLISH_SUCCESS',
           payload: {
             collection: 'posts',
             slug,
           },
-        });
-
-        expect(actions[4]).toEqual({
-          type: 'DRAFT_LOAD_REQUEST',
-          payload: { loadId: expect.any(Number) },
         });
         expect(actions[5]).toEqual({
           type: 'MEDIA_LOAD_SUCCESS',
@@ -511,8 +512,116 @@ describe('editorialWorkflow actions', () => {
           type: 'DRAFT_CREATE_FROM_ENTRY',
           payload: {
             entry,
-            loadId: actions[4].payload.loadId,
+            loadId: actions[1].payload.loadId,
           },
+        });
+      });
+    });
+
+    // #8126: the workflow board and the editor let the user move on to another
+    // entry while the backend publishes this one.
+    describe('while the user moves on', () => {
+      function setup({ collection = { name: 'posts' }, entities = {} } = {}) {
+        const { currentBackend } = require('../../backend');
+        const entryDraft = require('../../reducers/entryDraft').default;
+
+        let finishPublish;
+        const backend = {
+          publishUnpublishedEntry: jest.fn(() => new Promise(resolve => (finishPublish = resolve))),
+          getEntry: jest.fn((_state, _collection, slug) =>
+            Promise.resolve({ collection: 'posts', slug, data: { title: slug }, mediaFiles: [] }),
+          ),
+          getMedia: jest.fn().mockResolvedValue([]),
+          listAllEntries: jest.fn(() => new Promise(() => {})),
+        };
+        currentBackend.mockReturnValue(backend);
+
+        function fixed(value) {
+          return (state = value) => state;
+        }
+        const store = createStore(
+          combineReducers({
+            config: fixed(fromJS({})),
+            integrations: fixed(fromJS([])),
+            collections: fixed(fromJS({ posts: collection })),
+            entries: fixed(fromJS({})),
+            mediaLibrary: fixed(fromJS({ isLoading: false })),
+            editorialWorkflow: fixed(fromJS({ pages: {}, entities })),
+            entryDraft,
+          }),
+          applyMiddleware(thunk),
+        );
+        return {
+          store,
+          collection: store.getState().collections.get('posts'),
+          finishPublish: () => finishPublish(),
+          draftTitle: () => store.getState().entryDraft.getIn(['entry', 'data', 'title']),
+        };
+      }
+
+      it('keeps the entry the user opened meanwhile, with what they typed', async () => {
+        const { loadEntry, changeDraftField } = require('../entries');
+        const { store, collection, finishPublish, draftTitle } = setup();
+
+        const publishing = store.dispatch(actions.publishUnpublishedEntry('posts', 'one'));
+        await store.dispatch(loadEntry(collection, 'two'));
+        const field = fromJS({ name: 'title' });
+        store.dispatch(changeDraftField({ field, value: 'typed', metadata: {}, entries: [] }));
+        finishPublish();
+        await publishing;
+
+        expect(store.getState().entryDraft.getIn(['entry', 'slug'])).toBe('two');
+        expect(draftTitle()).toBe('typed');
+      });
+
+      it('reloads the published entry when the user stays in its editor', async () => {
+        const { createDraftFromEntry } = require('../entries');
+        const { store, finishPublish, draftTitle } = setup();
+        const draft = { collection: 'posts', slug: 'one', data: { title: 'draft' } };
+        store.dispatch(createDraftFromEntry(draft));
+
+        const publishing = store.dispatch(actions.publishUnpublishedEntry('posts', 'one'));
+        finishPublish();
+        await publishing;
+
+        expect(draftTitle()).toBe('one');
+      });
+
+      // Publishing an entry of a nested collection can change its slug.
+      describe('with a new slug', () => {
+        function setupMoved() {
+          const { slugFromCustomPath } = require('../../backend');
+          slugFromCustomPath.mockReturnValue('moved');
+          const { createDraftFromEntry } = require('../entries');
+          const context = setup({
+            collection: { name: 'posts', nested: { depth: 10 }, sortable_fields: [] },
+            entities: { 'posts.one': { path: 'moved.md' } },
+          });
+          const draft = { collection: 'posts', slug: 'one', data: { title: 'draft' } };
+          context.store.dispatch(createDraftFromEntry(draft));
+          return context;
+        }
+
+        it('follows the entry when the user stays in its editor', async () => {
+          const { store, finishPublish } = setupMoved();
+
+          const publishing = store.dispatch(actions.publishUnpublishedEntry('posts', 'one'));
+          finishPublish();
+          await publishing;
+
+          expect(navigateToEntry).toHaveBeenCalledWith('posts', 'moved');
+        });
+
+        it('leaves the user where they are once they opened another entry', async () => {
+          const { loadEntry } = require('../entries');
+          const { store, collection, finishPublish } = setupMoved();
+
+          const publishing = store.dispatch(actions.publishUnpublishedEntry('posts', 'one'));
+          await store.dispatch(loadEntry(collection, 'two'));
+          finishPublish();
+          await publishing;
+
+          expect(navigateToEntry).not.toHaveBeenCalled();
         });
       });
     });
@@ -538,7 +647,7 @@ describe('editorialWorkflow actions', () => {
 
       return store.dispatch(actions.publishUnpublishedEntry('posts', slug)).then(() => {
         const actions = store.getActions();
-        expect(actions).toHaveLength(3);
+        expect(actions).toHaveLength(4);
         expect(actions[0]).toEqual({
           type: 'UNPUBLISHED_ENTRY_PUBLISH_REQUEST',
           payload: {
@@ -547,6 +656,10 @@ describe('editorialWorkflow actions', () => {
           },
         });
         expect(actions[1]).toEqual({
+          type: 'DRAFT_LOAD_REQUEST',
+          payload: { loadId: expect.any(Number) },
+        });
+        expect(actions[2]).toEqual({
           type: 'NOTIFICATION_SEND',
           payload: {
             message: { key: 'ui.toast.onFailToPublishEntry', details: error },
@@ -554,7 +667,7 @@ describe('editorialWorkflow actions', () => {
             dismissAfter: 8000,
           },
         });
-        expect(actions[2]).toEqual({
+        expect(actions[3]).toEqual({
           type: 'UNPUBLISHED_ENTRY_PUBLISH_FAILURE',
           payload: {
             collection: 'posts',
