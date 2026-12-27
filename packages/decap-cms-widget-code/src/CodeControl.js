@@ -84,7 +84,7 @@ export default class CodeControl extends Component {
     settingsVisible: false,
     codeMirrorKey: crypto.randomUUID(),
     theme: localStorage.getItem(settingsPersistKeys['theme']) || themes[themes.length - 1],
-    lastKnownValue: this.valueIsMap() ? this.props.value?.get(this.keys.code) : this.props.value,
+    lastKnownValue: this.valueIsMap() ? this.getMapValue().get(this.keys.code) : this.props.value,
   };
 
   visibility = {
@@ -158,9 +158,10 @@ export default class CodeControl extends Component {
   // This widget is not fully controlled, it only takes a value through props
   // upon initialization.
   getInitialLang = () => {
-    const { value, field } = this.props;
+    const { field } = this.props;
     const lang =
-      (this.valueIsMap() && value && value.get(this.keys.lang)) || field.get('default_language');
+      (this.valueIsMap() && this.getMapValue().get(this.keys.lang)) ||
+      field.get('default_language');
     const langInfo = this.getLanguageByName(lang);
     if (lang && !langInfo) {
       this.setState({ unknownLang: lang });
@@ -175,8 +176,15 @@ export default class CodeControl extends Component {
     !!this.props.field.get('allow_language_selection');
 
   toValue = this.valueIsMap()
-    ? (type, value) => (this.props.value || Map()).set(this.keys[type], value)
+    ? (type, value) => this.getMapValue().set(this.keys[type], value)
     : (type, value) => (type === 'code' ? value : this.props.value);
+
+  // A field switched from a string widget may still contain plain text.
+  // Treat it as code without changing the persisted value until the user edits it.
+  getMapValue() {
+    const { value } = this.props;
+    return typeof value === 'string' ? Map({ [this.keys.code]: value }) : value ?? Map();
+  }
 
   // If the value is a map, keys can be customized via config.
   getKeys(field) {
