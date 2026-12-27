@@ -51,7 +51,7 @@ function convertCellContent(node) {
 }
 
 function isMarksEqual(node1, node2) {
-  return isEqual(node1.marks, node2.marks);
+  return isEqual(node1.marks, node2.marks) && node1.literal === node2.literal;
 }
 
 export function mergeAdjacentTexts(children) {
@@ -185,7 +185,10 @@ export default function remarkToSlate({ voidCodeBlock } = {}) {
        * first add the inline code mark to the marks array.
        */
       case 'inlineCode': {
-        return { ...convertNode(childNode), marks: [...marks, { type: 'code' }] };
+        return {
+          ...convertNode(childNode),
+          marks: childNode.value ? [...marks, { type: 'code' }] : marks,
+        };
       }
 
       /**
@@ -314,8 +317,14 @@ export default function remarkToSlate({ voidCodeBlock } = {}) {
        * text nodes with a "code" mark. We manually create the text containing
        * the inline code value and a "code" mark, and place it in an array for use
        * as a Slate text node's children array.
+       *
+       * Remark also reads a double backtick without a closing one as inline code,
+       * but with no value.
        */
       case 'inlineCode': {
+        if (!node.value) {
+          return { text: '``', literal: true };
+        }
         return createText({ text: node.value, code: true, marks: [{ type: 'code' }] });
       }
 

@@ -308,7 +308,8 @@ export default function slateToRemark(value, { voidCodeBlock }) {
         convertedNodes.push(convertInlineNode(nextNode));
       } else {
         remainingNodes.shift();
-        convertedNodes.push(u('html', nextNode.text));
+        const isLiteral = nextNode.literal && nextNode.text === '``';
+        convertedNodes.push(u('html', isLiteral ? { data: { literal: true } } : {}, nextNode.text));
       }
     }
 

@@ -16,6 +16,7 @@ import rehypePaperEmoji from './rehypePaperEmoji';
 import remarkAssertParents from './remarkAssertParents';
 import remarkPaddedLinks from './remarkPaddedLinks';
 import remarkWrapHtml from './remarkWrapHtml';
+import remarkSplitTableCells from './remarkSplitTableCells';
 import remarkToSlate from './remarkSlate';
 import remarkSquashReferences from './remarkSquashReferences';
 import { remarkParseShortcodes, createRemarkShortcodeStringifier } from './remarkShortcodes';
@@ -247,6 +248,7 @@ export function markdownToSlate(
   const mdast = markdownToRemark(markdown, remarkPlugins, editorComponents);
 
   const slateRaw = unified()
+    .use(remarkSplitTableCells)
     .use(remarkWrapHtml)
     .use(remarkToSlate, { voidCodeBlock })
     .runSync(mdast);

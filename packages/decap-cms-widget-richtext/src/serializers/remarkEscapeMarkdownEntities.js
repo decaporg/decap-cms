@@ -243,9 +243,9 @@ export default function remarkEscapeMarkdownEntities() {
   function transform(node, index) {
     /**
      * Shortcode nodes will intentionally inject markdown entities in text node
-     * children not be escaped.
+     * children not be escaped. Literal nodes have the source text.
      */
-    if (has(node.data, 'shortcode')) return node;
+    if (has(node.data, 'shortcode') || has(node.data, 'literal')) return node;
 
     const children = node.children ? { children: node.children.map(transform) } : {};
 

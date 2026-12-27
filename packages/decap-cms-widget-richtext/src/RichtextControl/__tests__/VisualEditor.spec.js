@@ -34,6 +34,17 @@ describe('VisualEditor', () => {
     expect(slateToMarkdown(editor.children, {}, editorComponents)).toEqual(markdown);
   });
 
+  it('should keep a double backtick without a closing one in an edited line', () => {
+    const editor = createPlateEditor({
+      plugins: [ParagraphPlugin],
+      value: markdownToSlate('Use `` to start'),
+    });
+    editor.tf.select(editor.api.end([]));
+    editor.tf.insertText(' a span');
+
+    expect(slateToMarkdown(editor.children, {})).toEqual('Use `` to start a span');
+  });
+
   describe('mergeMediaConfig', () => {
     it('should copy editor media settings to image component', () => {
       const editorComponents = Map({
