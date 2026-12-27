@@ -4,6 +4,7 @@ import get from 'lodash/get';
 import trimEnd from 'lodash/trimEnd';
 import truncate from 'lodash/truncate';
 import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
 import { basename, dirname, extname } from 'path';
 
 const filters = [
@@ -37,6 +38,8 @@ const filters = [
     },
   },
 ];
+
+dayjs.extend(utc);
 
 const FIELD_PREFIX = 'fields.';
 const templateContentPattern = ' *([^}{| ]+)';
@@ -74,7 +77,9 @@ export function parseDateFromEntryData(
     return;
   }
   const dateValue = entryData.getIn([dateFieldName]) as dayjs.ConfigType;
-  const dateDayjs = dateValue && dayjs(dateValue);
+  // `dateParsers` reads the date in UTC. A value without a time zone, such as `2026-12-05`,
+  // has to be parsed as UTC too, or it becomes the day before for users east of UTC.
+  const dateDayjs = dateValue && dayjs.utc(dateValue);
   if (dateDayjs && dateDayjs.isValid()) {
     return dateDayjs.toDate();
   }

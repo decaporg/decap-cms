@@ -48,6 +48,35 @@ describe('stringTemplate', () => {
       const dateFieldName = 'date';
       expect(parseDateFromEntry(entry, dateFieldName)).toBeUndefined();
     });
+
+    describe('east of UTC', () => {
+      const RealDate = Date;
+
+      beforeEach(() => {
+        // Local dates at UTC+7, whatever the time zone of the machine is.
+        global.Date = class extends RealDate {
+          constructor(...args) {
+            super(...(args.length > 1 ? [RealDate.UTC(...args) - 7 * 60 * 60 * 1000] : args));
+          }
+        };
+      });
+
+      afterEach(() => {
+        global.Date = RealDate;
+      });
+
+      it.each([
+        ['2026-01-01', '2026-01-01 00:00'],
+        ['2026-01-01 06:30', '2026-01-01 06:30'],
+        ['2026-01-01T06:30:00.000+07:00', '2025-12-31 23:30'],
+        ['2026-01-01T06:30:00.000Z', '2026-01-01 06:30'],
+      ])('should compile the date variables of %s to %s', (value, expected) => {
+        const date = parseDateFromEntry(fromJS({ data: { date: value } }), 'date');
+        expect(compileStringTemplate('{{year}}-{{month}}-{{day}} {{hour}}:{{minute}}', date)).toBe(
+          expected,
+        );
+      });
+    });
   });
 
   describe('extractTemplateVars', () => {
