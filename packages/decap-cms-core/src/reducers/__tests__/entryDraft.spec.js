@@ -1,6 +1,11 @@
 import { Map, fromJS, List } from 'immutable';
 
 import * as actions from '../../actions/entries';
+import {
+  UNPUBLISHED_ENTRY_PERSIST_SUCCESS,
+  UNPUBLISHED_ENTRY_PUBLISH_REQUEST,
+  UNPUBLISHED_ENTRY_STATUS_CHANGE_REQUEST,
+} from '../../actions/editorialWorkflow';
 import reducer from '../entryDraft';
 
 global.crypto.randomUUID = jest.fn(() => '1');
@@ -192,6 +197,51 @@ describe('entryDraft reducer', () => {
         actions.entryPersistFail(Map({ name: 'posts' }), Map({ slug: 'slug' }), 'Error message'),
       );
       expect(newState.getIn(['entry', 'isPersisting'])).toBeUndefined();
+    });
+  });
+
+  // #8126: anything written to `entry` here makes a draft without a collection,
+  // and the next entry the user opens crashes the editor.
+  describe('with no draft open', () => {
+    const payload = { collection: 'posts', slug: 'slug' };
+
+    describe.each([
+      ['before any entry was opened', Map()],
+      ['after the draft was discarded', reducer(initialState, actions.discardDraft())],
+    ])('%s', (_, state) => {
+      it.each([
+        [
+          'a save finishes',
+          actions.entryPersisted(Map({ name: 'posts' }), Map({ slug: 'slug' }), 'slug'),
+        ],
+        ['a workflow save finishes', { type: UNPUBLISHED_ENTRY_PERSIST_SUCCESS, payload }],
+        ['a status change starts', { type: UNPUBLISHED_ENTRY_STATUS_CHANGE_REQUEST, payload }],
+        ['a publish starts', { type: UNPUBLISHED_ENTRY_PUBLISH_REQUEST, payload }],
+      ])('should not create a draft when %s', (_, action) => {
+        expect(reducer(state, action).get('entry', Map())).toEqual(Map());
+      });
+    });
+  });
+
+  describe('with a draft open', () => {
+    const draft = reducer(initialState, actions.emptyDraftCreated({ ...entry, slug: '' }));
+
+    it('should set the slug of a new entry once it is saved', () => {
+      const state = reducer(
+        draft,
+        actions.entryPersisted(Map({ name: 'posts' }), Map({ slug: '' }), 'new-slug'),
+      );
+      expect(state.getIn(['entry', 'slug'])).toBe('new-slug');
+    });
+
+    it('should mark the draft while its status changes', () => {
+      const state = reducer(draft, { type: UNPUBLISHED_ENTRY_STATUS_CHANGE_REQUEST });
+      expect(state.getIn(['entry', 'isUpdatingStatus'])).toBe(true);
+    });
+
+    it('should mark the draft while it is published', () => {
+      const state = reducer(draft, { type: UNPUBLISHED_ENTRY_PUBLISH_REQUEST });
+      expect(state.getIn(['entry', 'isPublishing'])).toBe(true);
     });
   });
 
