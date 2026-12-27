@@ -37,8 +37,21 @@ function isText(node) {
   return !!node.text;
 }
 
+/**
+ * A table cell is one line of Markdown, so a line break in a cell is HTML, and a pipe has a backslash.
+ */
+function convertCellContent(node) {
+  if (node.type === 'html' && /^<br\s*\/?>$/i.test(node.value)) {
+    return { type: 'break', data: { html: node.value } };
+  }
+  if (node.type === 'inlineCode') {
+    return { ...node, value: node.value.replace(/\\\|/g, '|') };
+  }
+  return node.children ? { ...node, children: node.children.map(convertCellContent) } : node;
+}
+
 function isMarksEqual(node1, node2) {
-  return isEqual(node1.marks, node2.marks);
+  return isEqual(node1.marks, node2.marks) && node1.literal === node2.literal;
 }
 
 export function mergeAdjacentTexts(children) {
@@ -82,6 +95,10 @@ export default function remarkToSlate({ voidCodeBlock } = {}) {
   return transformNode;
 
   function transformNode(node) {
+    if (node.type === 'tableCell') {
+      node = convertCellContent(node);
+    }
+
     /**
      * Call `transformNode` recursively on child nodes.
      *
@@ -168,7 +185,10 @@ export default function remarkToSlate({ voidCodeBlock } = {}) {
        * first add the inline code mark to the marks array.
        */
       case 'inlineCode': {
-        return { ...convertNode(childNode), marks: [...marks, { type: 'code' }] };
+        return {
+          ...convertNode(childNode),
+          marks: childNode.value ? [...marks, { type: 'code' }] : marks,
+        };
       }
 
       /**
@@ -297,8 +317,14 @@ export default function remarkToSlate({ voidCodeBlock } = {}) {
        * text nodes with a "code" mark. We manually create the text containing
        * the inline code value and a "code" mark, and place it in an array for use
        * as a Slate text node's children array.
+       *
+       * Remark also reads a double backtick without a closing one as inline code,
+       * but with no value.
        */
       case 'inlineCode': {
+        if (!node.value) {
+          return { text: '``', literal: true };
+        }
         return createText({ text: node.value, code: true, marks: [{ type: 'code' }] });
       }
 

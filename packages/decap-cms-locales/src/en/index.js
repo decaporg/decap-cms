@@ -192,6 +192,7 @@ const en = {
         quote: 'Quote',
         bulletedList: 'Bulleted List',
         numberedList: 'Numbered List',
+        table: 'Table',
         addComponent: 'Add Component',
         richText: 'Rich Text',
         markdown: 'Markdown',
@@ -235,6 +236,15 @@ const en = {
         headingFour: 'Heading 4',
         headingFive: 'Heading 5',
         headingSix: 'Heading 6',
+      },
+      tableOptions: {
+        insertRowAbove: 'Insert Row Above',
+        insertRowBelow: 'Insert Row Below',
+        insertColumnLeft: 'Insert Column Left',
+        insertColumnRight: 'Insert Column Right',
+        deleteRow: 'Delete Row',
+        deleteColumn: 'Delete Column',
+        deleteTable: 'Delete Table',
       },
       datetime: {
         now: 'Now',

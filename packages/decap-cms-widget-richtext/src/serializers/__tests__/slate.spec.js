@@ -43,6 +43,17 @@ describe('slate', () => {
     expect(process('*`a`*')).toEqual('*`a`*');
   });
 
+  it.each([
+    'Use `` to start a span.',
+    "He said ``hello'' to her.",
+    '**a `` b**',
+    '# ``',
+    '| a      | b   |\n| ------ | --- |\n| c `` d | e   |',
+    '| a    | b   |\n| ---- | --- |\n| `    | c   |\n| ` \\| | d   |',
+  ])('should not change a backtick without a closing one in %j', markdown => {
+    expect(process(markdown)).toEqual(markdown);
+  });
+
   it('should parse inline images as images', () => {
     expect(process('a ![b](c)')).toEqual('a ![b](c)');
   });

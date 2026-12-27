@@ -276,7 +276,9 @@ export default function slateToRemark(value, { voidCodeBlock }) {
          */
         if (markType === 'code') {
           const node = markNodes[0];
-          convertedNodes.push(u(markMap[markType], node.data, node.text));
+          if (node.text) {
+            convertedNodes.push(u(markMap[markType], node.data, node.text));
+          }
         } else if (!markType && markNodes.length === 1 && isNodeInline(nextNode)) {
           const node = markNodes[0];
           convertedNodes.push(convertInlineNode(node, convertInlineAndTextChildren(node.children)));
@@ -306,7 +308,8 @@ export default function slateToRemark(value, { voidCodeBlock }) {
         convertedNodes.push(convertInlineNode(nextNode));
       } else {
         remainingNodes.shift();
-        convertedNodes.push(u('html', nextNode.text));
+        const isLiteral = nextNode.literal && nextNode.text === '``';
+        convertedNodes.push(u('html', isLiteral ? { data: { literal: true } } : {}, nextNode.text));
       }
     }
 
@@ -444,7 +447,7 @@ export default function slateToRemark(value, { voidCodeBlock }) {
        * Breaks are phrasing level breaks. They cannot have children.
        */
       case 'break': {
-        return u(typeMap[node.type]);
+        return u(typeMap[node.type], { data: node.data });
       }
 
       /**

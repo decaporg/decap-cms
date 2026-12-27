@@ -46,6 +46,7 @@ import iconScroll from './scroll.svg';
 import iconSearch from './search.svg';
 import iconSettings from './settings.svg';
 import iconStrikethrough from './strikethrough.svg';
+import iconTable from './table.svg';
 import iconUser from './user.svg';
 import iconWorkflow from './workflow.svg';
 import iconWrite from './write.svg';
@@ -102,6 +103,7 @@ const images = {
   search: iconSearch,
   settings: iconSettings,
   strikethrough: iconStrikethrough,
+  table: iconTable,
   user: iconUser,
   workflow: iconWorkflow,
   write: iconWrite,

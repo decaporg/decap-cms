@@ -17,9 +17,9 @@ export default function remarkStripTrailingBreaks() {
           /**
            * Only touch break nodes. Convert all subsequent nodes to their text
            * value and exclude the break node if no non-whitespace characters
-           * are found.
+           * are found. A break that came from HTML is not such an artifact.
            */
-          if (child.type === 'break') {
+          if (child.type === 'break' && !child.data?.html) {
             const subsequentNodes = children.slice(idx + 1);
 
             /**

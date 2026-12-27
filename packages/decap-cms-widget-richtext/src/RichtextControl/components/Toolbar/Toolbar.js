@@ -10,6 +10,7 @@ import {
   StrikethroughPlugin,
 } from '@platejs/basic-nodes/react';
 import { css } from '@emotion/react';
+import { useEditorSelector } from 'platejs/react';
 
 import MarkToolbarButton from './MarkToolbarButton';
 import HeadingToolbarButton from './HeadingToolbarButton';
@@ -17,6 +18,8 @@ import ListToolbarButton from './ListToolbarButton';
 import LinkToolbarButton from './LinkToolbarButton';
 import BlockquoteToolbarButton from './BlockquoteToolbarButton';
 import EditorComponentsToolbarButton from './EditorComponentsToolbarButton';
+import TableToolbarButton from './TableToolbarButton';
+import { isInTable } from '../../tableHandler';
 
 const ToolbarContainer = styled.div`
   background-color: ${colors.foreground};
@@ -72,6 +75,8 @@ function Toolbar(props) {
     return !List.isList(buttons) || buttons.includes(button);
   }
 
+  const isBlockDisabled = useEditorSelector(isInTable, []) || disabled;
+
   return (
     <ToolbarContainer>
       <div>
@@ -120,13 +125,13 @@ function Toolbar(props) {
             t={t}
           />
         )}
-        <HeadingToolbarButton isVisible={isVisible} disabled={disabled} t={t} />
+        <HeadingToolbarButton isVisible={isVisible} disabled={isBlockDisabled} t={t} />
         {isVisible('quote') && (
           <BlockquoteToolbarButton
             type="quote"
             label={t('editor.editorWidgets.markdown.quote')}
             icon="quote"
-            disabled={disabled}
+            disabled={isBlockDisabled}
           />
         )}
         {isVisible('bulleted-list') && (
@@ -134,7 +139,7 @@ function Toolbar(props) {
             type="ul"
             label={t('editor.editorWidgets.markdown.bulletedList')}
             icon="list-bulleted"
-            disabled={disabled}
+            disabled={isBlockDisabled}
           />
         )}
         {isVisible('numbered-list') && (
@@ -142,12 +147,13 @@ function Toolbar(props) {
             type="ol"
             label={t('editor.editorWidgets.markdown.numberedList')}
             icon="list-numbered"
-            disabled={disabled}
+            disabled={isBlockDisabled}
           />
         )}
+        {isVisible('table') && <TableToolbarButton disabled={disabled} t={t} />}
         <EditorComponentsToolbarButton
           isVisible={isVisible}
-          disabled={disabled || isEditorComponent}
+          disabled={isBlockDisabled || isEditorComponent}
           t={t}
           editorComponents={editorComponents}
           allowedEditorComponents={allowedEditorComponents}
