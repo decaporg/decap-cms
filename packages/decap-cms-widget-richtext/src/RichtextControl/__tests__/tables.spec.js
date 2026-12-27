@@ -1,5 +1,6 @@
+import { render } from '@testing-library/react';
 import { Map } from 'immutable';
-import { createPlateEditor, ParagraphPlugin } from 'platejs/react';
+import { createPlateEditor, ParagraphPlugin, Plate, PlateContent } from 'platejs/react';
 import { BoldPlugin, CodePlugin, HeadingPlugin } from '@platejs/basic-nodes/react';
 
 import { markdownToSlate, slateToMarkdown } from '../../serializers';
@@ -8,6 +9,7 @@ import ExtendedBlockquotePlugin from '../plugins/ExtendedBlockquotePlugin';
 import ListPlugin from '../plugins/ListPlugin';
 import ShortcodePlugin from '../plugins/ShortcodePlugin';
 import { TablePlugin, TableRowPlugin, TableCellPlugin } from '../plugins/TablePlugin';
+import { handlePasteHtml } from '../pasteHandler';
 import {
   deleteTable,
   deleteTableColumn,
@@ -77,6 +79,28 @@ function selectRange(editor, [startText, startOffset], [endText, endOffset]) {
 
 function getClipboard(text) {
   return { getData: type => (type === 'text/plain' ? text : '') };
+}
+
+function copy(markdown, [startText, endText]) {
+  const editor = createEditor(markdown);
+  render(
+    <Plate editor={editor}>
+      <PlateContent />
+    </Plate>,
+  );
+  editor.tf.select({
+    anchor: findPoint(editor, startText, 'start'),
+    focus: findPoint(editor, endText, 'end'),
+  });
+  const content = {};
+  const clipboard = {
+    getData: type => content[type] ?? '',
+    setData: (type, data) => {
+      content[type] = data;
+    },
+  };
+  editor.tf.setFragmentData(clipboard);
+  return clipboard;
 }
 
 describe('tables', () => {
@@ -421,6 +445,19 @@ two
     expect(edit('one', ['one'], editor => editor.tf.insertFragment(rows[0].children))).toEqual(
       'one\n\n| a   | b   |\n| --- | --- |',
     );
+  });
+
+  it.each([
+    ['a table and the text before it', ['one', 'd'], `one\n\n${table}`],
+    ['the last row and the text after it', ['c', 'two'], '| c   | d   |\n| --- | --- |\n\ntwo'],
+  ])('should paste %s without an empty header row', (_name, selection, expected) => {
+    const clipboardData = copy(`one\n\n${table}\n\ntwo`, selection);
+    const pasted = edit('X', ['X'], editor => {
+      editor.tf.deleteBackward('character');
+      handlePasteHtml({ event: { clipboardData, preventDefault: jest.fn() }, editor });
+    });
+
+    expect(pasted).toEqual(expected);
   });
 
   it('should paste blocks into a cell as lines', () => {

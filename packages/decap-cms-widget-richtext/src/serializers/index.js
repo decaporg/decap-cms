@@ -13,6 +13,7 @@ import { Map } from 'immutable';
 
 import remarkToRehypeShortcodes from './remarkRehypeShortcodes';
 import rehypePaperEmoji from './rehypePaperEmoji';
+import rehypeTableHeader from './rehypeTableHeader';
 import remarkAssertParents from './remarkAssertParents';
 import remarkPaddedLinks from './remarkPaddedLinks';
 import remarkWrapHtml from './remarkWrapHtml';
@@ -224,6 +225,7 @@ export function htmlToSlate(html) {
 
   const mdast = unified()
     .use(rehypePaperEmoji)
+    .use(rehypeTableHeader)
     .use(rehypeRemoveComments, { removeConditional: true })
     .use(rehypeToRemark, { minify: false })
     .runSync(hast);
