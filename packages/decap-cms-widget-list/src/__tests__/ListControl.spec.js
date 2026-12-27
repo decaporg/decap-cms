@@ -1000,4 +1000,47 @@ describe('ListControl', () => {
       expect(props.onChange).toHaveBeenCalledWith(fromJS([false]));
     });
   });
+
+  it.each([
+    [0, '0 Autor_innen'],
+    [1, '1 Autor_in'],
+    [2, '2 Autor_innen'],
+  ])('should preserve configured label casing for %i items', (count, heading) => {
+    const field = fromJS({
+      name: 'author',
+      label: 'Autor_innen',
+      label_singular: 'Autor_in',
+      fields: [{ label: 'Name', name: 'name', widget: 'string' }],
+    });
+    function t(key, options) {
+      return key === 'editor.editorWidgets.list.add' ? `${options.item} hinzufügen` : key;
+    }
+    const { getByText } = render(
+      <ListControl
+        {...props}
+        field={field}
+        value={fromJS(Array.from({ length: count }, () => ({ name: 'Name' })))}
+        t={t}
+      />,
+    );
+
+    expect(getByText(heading)).toBeInTheDocument();
+    expect(getByText('Autor_in hinzufügen')).toBeInTheDocument();
+    expect(props.onChange).not.toHaveBeenCalled();
+  });
+
+  it.each(['API', 'article'])('should preserve the fallback list label %s', label => {
+    const field = fromJS({
+      name: 'list',
+      label,
+      fields: [{ label: 'Title', name: 'title', widget: 'string' }],
+    });
+    function t(key, options) {
+      return key === 'editor.editorWidgets.list.add' ? `Add ${options.item}` : key;
+    }
+    const { getByText } = render(<ListControl {...props} field={field} t={t} />);
+
+    expect(getByText(`0 ${label}`)).toBeInTheDocument();
+    expect(getByText(`Add ${label}`)).toBeInTheDocument();
+  });
 });
