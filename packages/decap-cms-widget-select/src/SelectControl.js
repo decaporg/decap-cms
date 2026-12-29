@@ -14,8 +14,8 @@ function optionToString(option) {
 }
 
 function convertToOption(raw) {
-  if (typeof raw === 'string') {
-    return { label: raw, value: raw };
+  if (typeof raw === 'string' || typeof raw === 'number') {
+    return { label: String(raw), value: raw };
   }
   return Map.isMap(raw) ? raw.toJS() : raw;
 }

@@ -17,6 +17,7 @@ const numberOptions = [
   { value: 1, label: 'Bar' },
   { value: 2, label: 'Baz' },
 ];
+const plainNumberOptions = [0, 1, 2];
 
 class SelectController extends Component {
   state = {
@@ -151,6 +152,25 @@ describe('Select widget', () => {
     expect(onChangeSpy).toHaveBeenCalledWith(numberOptions[0].value);
   });
 
+  it('should call onChange with a number when options are numbers only', () => {
+    const field = fromJS({ options: plainNumberOptions });
+    const { getByText, input, onChangeSpy } = setup({ field });
+
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.click(getByText('0'));
+
+    expect(onChangeSpy).toHaveBeenCalledTimes(1);
+    expect(onChangeSpy).toHaveBeenCalledWith(plainNumberOptions[0]);
+  });
+
+  it('should respect default value when options are numbers only', () => {
+    const field = fromJS({ options: plainNumberOptions });
+    const { getByText } = setup({ field, defaultValue: plainNumberOptions[2] });
+
+    expect(getByText('2')).toBeInTheDocument();
+  });
+
   describe('with multiple', () => {
     it('should call onChange with correct selectedItem', () => {
       const field = fromJS({ options, multiple: true });
@@ -279,6 +299,24 @@ describe('Select widget', () => {
       expect(onChangeSpy).toHaveBeenCalledWith(fromJS([numberOptions[0].value]));
       expect(onChangeSpy).toHaveBeenCalledWith(
         fromJS([numberOptions[0].value, numberOptions[2].value]),
+      );
+    });
+
+    it('should add to the selected values when options are numbers only', () => {
+      const field = fromJS({ options: plainNumberOptions, multiple: true });
+      const { getByText, input, onChangeSpy } = setup({
+        field,
+        defaultValue: fromJS([plainNumberOptions[0]]),
+      });
+
+      expect(getByText('0')).toBeInTheDocument();
+
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      fireEvent.click(getByText('2'));
+
+      expect(onChangeSpy).toHaveBeenCalledTimes(1);
+      expect(onChangeSpy).toHaveBeenCalledWith(
+        fromJS([plainNumberOptions[0], plainNumberOptions[2]]),
       );
     });
   });
