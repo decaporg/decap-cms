@@ -38,6 +38,11 @@ export default class GiteaAuthenticationPage extends Component {
     // Complete authentication if we were redirected back to from the provider.
     this.auth.completeAuth((err, data) => {
       if (err) {
+        // Gitea before 28.1 can't change the scope of a grant, so ask for the original one again.
+        if (err.message.includes('a grant exists with different scope')) {
+          this.login('repository');
+          return;
+        }
         this.setState({ loginError: err.toString() });
         return;
       } else if (data) {
@@ -48,7 +53,11 @@ export default class GiteaAuthenticationPage extends Component {
 
   handleLogin = e => {
     e.preventDefault();
-    this.auth.authenticate({ scope: 'repository' }, (err, data) => {
+    this.login('read:user write:repository');
+  };
+
+  login = scope => {
+    this.auth.authenticate({ scope }, (err, data) => {
       if (err) {
         this.setState({ loginError: err.toString() });
         return;

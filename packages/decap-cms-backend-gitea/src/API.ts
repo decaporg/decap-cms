@@ -3,8 +3,6 @@ import trimStart from 'lodash/trimStart';
 import trim from 'lodash/trim';
 import result from 'lodash/result';
 import partial from 'lodash/partial';
-import last from 'lodash/last';
-import initial from 'lodash/initial';
 import {
   APIError,
   basename,
@@ -331,6 +329,22 @@ export default class API {
     }
   }
 
+  // Gitea 29 no longer resolves `<rev>:<path>`, so walk down from the branch to the folder's tree.
+  async getTreeSha(folder: string, { repoURL, branch }: { repoURL: string; branch: string }) {
+    let sha = branch;
+    for (const name of folder.split('/').filter(Boolean)) {
+      const { tree }: GitGetTreeResponse = await this.request(
+        `${repoURL}/git/trees/${encodeURIComponent(sha)}`,
+      );
+      const entry = tree.find(({ path, type }) => path === name && type === 'tree');
+      if (!entry) {
+        throw new APIError('Not Found', 404, API_NAME);
+      }
+      sha = entry.sha;
+    }
+    return sha;
+  }
+
   async listFiles(
     path: string,
     { repoURL = this.repoURL, branch = this.branch, depth = 1 } = {},
@@ -338,8 +352,9 @@ export default class API {
   ): Promise<{ type: string; id: string; name: string; path: string; size: number }[]> {
     const folder = trim(path, '/');
     try {
+      const treeSha = await this.getTreeSha(folder, { repoURL, branch });
       const result: GitGetTreeResponse = await this.request(
-        `${repoURL}/git/trees/${branch}:${encodeURIComponent(folder)}`,
+        `${repoURL}/git/trees/${encodeURIComponent(treeSha)}`,
         {
           // Gitea API supports recursive=1 for getting the entire recursive tree
           // or omitting it to get the non-recursive tree
@@ -426,22 +441,12 @@ export default class API {
   }
 
   async getFileSha(path: string, { repoURL = this.repoURL, branch = this.branch } = {}) {
-    /**
-     * We need to request the tree first to get the SHA. We use extended SHA-1
-     * syntax (<rev>:<path>) to get a blob from a tree without having to recurse
-     * through the tree.
-     */
-
-    const pathArray = path.split('/');
-    const filename = last(pathArray);
-    const directory = initial(pathArray).join('/');
-    const fileDataPath = encodeURIComponent(directory);
-    const fileDataURL = `${repoURL}/git/trees/${branch}:${fileDataPath}`;
-
-    const result: GitGetTreeResponse = await this.request(fileDataURL);
-    const file = result.tree.find(file => file.path === filename);
-    if (file) {
-      return file.sha;
+    const filePath = trimStart(path, '/').split('/').map(encodeURIComponent).join('/');
+    const result: { sha?: string } = await this.request(`${repoURL}/contents/${filePath}`, {
+      params: { ref: branch },
+    });
+    if (result.sha) {
+      return result.sha;
     } else {
       throw new APIError('Not Found', 404, API_NAME);
     }
