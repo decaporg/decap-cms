@@ -235,6 +235,17 @@ describe('defaultSchema', () => {
     });
   });
 
+  describe('unpublishedEntryDataFile of a file the branch did not change', () => {
+    it('should accept an empty id', () => {
+      const { error } = defaultSchema().validate({
+        action: 'unpublishedEntryDataFile',
+        params: { ...defaultParams, collection: 'collection', slug: 'slug', id: '', path: 'path' },
+      });
+
+      expect(error).toBeUndefined();
+    });
+  });
+
   describe('deleteUnpublishedEntry', () => {
     it('should fail on invalid params', () => {
       const schema = defaultSchema();

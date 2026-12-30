@@ -101,7 +101,8 @@ export function defaultSchema({ path = requiredString } = {}) {
           .keys({
             collection,
             slug,
-            id: requiredString,
+            // empty for a locale file the branch did not change
+            id: Joi.string().allow('').required(),
             path,
           })
           .required(),
