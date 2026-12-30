@@ -827,6 +827,59 @@ describe('Backend', () => {
     });
   });
 
+  describe('unpublishedEntry moved to another folder, with i18n', () => {
+    async function load(diffs, files) {
+      const implementation = {
+        init: jest.fn(() => implementation),
+        unpublishedEntry: jest.fn().mockResolvedValue({ slug: 'guides/intro', diffs }),
+        unpublishedEntryDataFile: jest.fn(async (collection, slug, path) => {
+          if (!files[path]) throw new Error('Not Found');
+          return files[path];
+        }),
+      };
+      const config = { media_folder: 'static/images' };
+      const backend = new Backend(implementation, { config, backendName: 'github' });
+      const collection = fromJS({
+        name: 'pages',
+        type: 'folder_based_collection',
+        folder: 'pages',
+        fields: [{ name: 'title' }],
+        i18n: { structure: 'multiple_files', locales: ['en', 'de'], default_locale: 'en' },
+      });
+      const state = { config, integrations: Map({}), mediaLibrary: Map({}) };
+
+      return backend.unpublishedEntry(state, collection, 'guides/intro');
+    }
+
+    const moved = {
+      'pages/news/intro.en.md': '---\ntitle: Moved\n---\n',
+      'pages/news/intro.de.md': '---\ntitle: Verschoben\n---\n',
+    };
+    const movedDiffs = Object.keys(moved).map(path => ({ path, id: 'new', newFile: false }));
+
+    it('loads the files from the new folder and keeps the slug', async () => {
+      const entry = await load(movedDiffs, moved);
+
+      expect(entry.path).toBe('pages/news/intro.md');
+      expect(entry.slug).toBe('guides/intro');
+      expect(entry.data).toEqual({ title: 'Moved' });
+      expect(entry.i18n.de.data).toEqual({ title: 'Verschoben' });
+    });
+
+    it('prefers the new folder when the backend can still read the deleted files', async () => {
+      const old = {
+        'pages/guides/intro.en.md': '---\ntitle: Old\n---\n',
+        'pages/guides/intro.de.md': '---\ntitle: Alt\n---\n',
+      };
+      const oldDiffs = Object.keys(old).map(path => ({ path, id: 'old', newFile: false }));
+
+      const entry = await load([...oldDiffs, ...movedDiffs], { ...old, ...moved });
+
+      expect(entry.path).toBe('pages/news/intro.md');
+      expect(entry.data).toEqual({ title: 'Moved' });
+    });
+  });
+
   describe('unpublishedEntries', () => {
     function notUnderWorkflow() {
       return Promise.reject(

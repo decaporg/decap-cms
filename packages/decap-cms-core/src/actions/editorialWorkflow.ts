@@ -10,6 +10,7 @@ import {
   selectUnpublishedEntry,
 } from '../reducers';
 import { selectEditingDraft } from '../reducers/entries';
+import { selectCustomPath } from '../reducers/entryDraft';
 import { EDITORIAL_WORKFLOW, status } from '../constants/publishModes';
 import {
   loadEntry,
@@ -426,6 +427,12 @@ export function persistUnpublishedEntry(collection: Collection, existingUnpublis
       if (entry.get('slug') !== newSlug) {
         await dispatch(loadUnpublishedEntry(collection, newSlug));
         navigateToEntry(collection.get('name'), newSlug);
+      } else if (existingUnpublishedEntry) {
+        const movedPath = selectCustomPath(collection, serializedEntryDraft);
+        if (movedPath && movedPath !== entry.get('path')) {
+          // the save moved the files: reload so the draft doesn't move them again
+          await dispatch(loadUnpublishedEntry(collection, newSlug));
+        }
       }
     } catch (error) {
       dispatch(

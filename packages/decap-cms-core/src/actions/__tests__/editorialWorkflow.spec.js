@@ -423,6 +423,63 @@ describe('editorialWorkflow actions', () => {
     });
   });
 
+  describe('persistUnpublishedEntry', () => {
+    async function save(oldPath, folder) {
+      const { currentBackend } = require('../../backend');
+      const backend = {
+        persistUnpublishedEntry: jest.fn().mockResolvedValue('guides/intro'),
+        unpublishedEntry: jest.fn().mockResolvedValue({ slug: 'guides/intro', mediaFiles: [] }),
+        getNotes: jest.fn().mockResolvedValue([]),
+      };
+      currentBackend.mockReturnValue(backend);
+      const collection = fromJS({
+        name: 'pages',
+        type: 'folder_based_collection',
+        folder: 'pages',
+        fields: [{ name: 'title' }],
+        meta: { path: { widget: 'string' } },
+      });
+      const store = mockStore({
+        config: fromJS({}),
+        integrations: fromJS([]),
+        mediaLibrary: fromJS({ isLoading: false }),
+        collections: fromJS({ pages: collection }),
+        editorialWorkflow: fromJS({
+          pages: { ids: [] },
+          entities: { 'pages.guides/intro': { slug: 'guides/intro' } },
+        }),
+        entries: fromJS({ entities: {}, pages: {} }),
+        entryDraft: fromJS({
+          fieldsErrors: {},
+          entry: {
+            slug: 'guides/intro',
+            path: oldPath,
+            meta: { path: folder },
+            data: { title: 'Intro' },
+            mediaFiles: [],
+          },
+        }),
+      });
+
+      await store.dispatch(actions.persistUnpublishedEntry(collection, true));
+
+      expect(backend.persistUnpublishedEntry).toHaveBeenCalledTimes(1);
+      return backend;
+    }
+
+    it('reloads the entry after a save that moved it', async () => {
+      const backend = await save('pages/guides/intro.md', 'news');
+
+      expect(backend.unpublishedEntry).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not reload an entry that stayed in place', async () => {
+      const backend = await save('pages/guides/intro.md', 'guides');
+
+      expect(backend.unpublishedEntry).not.toHaveBeenCalled();
+    });
+  });
+
   describe('publishUnpublishedEntry', () => {
     it('should publish unpublished entry and report success', async () => {
       const { currentBackend } = require('../../backend');

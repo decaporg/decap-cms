@@ -65,6 +65,8 @@ import {
   formatI18nBackup,
   getI18nInfo,
   I18N_STRUCTURE,
+  getLocaleFromPath,
+  normalizeFilePath,
 } from './lib/i18n';
 
 import type { I18nInfo } from './lib/i18n';
@@ -1290,14 +1292,32 @@ export class Backend {
       return formatData(loadedEntry.data, loadedEntry.file.path, false);
     } else if (hasI18n(collection)) {
       // we need to read all locales files and not just the changes
-      const path = selectEntryPath(collection, slug) as string;
-      const i18nFiles = getI18nDataFiles(collection, extension, path, slug, dataFiles);
-      let entries = await Promise.all(
-        i18nFiles.map(dataFile => readAndFormatDataFile(dataFile).catch(() => null)),
-      );
-      entries = entries.filter(Boolean);
-      const grouped = await groupEntries(collection, extension, entries as EntryValue[]);
-      return grouped[0];
+      const slugPath = selectEntryPath(collection, slug) as string;
+      const { structure } = getI18nInfo(collection) as I18nInfo;
+      const folder = collection.get('folder')!;
+      // A moved entry keeps its slug (it names the branch), so its files are no longer
+      // where the slug says. Try the paths the branch changed first: some backends can
+      // still read the deleted files at the old path.
+      const movedPaths = dataFiles
+        .map(({ path }) => {
+          const locale = getLocaleFromPath(structure, extension, path, folder)!;
+          return normalizeFilePath(structure, path, locale, folder);
+        })
+        .filter(path => path !== slugPath);
+
+      let entries: EntryValue[] = [];
+      for (const path of uniq([...movedPaths, slugPath])) {
+        const pathSlug = path === slugPath ? slug : slugFromCustomPath(collection, path);
+        const i18nFiles = getI18nDataFiles(collection, extension, path, pathSlug, dataFiles);
+        const results = await Promise.all(
+          i18nFiles.map(dataFile => readAndFormatDataFile(dataFile).catch(() => null)),
+        );
+        entries = results.filter(Boolean) as EntryValue[];
+        if (entries.length > 0) break;
+      }
+      const grouped = await groupEntries(collection, extension, entries);
+      // keep the branch's slug: it identifies the entry on the next save or load
+      return grouped[0] && { ...grouped[0], slug };
     } else {
       const entryWithFormat = await readAndFormatDataFile(dataFiles[0]);
       return entryWithFormat;
