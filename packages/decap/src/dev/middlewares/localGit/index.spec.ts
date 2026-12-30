@@ -6,7 +6,12 @@ import { validateRepo, getSchema, localGitMiddleware } from './index.js';
 import type Joi from 'joi';
 import type express from 'express';
 
-jest.mock('decap-cms-lib-util', () => jest.fn());
+jest.mock('decap-cms-lib-util', () =>
+  Object.assign(jest.fn(), {
+    generateContentKey: (collection: string, slug: string) => `${collection}/${slug}`,
+    branchFromContentKey: (contentKey: string) => `cms/${contentKey}`,
+  }),
+);
 jest.mock('simple-git', () => ({ simpleGit: jest.fn() }));
 
 function assetFailure(result: Joi.ValidationResult, expectedMessage: string) {
@@ -162,6 +167,28 @@ describe('localGitMiddleware', () => {
     const res: express.Response = { status } as unknown as express.Response;
 
     const repoPath = '.';
+
+    it('should return 404 for a data file missing from both the diff and the branch', async () => {
+      git.branchLocal.mockResolvedValue({ all: ['master', 'cms/posts/title'] });
+
+      const req = {
+        body: {
+          action: 'unpublishedEntryDataFile',
+          params: {
+            branch: 'master',
+            collection: 'posts',
+            slug: 'title',
+            id: '',
+            path: 'missing/title.de.md',
+          },
+        },
+      } as express.Request;
+
+      await localGitMiddleware({ repoPath, logger: winston.createLogger() })(req, res);
+
+      expect(status).toHaveBeenCalledWith(404);
+      expect(json).toHaveBeenCalledWith({ message: 'Not Found' });
+    });
 
     it("should return error when default branch doesn't exist", async () => {
       git.branchLocal.mockResolvedValue({ all: ['master'] });

@@ -273,12 +273,16 @@ export function localGitMiddleware({ repoPath, logger }: GitOptions) {
           break;
         }
         case 'unpublishedEntryDataFile': {
-          const { path, collection, slug } = body.params as UnpublishedEntryDataFileParams;
+          const { path, collection, slug, id } = body.params as UnpublishedEntryDataFileParams;
           const contentKey = generateContentKey(collection as string, slug as string);
           const cmsBranch = branchFromContentKey(contentKey);
           const [entry] = await runOnBranch(git, cmsBranch, () =>
             entriesFromFiles(repoPath, [{ path }]),
           );
+          if (!id && entry.data === null) {
+            // an unchanged locale file may not exist: fail, so the editor leaves the locale out
+            return res.status(404).json({ message: 'Not Found' });
+          }
           res.json({ data: entry.data });
           break;
         }
