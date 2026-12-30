@@ -105,9 +105,7 @@ describe('gitea API', () => {
       const api = new API({ branch: 'master', repo: 'owner/repo' });
 
       const responses = {
-        '/repos/owner/repo/git/trees/master:content%2Fposts': () => {
-          return { tree: [{ path: 'update-post.md', sha: 'old-sha' }] };
-        },
+        '/repos/owner/repo/contents/content/posts/update-post.md': () => ({ sha: 'old-sha' }),
 
         '/repos/owner/repo/contents': () => ({
           commit: { sha: 'new-sha' },
@@ -159,11 +157,13 @@ describe('gitea API', () => {
       expect(api.request).toHaveBeenCalledTimes(3);
 
       expect(api.request.mock.calls[0]).toEqual([
-        '/repos/owner/repo/git/trees/master:content%2Fposts',
+        '/repos/owner/repo/contents/content/posts/new-post.md',
+        { params: { ref: 'master' } },
       ]);
 
       expect(api.request.mock.calls[1]).toEqual([
-        '/repos/owner/repo/git/trees/master:content%2Fposts',
+        '/repos/owner/repo/contents/content/posts/update-post.md',
+        { params: { ref: 'master' } },
       ]);
 
       expect(api.request.mock.calls[2]).toEqual([
@@ -197,14 +197,8 @@ describe('gitea API', () => {
       const api = new API({ branch: 'master', repo: 'owner/repo' });
 
       const responses = {
-        '/repos/owner/repo/git/trees/master:content%2Fposts': () => {
-          return {
-            tree: [
-              { path: 'delete-post-1.md', sha: 'old-sha-1' },
-              { path: 'delete-post-2.md', sha: 'old-sha-2' },
-            ],
-          };
-        },
+        '/repos/owner/repo/contents/content/posts/delete-post-1.md': () => ({ sha: 'old-sha-1' }),
+        '/repos/owner/repo/contents/content/posts/delete-post-2.md': () => ({ sha: 'old-sha-2' }),
 
         '/repos/owner/repo/contents': () => ({
           commit: { sha: 'new-sha' },
@@ -227,11 +221,13 @@ describe('gitea API', () => {
       expect(api.request).toHaveBeenCalledTimes(3);
 
       expect(api.request.mock.calls[0]).toEqual([
-        '/repos/owner/repo/git/trees/master:content%2Fposts',
+        '/repos/owner/repo/contents/content/posts/delete-post-1.md',
+        { params: { ref: 'master' } },
       ]);
 
       expect(api.request.mock.calls[1]).toEqual([
-        '/repos/owner/repo/git/trees/master:content%2Fposts',
+        '/repos/owner/repo/contents/content/posts/delete-post-2.md',
+        { params: { ref: 'master' } },
       ]);
 
       expect(api.request.mock.calls[2]).toEqual([
@@ -285,7 +281,13 @@ describe('gitea API', () => {
           type: 'blob',
         },
       ];
-      api.request = jest.fn().mockResolvedValue({ tree });
+      api.request = jest.fn(path =>
+        Promise.resolve({
+          tree: path.endsWith('/master')
+            ? [{ path: 'posts', type: 'tree', sha: 'posts-sha' }]
+            : tree,
+        }),
+      );
 
       await expect(api.listFiles('posts', { depth: 1 })).resolves.toEqual([
         {
@@ -294,8 +296,8 @@ describe('gitea API', () => {
           name: 'post.md',
         },
       ]);
-      expect(api.request).toHaveBeenCalledTimes(1);
-      expect(api.request).toHaveBeenCalledWith('/repos/owner/repo/git/trees/master:posts', {
+      expect(api.request).toHaveBeenCalledTimes(2);
+      expect(api.request).toHaveBeenCalledWith('/repos/owner/repo/git/trees/posts-sha', {
         params: {},
       });
 
@@ -312,8 +314,8 @@ describe('gitea API', () => {
           name: 'nested-post.md',
         },
       ]);
-      expect(api.request).toHaveBeenCalledTimes(1);
-      expect(api.request).toHaveBeenCalledWith('/repos/owner/repo/git/trees/master:posts', {
+      expect(api.request).toHaveBeenCalledTimes(2);
+      expect(api.request).toHaveBeenCalledWith('/repos/owner/repo/git/trees/posts-sha', {
         params: { recursive: 1 },
       });
 
@@ -335,8 +337,8 @@ describe('gitea API', () => {
           name: 'nested-post.md',
         },
       ]);
-      expect(api.request).toHaveBeenCalledTimes(1);
-      expect(api.request).toHaveBeenCalledWith('/repos/owner/repo/git/trees/master:posts', {
+      expect(api.request).toHaveBeenCalledTimes(2);
+      expect(api.request).toHaveBeenCalledWith('/repos/owner/repo/git/trees/posts-sha', {
         params: { recursive: 1 },
       });
     });
@@ -365,7 +367,13 @@ describe('gitea API', () => {
           type: 'blob',
         },
       ];
-      api.request = jest.fn().mockResolvedValue({ tree });
+      api.request = jest.fn(path =>
+        Promise.resolve({
+          tree: path.endsWith('/master')
+            ? [{ path: 'media', type: 'tree', sha: 'media-sha' }]
+            : tree,
+        }),
+      );
 
       await expect(api.listFiles('media', {}, true)).resolves.toEqual([
         {
@@ -379,10 +387,36 @@ describe('gitea API', () => {
           name: 'dir1',
         },
       ]);
-      expect(api.request).toHaveBeenCalledTimes(1);
-      expect(api.request).toHaveBeenCalledWith('/repos/owner/repo/git/trees/master:media', {
+      expect(api.request).toHaveBeenCalledTimes(2);
+      expect(api.request).toHaveBeenCalledWith('/repos/owner/repo/git/trees/media-sha', {
         params: {},
       });
+    });
+
+    it('should walk down to a nested folder', async () => {
+      const api = new API({ branch: 'feat/x', repo: 'owner/repo' });
+      mockAPI(api, {
+        '/repos/owner/repo/git/trees/feat%2Fx': () => ({
+          tree: [{ path: 'content', type: 'tree', sha: 'content-sha' }],
+        }),
+        '/repos/owner/repo/git/trees/content-sha': () => ({
+          tree: [{ path: 'pages', type: 'tree', sha: 'pages-sha' }],
+        }),
+        '/repos/owner/repo/git/trees/pages-sha': () => ({
+          tree: [{ path: 'about.md', type: 'blob', sha: 'about-sha', size: 5 }],
+        }),
+      });
+
+      await expect(api.listFiles('content/pages')).resolves.toEqual([
+        {
+          path: 'content/pages/about.md',
+          type: 'blob',
+          name: 'about.md',
+          id: 'about-sha',
+          size: 5,
+        },
+      ]);
+      await expect(api.listFiles('content/missing')).resolves.toEqual([]);
     });
   });
 });
