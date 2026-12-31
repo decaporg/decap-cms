@@ -2,10 +2,12 @@ import { Component } from 'react';
 import PropTypes from 'prop-types';
 import ImmutablePropTypes from 'react-immutable-proptypes';
 import { List, Map } from 'immutable';
+import memoize from 'lodash/memoize';
 import trimEnd from 'lodash/trimEnd';
 
 import RawEditor from './RawEditor';
 import VisualEditor from './VisualEditor';
+import { EditorProvider } from './editorContext';
 
 const MODE_STORAGE_KEY = 'cms.md-mode';
 
@@ -33,12 +35,34 @@ export default class MarkdownControl extends Component {
     value: PropTypes.string,
     field: ImmutablePropTypes.map.isRequired,
     getEditorComponents: PropTypes.func,
+    forID: PropTypes.string,
+    fieldsErrors: ImmutablePropTypes.map,
+    onValidateObject: PropTypes.func,
+    clearFieldErrors: PropTypes.func,
+    parentIds: PropTypes.arrayOf(PropTypes.string),
+    validate: PropTypes.func,
+    hasActiveStyle: PropTypes.bool,
     t: PropTypes.func.isRequired,
   };
 
   static defaultProps = {
     value: '',
   };
+
+  shortcodeControls = {};
+
+  registerShortcodeControl = (key, control) => {
+    this.shortcodeControls[key] = control;
+  };
+
+  unregisterShortcodeControl = key => {
+    delete this.shortcodeControls[key];
+  };
+
+  getStableParentIds = memoize(
+    (parentIds, forID) => (forID ? [...(parentIds || []), forID] : [...(parentIds || [])]),
+    (parentIds, forID) => JSON.stringify([parentIds || [], forID]),
+  );
 
   constructor(props) {
     super(props);
@@ -70,6 +94,24 @@ export default class MarkdownControl extends Component {
       this.setState({ mode: 'raw' });
     }
   }
+
+  shouldComponentUpdate(nextProps, nextState) {
+    return (
+      this.props.value !== nextProps.value ||
+      this.props.classNameWrapper !== nextProps.classNameWrapper ||
+      this.props.hasActiveStyle !== nextProps.hasActiveStyle ||
+      this.props.fieldsErrors !== nextProps.fieldsErrors ||
+      (nextState !== undefined && this.state !== nextState)
+    );
+  }
+
+  validate = () => {
+    this.props.validate?.();
+    Object.values(this.shortcodeControls).forEach(control => {
+      const validateFn = control?.innerWrappedControl?.validate ?? control?.validate;
+      validateFn?.();
+    });
+  };
 
   handleMode = mode => {
     this.setState({ mode, pendingFocus: true });
@@ -123,6 +165,11 @@ export default class MarkdownControl extends Component {
       getEditorComponents,
       getRemarkPlugins,
       resolveWidget,
+      forID,
+      fieldsErrors,
+      onValidateObject,
+      clearFieldErrors,
+      parentIds,
       t,
       isDisabled,
     } = this.props;
@@ -131,24 +178,35 @@ export default class MarkdownControl extends Component {
     const isEditorComponent = this.props.isEditorComponent;
     const isShowModeToggle = this.getAllowedModes().length > 1 && !isEditorComponent;
     const visualEditor = (
-      <div className="cms-editor-visual" ref={this.processRef}>
-        <VisualEditor
-          onChange={this.handleChange}
-          onAddAsset={onAddAsset}
-          isShowModeToggle={isShowModeToggle}
-          onMode={this.handleMode}
-          getAsset={getAsset}
-          className={classNameWrapper}
-          value={value}
-          field={field}
-          getEditorComponents={getEditorComponents}
-          getRemarkPlugins={getRemarkPlugins}
-          resolveWidget={resolveWidget}
-          pendingFocus={pendingFocus && this.setFocusReceived}
-          t={t}
-          isDisabled={isDisabled}
-        />
-      </div>
+      <EditorProvider
+        editorControl={this.props.editorControl || editorControl}
+        editorComponents={getEditorComponents ? getEditorComponents() : Map()}
+        fieldsErrors={fieldsErrors}
+        onValidateObject={onValidateObject}
+        clearFieldErrors={clearFieldErrors}
+        parentIds={this.getStableParentIds(parentIds, forID)}
+        registerShortcodeControl={this.registerShortcodeControl}
+        unregisterShortcodeControl={this.unregisterShortcodeControl}
+      >
+        <div className="cms-editor-visual" ref={this.processRef}>
+          <VisualEditor
+            onChange={this.handleChange}
+            onAddAsset={onAddAsset}
+            isShowModeToggle={isShowModeToggle}
+            onMode={this.handleMode}
+            getAsset={getAsset}
+            className={classNameWrapper}
+            value={value}
+            field={field}
+            getEditorComponents={getEditorComponents}
+            getRemarkPlugins={getRemarkPlugins}
+            resolveWidget={resolveWidget}
+            pendingFocus={pendingFocus && this.setFocusReceived}
+            t={t}
+            isDisabled={isDisabled}
+          />
+        </div>
+      </EditorProvider>
     );
     const rawEditor = (
       <div className="cms-editor-raw" ref={this.processRef}>

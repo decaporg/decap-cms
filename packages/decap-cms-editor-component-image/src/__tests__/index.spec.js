@@ -72,4 +72,12 @@ describe('editor component image', () => {
   it('should match markdown with quoted title', () => {
     expect(`![alt](/image "\\"ti\\"tle\\"")`).toMatch(component.pattern);
   });
+
+  it('should keep image required while marking alt and title optional', () => {
+    const fieldByName = Object.fromEntries(component.fields.map(field => [field.name, field]));
+
+    expect(fieldByName.image.required).not.toBe(false);
+    expect(fieldByName.alt.required).toBe(false);
+    expect(fieldByName.title.required).toBe(false);
+  });
 });

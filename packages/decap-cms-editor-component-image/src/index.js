@@ -28,10 +28,12 @@ const image = {
     {
       label: 'Alt Text',
       name: 'alt',
+      required: false,
     },
     {
       label: 'Title',
       name: 'title',
+      required: false,
     },
   ],
 };
