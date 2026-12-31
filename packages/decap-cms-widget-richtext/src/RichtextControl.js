@@ -1,7 +1,8 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import ImmutablePropTypes from 'react-immutable-proptypes';
-import { List } from 'immutable';
+import { List, Map } from 'immutable';
+import memoize from 'lodash/memoize';
 import trimEnd from 'lodash/trimEnd';
 
 import VisualEditor from './RichtextControl/VisualEditor';
@@ -20,6 +21,13 @@ export default class RichtextControl extends React.Component {
     value: PropTypes.string,
     field: ImmutablePropTypes.map.isRequired,
     getEditorComponents: PropTypes.func,
+    forID: PropTypes.string,
+    fieldsErrors: ImmutablePropTypes.map,
+    onValidateObject: PropTypes.func,
+    clearFieldErrors: PropTypes.func,
+    parentIds: PropTypes.arrayOf(PropTypes.string),
+    validate: PropTypes.func,
+    hasActiveStyle: PropTypes.bool,
     t: PropTypes.func.isRequired,
     isDisabled: PropTypes.bool,
   };
@@ -27,6 +35,22 @@ export default class RichtextControl extends React.Component {
   static defaultProps = {
     value: '',
   };
+
+  shortcodeControls = {};
+
+  registerShortcodeControl = (key, control) => {
+    this.shortcodeControls[key] = control;
+  };
+
+  unregisterShortcodeControl = key => {
+    delete this.shortcodeControls[key];
+  };
+
+  getStableParentIds = memoize(
+    (parentIds, forID) => (forID ? [...(parentIds || []), forID] : [...(parentIds || [])]),
+    (parentIds, forID) => JSON.stringify([parentIds || [], forID]),
+  );
+
   constructor(props) {
     super(props);
     const preferredMode = localStorage.getItem(MODE_STORAGE_KEY) ?? 'rich_text';
@@ -54,6 +78,24 @@ export default class RichtextControl extends React.Component {
       this.setState({ mode: 'rich_text' });
     }
   }
+
+  shouldComponentUpdate(nextProps, nextState) {
+    return (
+      this.props.value !== nextProps.value ||
+      this.props.classNameWrapper !== nextProps.classNameWrapper ||
+      this.props.hasActiveStyle !== nextProps.hasActiveStyle ||
+      this.props.fieldsErrors !== nextProps.fieldsErrors ||
+      (nextState !== undefined && this.state !== nextState)
+    );
+  }
+
+  validate = () => {
+    this.props.validate?.();
+    Object.values(this.shortcodeControls).forEach(control => {
+      const validateFn = control?.innerWrappedControl?.validate ?? control?.validate;
+      validateFn?.();
+    });
+  };
 
   handleMode = mode => {
     this.setState({ mode, pendingFocus: true });
@@ -106,6 +148,11 @@ export default class RichtextControl extends React.Component {
       onAddAsset,
       getAsset,
       value,
+      forID,
+      fieldsErrors,
+      onValidateObject,
+      clearFieldErrors,
+      parentIds,
     } = this.props;
 
     const isEditorComponent = this.props.isEditorComponent;
@@ -113,7 +160,16 @@ export default class RichtextControl extends React.Component {
     const { mode, pendingFocus } = this.state;
 
     const visualEditor = (
-      <EditorProvider editorControl={editorControl} editorComponents={getEditorComponents()}>
+      <EditorProvider
+        editorControl={editorControl}
+        editorComponents={getEditorComponents ? getEditorComponents() : Map()}
+        fieldsErrors={fieldsErrors}
+        onValidateObject={onValidateObject}
+        clearFieldErrors={clearFieldErrors}
+        parentIds={this.getStableParentIds(parentIds, forID)}
+        registerShortcodeControl={this.registerShortcodeControl}
+        unregisterShortcodeControl={this.unregisterShortcodeControl}
+      >
         <div className="cms-editor-visual">
           <VisualEditor
             t={t}

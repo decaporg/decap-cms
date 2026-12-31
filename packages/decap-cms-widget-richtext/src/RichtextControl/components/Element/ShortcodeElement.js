@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import styled from '@emotion/styled';
 import { fromJS } from 'immutable';
 import omit from 'lodash/omit';
+import uniqueId from 'lodash/uniqueId';
 import { css } from '@emotion/react';
 import { Range, setNodes } from 'slate';
 import { zIndex } from 'decap-cms-ui-default';
@@ -35,12 +36,68 @@ function InsertionPoint(props) {
 function ShortcodeElement(props) {
   const editor = useEditorRef();
   const { attributes, element, dataKey = 'shortcodeData', children } = props;
-  const { editorControl: EditorControl, editorComponents } = useEditorContext();
+  const {
+    editorControl: EditorControl,
+    editorComponents,
+    fieldsErrors,
+    onValidateObject,
+    clearFieldErrors,
+    parentIds,
+    registerShortcodeControl,
+    unregisterShortcodeControl,
+  } = useEditorContext();
   const plugin = editorComponents.get(element.data.shortcode);
   const fieldKeys = ['id', 'fromBlock', 'toBlock', 'toPreview', 'pattern', 'icon'];
 
-  const field = fromJS(omit(plugin, fieldKeys));
+  const field = useMemo(() => fromJS(omit(plugin, fieldKeys)), [plugin]);
   const [value, setValue] = useState(fromJS(element?.data[dataKey] ?? { id: '' }));
+  const shortcodeKey = useMemo(() => uniqueId('shortcode-'), []);
+  const controlRef = useRef(null);
+  const reportedErrorIdsRef = useRef(new Set());
+  const clearFieldErrorsRef = useRef(clearFieldErrors);
+  clearFieldErrorsRef.current = clearFieldErrors;
+
+  const handleControlRef = useCallback(
+    control => {
+      if (!control) return;
+      controlRef.current = control;
+      registerShortcodeControl?.(shortcodeKey, control);
+    },
+    [registerShortcodeControl, shortcodeKey],
+  );
+
+  const handleValidate = useCallback(
+    (uniqueFieldId, errors) => {
+      if (errors?.length > 0) {
+        reportedErrorIdsRef.current.add(uniqueFieldId);
+      } else {
+        reportedErrorIdsRef.current.delete(uniqueFieldId);
+      }
+      onValidateObject?.(uniqueFieldId, errors);
+    },
+    [onValidateObject],
+  );
+
+  const handleClearFieldErrors = useCallback(uniqueFieldId => {
+    reportedErrorIdsRef.current.delete(uniqueFieldId);
+    clearFieldErrorsRef.current?.(uniqueFieldId);
+  }, []);
+
+  useEffect(() => {
+    if (controlRef.current) {
+      registerShortcodeControl?.(shortcodeKey, controlRef.current);
+    }
+    return () => {
+      unregisterShortcodeControl?.(shortcodeKey);
+      const clear = clearFieldErrorsRef.current;
+      if (clear) {
+        reportedErrorIdsRef.current.forEach(fieldId => {
+          clear(fieldId);
+        });
+      }
+      reportedErrorIdsRef.current.clear();
+    };
+  }, [registerShortcodeControl, unregisterShortcodeControl, shortcodeKey]);
 
   // The `path` prop only changes when this element changes, not when blocks
   // before it are added or removed, so it can point at another node. Look the
@@ -117,7 +174,11 @@ function ShortcodeElement(props) {
           field={field}
           onChange={handleChange}
           isEditorComponent={true}
-          onValidateObject={() => {}}
+          onValidate={handleValidate}
+          fieldsErrors={fieldsErrors}
+          parentIds={parentIds}
+          controlRef={handleControlRef}
+          {...(clearFieldErrors ? { clearFieldErrors: handleClearFieldErrors } : {})}
           isNewEditorComponent={element.data?.shortcodeNew}
           isSelected={isSelected}
         />

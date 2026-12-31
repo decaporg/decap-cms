@@ -1,23 +1,79 @@
 /* eslint-disable react/prop-types */
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { css } from '@emotion/react';
 import { fromJS } from 'immutable';
 import omit from 'lodash/omit';
-import noop from 'lodash/noop';
+import uniqueId from 'lodash/uniqueId';
 import { ReactEditor, useSlate } from 'slate-react';
 import { Range, Transforms } from 'slate';
 
 import { getEditorControl, getEditorComponents } from '../index';
+import { useEditorContext } from '../editorContext';
 
 function Shortcode(props) {
   const editor = useSlate();
   const { element, dataKey = 'shortcodeData', children } = props;
-  const EditorControl = getEditorControl();
-  const plugin = getEditorComponents().get(element.data.shortcode);
+  const editorContext = useEditorContext();
+  const EditorControl = editorContext?.editorControl ?? getEditorControl();
+  const editorComponents = editorContext?.editorComponents ?? getEditorComponents();
+  const fieldsErrors = editorContext?.fieldsErrors;
+  const onValidateObject = editorContext?.onValidateObject;
+  const clearFieldErrors = editorContext?.clearFieldErrors;
+  const parentIds = editorContext?.parentIds;
+  const registerShortcodeControl = editorContext?.registerShortcodeControl;
+  const unregisterShortcodeControl = editorContext?.unregisterShortcodeControl;
+  const plugin = editorComponents.get(element.data.shortcode);
   const fieldKeys = ['id', 'fromBlock', 'toBlock', 'toPreview', 'pattern', 'icon'];
 
   const field = useMemo(() => fromJS(omit(plugin, fieldKeys)), [plugin]);
   const [value, setValue] = useState(fromJS(element.data[dataKey]));
+  const shortcodeKey = useMemo(() => uniqueId('shortcode-'), []);
+  const controlRef = useRef(null);
+  const reportedErrorIdsRef = useRef(new Set());
+  const clearFieldErrorsRef = useRef(clearFieldErrors);
+  clearFieldErrorsRef.current = clearFieldErrors;
+
+  const handleControlRef = useCallback(
+    control => {
+      if (!control) return;
+      controlRef.current = control;
+      registerShortcodeControl?.(shortcodeKey, control);
+    },
+    [registerShortcodeControl, shortcodeKey],
+  );
+
+  const handleValidate = useCallback(
+    (uniqueFieldId, errors) => {
+      if (errors?.length > 0) {
+        reportedErrorIdsRef.current.add(uniqueFieldId);
+      } else {
+        reportedErrorIdsRef.current.delete(uniqueFieldId);
+      }
+      onValidateObject?.(uniqueFieldId, errors);
+    },
+    [onValidateObject],
+  );
+
+  const handleClearFieldErrors = useCallback(uniqueFieldId => {
+    reportedErrorIdsRef.current.delete(uniqueFieldId);
+    clearFieldErrorsRef.current?.(uniqueFieldId);
+  }, []);
+
+  useEffect(() => {
+    if (controlRef.current) {
+      registerShortcodeControl?.(shortcodeKey, controlRef.current);
+    }
+    return () => {
+      unregisterShortcodeControl?.(shortcodeKey);
+      const clear = clearFieldErrorsRef.current;
+      if (clear) {
+        reportedErrorIdsRef.current.forEach(fieldId => {
+          clear(fieldId);
+        });
+      }
+      reportedErrorIdsRef.current.clear();
+    };
+  }, [registerShortcodeControl, unregisterShortcodeControl, shortcodeKey]);
 
   const handleChange = useCallback(
     (fieldName, value, metadata) => {
@@ -65,7 +121,11 @@ function Shortcode(props) {
           field={field}
           onChange={handleChange}
           isEditorComponent={true}
-          onValidateObject={noop}
+          onValidate={handleValidate}
+          fieldsErrors={fieldsErrors}
+          parentIds={parentIds}
+          controlRef={handleControlRef}
+          {...(clearFieldErrors ? { clearFieldErrors: handleClearFieldErrors } : {})}
           isNewEditorComponent={element.data.shortcodeNew}
           isSelected={isSelected}
         />
